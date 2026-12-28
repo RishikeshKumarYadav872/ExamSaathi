@@ -40,13 +40,29 @@ class ConversationResponse(BaseModel):
     updated_at: datetime
 
 
+class CitationResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    position: int = Field(description="“[2]” at the end of a line in the answer is position 2.")
+    document_id: uuid.UUID | None = Field(description="Empty if the document was deleted.")
+    document_name: str = Field(description="The name when the answer was written.")
+    page_number: int
+    excerpt: str | None = Field(
+        description="The exact words in the document. Empty if the document was deleted."
+    )
+
+
 class MessageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
     role: Literal["user", "assistant"]
     content: str
+    understood_as: str | None = Field(
+        description="Only for follow-up questions: the full question that we searched for."
+    )
     answer_status: AnswerStatus | None = Field(description="Only for answers.")
+    citations: list[CitationResponse]
     created_at: datetime
 
 

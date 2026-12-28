@@ -25,10 +25,24 @@ def completed(text: str, **changes: Any) -> dict[str, Any]:
     }
 
 
+def obedient_reply(data: dict[str, Any]) -> dict[str, Any]:
+    """Fills in the right form for each step, but does not understand anything: it "answers"
+    with the best passage, and finds every statement supported."""
+    if "earlier_messages" in data:
+        return {"full_question": data["question"], "parts": [data["question"]]}
+    if "statements" in data:
+        numbers = [statement["number"] for statement in data["statements"]]
+        return {
+            "verdicts": [{"statement": n, "verdict": "supported"} for n in numbers],
+            "coverage": [{"part": part["number"], "statements": numbers} for part in data["parts"]],
+            "conflicts": [],
+        }
+    best = data["passages"][0]["text"]
+    return {"statements": [{"text": best, "evidence": [{"passage": 1, "quote": best}]}]}
+
+
 def repeat_best_passage(request: Request) -> dict[str, Any]:
-    """The default: "answers" with the first passage. It does not understand anything."""
-    best = json.loads(request["input"])["passages"][0]["text"]
-    return completed(json.dumps({"answer_found": True, "answer": best}))
+    return completed(json.dumps(obedient_reply(json.loads(request["input"]))))
 
 
 class _Server(ThreadingHTTPServer):

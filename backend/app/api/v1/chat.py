@@ -34,8 +34,11 @@ def ask(
     session: SessionDep,
     llm: Annotated[LanguageModel, Depends(get_llm)],
 ) -> ChatResponse:
-    """Answers only from your documents. If they do not contain the answer, `answer_status` is
-    `not_found`. Each question is answered on its own: earlier messages are not used."""
+    """Answers only from your documents, and shows the page for every statement.
+
+    `answer_status`: `answered`, `partial` (the documents answer only some parts), `conflict`
+    (the documents disagree) or `not_found`. In a chat you can ask follow-up questions.
+    "Supported by your documents" does not mean that a document is right."""
     enforce(CHAT_PER_MINUTE, str(user.id))
     enforce(CHAT_PER_DAY, str(user.id))
     exchange = chat.ask(

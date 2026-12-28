@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Sequence
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.models import Conversation, Message
 
@@ -42,8 +42,23 @@ def list_messages(
         .join(Conversation, Message.conversation_id == Conversation.id)
         .where(Conversation.user_id == user_id, Conversation.id == conversation_id)
         .order_by(Message.position)
+        .options(selectinload(Message.citations))  # One extra query, not one for each message.
     )
     return session.scalars(query).all()
+
+
+def last_messages(
+    session: Session, user_id: uuid.UUID, conversation_id: uuid.UUID, *, limit: int
+) -> Sequence[Message]:
+    """The end of the chat, oldest first."""
+    query = (
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Conversation.user_id == user_id, Conversation.id == conversation_id)
+        .order_by(Message.position.desc())
+        .limit(limit)
+    )
+    return session.scalars(query).all()[::-1]
 
 
 def count_messages(session: Session, user_id: uuid.UUID, conversation_id: uuid.UUID) -> int:

@@ -1,11 +1,12 @@
 """From a real PDF to a saved answer. Only the writing itself is fake: it costs nothing and
 lets us force every kind of reply."""
 
+import itertools
 import json
 import threading
 import uuid
 from collections.abc import Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
 import pytest
@@ -18,10 +19,12 @@ from sqlalchemy.orm import Session
 from app.api.v1 import chat as chat_api
 from app.core.database import get_engine
 from app.core.rate_limit import RateLimit
-from app.models import Conversation, Message
+from app.models import Conversation, Document, Message, MessageCitation
 from app.providers.llm import LlmReply, LlmUnavailable, get_llm
+from app.repositories import conversations, documents
 from app.services import chat
 from app.services.answering import NOT_FOUND_MESSAGE
+from tests.fake_gemini import obedient_reply
 from tests.integration.conftest import bearer, login, register
 from tests.integration.test_search import Student, _process_all
 
@@ -32,21 +35,43 @@ BANANA = "Bananas are rich in potassium and grow in warm countries."
 
 
 class FakeModel:
+    """Supports its answer with the best passage, unless a test wants something else."""
+
     def __init__(self) -> None:
         self.found = True
         self.answer = "Processes wait for each other."
-        self.error = False
+        self.full_question: str | None = None
+        self.changes: dict[str, Any] = {}  # Replaces fields in the reply of any step.
+        self.fail_at = ""
         self.before_reply: Any = None
+        self.before_writing: Any = None
+        # What each step received. The three steps are separate calls.
+        self.understood: list[dict[str, Any]] = []
         self.seen: list[dict[str, Any]] = []
+        self.checked: list[dict[str, Any]] = []
 
     def generate_json(self, *, instructions: str, data: str, schema: dict[str, Any]) -> LlmReply:
-        self.seen.append(json.loads(data))
+        received = json.loads(data)
+        reply = obedient_reply(received)
+        if "earlier_messages" in received:
+            step, log = "understand", self.understood
+            reply["full_question"] = self.full_question or received["question"]
+        elif "statements" in received:
+            step, log = "check", self.checked
+        else:
+            step, log = "write", self.seen
+            reply["statements"][0]["text"] = self.answer
+            if not self.found:
+                reply["statements"] = []
+            if self.before_writing:
+                self.before_writing()
+        log.append(received)
         if self.before_reply:
             self.before_reply()
-        if self.error:
+        if self.fail_at in (step, "all"):
             raise LlmUnavailable
-        text = json.dumps({"answer_found": self.found, "answer": self.answer})
-        return LlmReply(text, "fake-model", input_tokens=900, output_tokens=40)
+        reply |= {name: value for name, value in self.changes.items() if name in reply}
+        return LlmReply(json.dumps(reply), "fake-model", input_tokens=300, output_tokens=10)
 
 
 @pytest.fixture
@@ -81,7 +106,9 @@ def asha(client: TestClient, session: Session) -> ChatStudent:
     return student
 
 
-def _count(session: Session, model: type[Conversation] | type[Message]) -> int:
+def _count(
+    session: Session, model: type[Conversation] | type[Message] | type[MessageCitation]
+) -> int:
     session.rollback()
     return session.scalar(select(func.count()).select_from(model)) or 0
 
@@ -95,17 +122,32 @@ def test_from_pdf_to_saved_answer(asha: ChatStudent, model: FakeModel, session: 
     assert model.seen == [
         {
             "question": "What is a deadlock?",
+            "parts": ["What is a deadlock?"],
             "passages": [
-                {"document": "os.pdf", "text": DEADLOCK},
-                {"document": "os.pdf", "text": BANANA},
+                {"number": 1, "document": "os.pdf", "text": DEADLOCK},
+                {"number": 2, "document": "os.pdf", "text": BANANA},
             ],
         }
     ]
     assert result["question"]["role"] == "user"
     assert result["question"]["content"] == "What is a deadlock?"
     assert result["question"]["answer_status"] is None
+    assert result["question"]["understood_as"] is None
+    assert result["question"]["citations"] == []
     assert result["answer"]["role"] == "assistant"
-    assert result["answer"]["content"] == "Processes wait for each other."
+    assert result["answer"]["content"] == "Processes wait for each other. [1]"
+    document_id = asha.client.get("/api/v1/documents", headers=asha.headers).json()["items"][0][
+        "id"
+    ]
+    assert result["answer"]["citations"] == [
+        {
+            "position": 1,
+            "document_id": document_id,
+            "document_name": "os.pdf",
+            "page_number": 1,
+            "excerpt": DEADLOCK.rstrip("."),
+        }
+    ]
     assert result["answer"]["answer_status"] == "answered"
     assert result["conversation"]["title"] == "What is a deadlock?"
 
@@ -115,9 +157,9 @@ def test_from_pdf_to_saved_answer(asha: ChatStudent, model: FakeModel, session: 
         "messages": [result["question"], result["answer"]],
     }
     saved = session.scalars(select(Message).where(Message.role == "assistant")).one()
-    assert (saved.model, saved.input_tokens, saved.output_tokens) == ("fake-model", 900, 40)
+    assert (saved.model, saved.input_tokens, saved.output_tokens) == ("fake-model", 900, 30)
     assert saved.timings_ms is not None
-    assert set(saved.timings_ms) == {"search", "write"}
+    assert set(saved.timings_ms) == {"understand", "search", "write", "check"}
 
 
 def test_token_use_is_logged_without_any_text(
@@ -128,17 +170,130 @@ def test_token_use_is_logged_without_any_text(
     logs = capsys.readouterr().out
     line = next(line for line in logs.splitlines() if "question_answered" in line)
     assert "900" in line
-    assert "40" in line
+    assert "30" in line
     for private in ("deadlock", "Processes wait", "os.pdf"):
         assert private not in logs
 
 
 def test_not_found(asha: ChatStudent, model: FakeModel) -> None:
     model.found = False
-    model.answer = "I know it anyway: 1789."
     answer = asha.chat_ok("When was the French Revolution?")["answer"]
     assert answer["answer_status"] == "not_found"
     assert answer["content"] == NOT_FOUND_MESSAGE
+    assert answer["citations"] == []
+
+
+def test_an_invented_quote_is_not_an_answer(asha: ChatStudent, model: FakeModel) -> None:
+    fake = {"passage": 1, "quote": "The French Revolution began in 1789."}
+    model.changes = {"statements": [{"text": "It began in 1789.", "evidence": [fake]}]}
+    answer = asha.chat_ok("When was the French Revolution?")["answer"]
+    assert (answer["answer_status"], answer["content"]) == ("not_found", NOT_FOUND_MESSAGE)
+
+
+def test_a_conflict_is_saved_with_both_sources(
+    asha: ChatStudent, model: FakeModel, session: Session
+) -> None:
+    asha.upload("other.pdf", ["In a deadlock, processes wait for the printer in a circle."])
+    _process_all(session)
+    model.changes = {
+        "conflicts": [{"statement": 1, "passage": 2, "quote": "wait for the printer in a circle"}]
+    }
+    result = asha.chat_ok()
+    assert result["answer"]["answer_status"] == "conflict"
+    messages = asha.call("GET", f"/{result['conversation']['id']}").json()["messages"]
+    names = {c["document_name"] for c in messages[1]["citations"]}
+    assert names == {"os.pdf", "other.pdf"}
+    assert [c["position"] for c in messages[1]["citations"]] == [1, 2]
+
+
+def test_partial(asha: ChatStudent, model: FakeModel) -> None:
+    model.changes = {
+        "parts": ["What is a deadlock?", "Who found it?"],
+        "coverage": [{"part": 1, "statements": [1]}],
+    }
+    answer = asha.chat_ok()["answer"]
+    assert answer["answer_status"] == "partial"
+    assert answer["content"].endswith("[1]\nNot found in your documents: Who found it?")
+
+
+# --- Follow-up questions ---
+
+
+def test_a_follow_up_question(asha: ChatStudent, model: FakeModel) -> None:
+    chat_id = asha.chat_ok("Tell me about bananas")["conversation"]["id"]
+    model.full_question = "In which countries do bananas grow?"
+    result = asha.chat_ok("And where?", conversation_id=chat_id)
+    assert result["question"]["content"] == "And where?"
+    assert result["question"]["understood_as"] == "In which countries do bananas grow?"
+    # The chat goes only to the first step. The answer is written from passages alone.
+    assert [m["text"] for m in model.understood[1]["earlier_messages"]] == [
+        "Tell me about bananas",
+        "Processes wait for each other. [1]",
+    ]
+    assert model.seen[1]["question"] == "In which countries do bananas grow?"
+    assert model.seen[1]["passages"][0]["text"] == BANANA
+    # The next question builds on the full version, not on "And where?".
+    model.full_question = None
+    asha.chat_ok("Since when?", conversation_id=chat_id)
+    texts = [m["text"] for m in model.understood[2]["earlier_messages"]]
+    assert texts[2] == "In which countries do bananas grow?"
+
+
+def test_only_the_end_of_the_chat_is_sent(asha: ChatStudent, model: FakeModel) -> None:
+    model.answer = "x" * 3000
+    chat_id = asha.chat_ok("Question 0?")["conversation"]["id"]
+    for n in range(1, 5):
+        asha.chat_ok(f"Question {n}?", conversation_id=chat_id)
+    sent = model.understood[-1]["earlier_messages"]
+    assert [m["text"] for m in sent[::2]] == ["Question 1?", "Question 2?", "Question 3?"]
+    assert [m["text"] for m in sent[1::2]] == ["x" * 1000] * 3
+
+
+# --- Deleted and renamed documents ---
+
+
+def test_citations_after_the_document_is_gone(asha: ChatStudent, model: FakeModel) -> None:
+    result = asha.chat_ok()
+    before = result["answer"]["citations"][0]
+    url = f"/api/v1/documents/{before['document_id']}"
+    assert asha.client.delete(url, headers=asha.headers).status_code == 204
+    messages = asha.call("GET", f"/{result['conversation']['id']}").json()["messages"]
+    assert messages[1]["citations"] == [{**before, "document_id": None, "excerpt": None}]
+
+
+def test_document_deleted_while_the_answer_is_written(asha: ChatStudent, model: FakeModel) -> None:
+    items = asha.client.get("/api/v1/documents", headers=asha.headers).json()["items"]
+    url = f"/api/v1/documents/{items[0]['id']}"
+    model.before_writing = lambda: asha.client.delete(url, headers=asha.headers)
+    citation = asha.chat_ok()["answer"]["citations"][0]
+    assert (citation["document_id"], citation["document_name"]) == (None, "os.pdf")
+    assert citation["excerpt"] is None
+
+
+def test_a_deletion_waits_for_an_answer_that_is_being_saved(
+    asha: ChatStudent, model: FakeModel, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without the lock, a quote could be saved after the erasing and stay forever."""
+    url = f"/api/v1/documents/{session.scalars(select(Document.id)).one()}"
+    session.rollback()
+    deletions: list[Future[Any]] = []
+    lock_existing = documents.lock_existing
+
+    def delete_right_after_the_lock(*args: Any) -> set[uuid.UUID]:
+        found = lock_existing(*args)
+        deletion = pool.submit(asha.client.delete, url, headers=asha.headers)
+        with pytest.raises(TimeoutError):
+            deletion.result(timeout=1)  # Still waiting.
+        deletions.append(deletion)
+        return found
+
+    monkeypatch.setattr(documents, "lock_existing", delete_right_after_the_lock)
+    with ThreadPoolExecutor(1) as pool:
+        assert asha.chat_ok()["answer"]["citations"][0]["excerpt"]
+    assert deletions[0].result().status_code == 204
+    session.rollback()
+    saved = session.scalars(select(MessageCitation)).one()
+    assert (saved.document_id, saved.excerpt, saved.page_number) == (None, None, 1)
 
 
 def test_only_a_few_passages_are_sent(
@@ -160,7 +315,7 @@ def test_no_database_connection_is_held_while_the_model_writes(
     asha.chat_ok()
     first = asha.chat_ok()["conversation"]["id"]
     asha.chat_ok(conversation_id=first)
-    assert in_use == [0, 0, 0]
+    assert in_use == [0] * 9  # Three questions with three calls each.
 
 
 # --- Nothing to search, or no answer possible ---
@@ -173,7 +328,7 @@ def test_without_documents(client: TestClient, model: FakeModel, session: Sessio
     response = student.chat()
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "NO_DOCUMENTS"
-    assert model.seen == []  # Nothing was paid for.
+    assert model.understood == []  # Nothing was paid for.
     assert _count(session, Conversation) == 0
 
 
@@ -181,8 +336,10 @@ def test_a_broken_model_is_an_error_and_never_not_found(
     asha: ChatStudent, model: FakeModel, session: Session
 ) -> None:
     existing = asha.chat_ok()["conversation"]["id"]
-    model.error = True
-    for options in ({}, {"conversation_id": existing}):
+    for step, options in itertools.product(
+        ("understand", "write", "check"), ({}, {"conversation_id": existing})
+    ):
+        model.fail_at = step
         response = asha.chat(**options)
         assert response.status_code == 503
         assert response.json()["error"]["code"] == "ANSWER_UNAVAILABLE"
@@ -219,7 +376,7 @@ def test_selected_documents(asha: ChatStudent, model: FakeModel, session: Sessio
     assert [p["document"] for p in model.seen[0]["passages"]] == ["fruit.pdf"]
     response = asha.chat(document_ids=[fruit, str(uuid.uuid4())])
     assert response.json()["error"]["code"] == "DOCUMENT_NOT_FOUND"
-    assert len(model.seen) == 1
+    assert len(model.understood) == 1
 
 
 def test_another_students_chat_does_not_exist_for_you(
@@ -239,7 +396,7 @@ def test_another_students_chat_does_not_exist_for_you(
             assert response.status_code == 404
             assert response.json()["error"]["code"] == "CONVERSATION_NOT_FOUND"
     assert ravi.call("GET").json() == {"items": [], "total": 0}
-    assert len(model.seen) == 1  # Ravi's question was refused before anything was paid for.
+    assert len(model.understood) == 1  # Ravi's question was refused before anything was paid for.
     opened = asha.call("GET", f"/{mine}").json()
     assert opened["title"] == "What is a deadlock?"
     assert len(opened["messages"]) == 2
@@ -252,6 +409,11 @@ def test_the_queries_themselves_check_the_owner(
     owner = session.scalars(select(Conversation.user_id)).one()
     assert len(chat.list_messages(session, owner, mine)) == 2
     assert chat.list_messages(session, uuid.uuid4(), mine) == []
+    assert len(conversations.last_messages(session, owner, mine, limit=6)) == 2
+    assert conversations.last_messages(session, uuid.uuid4(), mine, limit=6) == []
+    document_id = session.scalars(select(Document.id)).one()
+    assert documents.lock_existing(session, owner, [document_id]) == {document_id}
+    assert documents.lock_existing(session, uuid.uuid4(), [document_id]) == set()
 
 
 def test_login_is_needed(client: TestClient, model: FakeModel) -> None:
@@ -277,7 +439,7 @@ def test_continue_a_chat(asha: ChatStudent, model: FakeModel) -> None:
     assert [m["role"] for m in messages] == ["user", "assistant"] * 2
     assert messages[2]["content"] == "Where do bananas grow?"
     # Earlier answers are never given to the model as if they were evidence.
-    assert set(model.seen[1]) == {"question", "passages"}
+    assert set(model.seen[1]) == {"question", "parts", "passages"}
     assert "Processes wait for each other." not in json.dumps(model.seen[1])
 
 
@@ -301,6 +463,7 @@ def test_rename_and_delete(asha: ChatStudent, model: FakeModel, session: Session
     assert asha.call("DELETE", path).status_code == 204
     assert asha.call("GET", path).status_code == 404
     assert _count(session, Message) == 2  # The messages of the deleted chat are gone too.
+    assert _count(session, MessageCitation) == 1
     assert asha.call("GET", f"/{keep}").status_code == 200
 
 
@@ -362,7 +525,7 @@ def test_a_full_chat(
     response = asha.chat(conversation_id=chat_id)
     assert response.status_code == 409
     assert response.json()["error"]["code"] == "CONVERSATION_FULL"
-    assert len(model.seen) == 2  # Refused before anything was paid for.
+    assert len(model.understood) == 2  # Refused before anything was paid for.
 
 
 def test_the_limit_holds_for_questions_at_the_same_moment(
@@ -404,7 +567,7 @@ def test_unusual_characters_can_be_saved(asha: ChatStudent, model: FakeModel) ->
     model.answer = "null \u0000 and 🙂 और"
     result = asha.chat_ok("'; DROP TABLE messages; -- \u0000 🙂 क्या?")
     assert result["question"]["content"] == "'; DROP TABLE messages; --  🙂 क्या?"
-    assert result["answer"]["content"] == "null  and 🙂 और"
+    assert result["answer"]["content"] == "null and 🙂 और [1]"
 
 
 @pytest.mark.parametrize("name", ["CHAT_PER_MINUTE", "CHAT_PER_DAY"])
@@ -429,6 +592,7 @@ def test_rate_limits(
         {"role": "user"},
         {"position": 1},
         {"position": 0},
+        {"understood_as": "Only questions have this."},
     ],
 )
 def test_the_database_refuses_nonsense(
