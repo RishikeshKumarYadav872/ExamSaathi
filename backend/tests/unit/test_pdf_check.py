@@ -38,7 +38,12 @@ def test_unusable_pdfs_are_refused(tmp_path: Path, content: bytes, code: str) ->
 
 @pytest.mark.parametrize(
     "program",
-    ["import os; os._exit(139)", "import time; time.sleep(60)", "print('not json')"],
+    [
+        "import os; os._exit(139)",
+        # A correct answer, but too late. Only the time limit can refuse it.
+        """import time; time.sleep(15); print('{"page_count": 1}')""",
+        "print('not json')",
+    ],
     ids=["crash", "hang", "garbage"],
 )
 def test_a_crash_or_hang_only_fails_this_upload(
