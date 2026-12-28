@@ -64,7 +64,23 @@ If Redis is down, login is **refused**. Allowing it would mean unlimited guesses
 - After logout, an access token already given out works until it expires (at most 15 minutes). Blocking an account works at once.
 - Registration says when an email already exists. Hiding this needs email verification, which is not built.
 - There is no password reset, email verification or list of common passwords yet.
-- Behind a proxy, every user can appear to have the proxy's IP address. This must be configured when the frontend proxy (Phase 11) and hosting (Phase 16) arrive.
+- **The API sees every user of the web page with the same IP address**, the one of the page's server. So the limits per IP count all of them together, and someone who guesses a student's password 10 times also blocks that student's login for up to 15 minutes. On your own PC this does not matter. It **must be solved before hosting** (Phase 16), when we know which server in front of the app reports the real address. Until then we do not pass on `X-Forwarded-For`, because anyone can write any address into it.
+
+### How the web page logs in
+
+The browser talks only to the page's own server, which passes requests on to the API ([forward.ts](../frontend/src/lib/forward.ts)).
+
+| Decision | Why |
+|---|---|
+| One address for the page and the API | The login cookie can stay `SameSite=strict`, and CORS stays off |
+| Only five areas of the API are reachable, and `..` is refused | The page's server must not become a way to internal addresses |
+| Only named headers are passed on; the login cookie goes only to `/auth` | The API gets nothing that it does not need |
+| Access token only in memory | After a reload, the cookie gives a new one |
+| Tabs take turns to refresh | Each cookie works once, so two tabs at the same moment would disturb each other |
+| If another student logs in in a second tab, the first tab asks for a login | Otherwise it would show one student's answers while working as another |
+| Answers and quotes are shown as plain text | HTML inside a PDF never becomes part of the page |
+| PDFs are opened with the type fixed to `application/pdf` | A file can never run as a web page of our site |
+| Content Security Policy | Even a successful script attack could not load code from elsewhere or send data to another website directly. Scripts inside the page itself are still allowed, because Next.js needs them; a stricter rule is work for Phase 14 |
 
 ## 5.2 Keeping users apart
 

@@ -12,7 +12,7 @@ Status: Phase 0 proposal. **There are no results yet.** Results will appear only
 | Unit | Chunking, RRF, BM25, quote checks, decision rules | No network, very fast |
 | Integration | API, database, ownership, upload-to-answer | Real PostgreSQL and Redis in Docker |
 | Live | A few calls to real Gemini | Run by hand; costs quota |
-| End-to-end | Register, upload, ask, click citation | Real browser, Phase 15 |
+| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand for the first page |
 
 **A fake LLM** returns prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
 

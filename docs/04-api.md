@@ -1,6 +1,8 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 6). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 7). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+
+The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
