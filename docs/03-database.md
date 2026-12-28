@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` are built (Phase 2). Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) and `documents` (Phase 3) are built. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -41,8 +41,8 @@ erDiagram
         uuid user_id FK
         text display_name
         text storage_key UK
-        char64 sha256
-        bigint size_bytes
+        text sha256
+        int size_bytes
         text mime_type
         int page_count
         text status
@@ -140,6 +140,7 @@ Code can have bugs. Database constraints still hold.
 | Rule | How |
 |---|---|
 | No duplicate file **per user** | `UNIQUE (user_id, sha256)`. If it were global, an upload error would reveal that someone else has the same file |
+| At most 50 documents per user, even with uploads at the same moment | The upload locks the user's row before it counts. A `CHECK` cannot count other rows |
 | A chunk's owner always matches its document's owner | Composite foreign key `(document_id, user_id)` to `documents (id, user_id)` |
 | No duplicate chunks after a retry | `UNIQUE (document_id, chunk_index)` |
 | Only valid statuses | `CHECK` on `status`, `role`, `mode`, `answer_status`, `source_type` |
@@ -161,6 +162,7 @@ An index is like the index of a book: faster to find, but it uses space and slow
 
 | Index | For |
 |---|---|
+| B-tree `documents (user_id, created_at)` | "My documents, newest first" without sorting |
 | B-tree `document_chunks (user_id, document_id)` | Limiting search to selected documents |
 | HNSW `document_chunks (embedding vector_cosine_ops)` | Fast approximate vector search |
 | GIN `document_chunks (search_vector)` | Finding chunks that contain given words |

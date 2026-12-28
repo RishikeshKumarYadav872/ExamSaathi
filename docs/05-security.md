@@ -1,6 +1,6 @@
 # 5. Security
 
-Status: section 5.1 and the login rate limits are built and tested (Phase 2). The rest is a plan. Security is built in every phase; Phase 14 is a review, not the start.
+Status: sections 5.1 (Phase 2) and 5.3 (Phase 3) and the login and upload rate limits are built and tested. The rest is a plan. Security is built in every phase; Phase 14 is a review, not the start.
 
 ## 5.1 Login and tokens
 
@@ -83,11 +83,21 @@ PostgreSQL Row-Level Security could be another layer. We decide in Phase 14, bec
 | Threat | Defence |
 |---|---|
 | Fake file type | Check the file's first bytes and actually open it; never trust the name or `Content-Type` |
-| Very large file | Size limit enforced **while reading**, plus a page limit |
-| PDF designed to exhaust memory or time | Worker time and memory limits, separate from the API |
+| Very large file | Size limit enforced **while it arrives**, plus a page limit |
+| A stranger sends huge files | Login and rate limit (100 uploads per hour) are checked **before** the file is read |
+| PDF designed to crash us or use all memory or time | Every new PDF is opened in a **separate process** with a time and memory limit, which cannot see our secrets |
 | Path attack such as `../../etc/passwd` | We create the storage name; the user's filename is only a label |
+| Filename that looks like something else, by using hidden characters | Hidden characters are removed, or refused when renaming |
 | Password-protected PDF | Clear error |
 | Files reachable by public URL | Served only through a checked endpoint |
+
+**File first, then the database row.** A file and a database row cannot be saved in one transaction. If we crash after saving the file, an unused file stays on the disk. The other order would show the student a document that cannot open. The harmless mistake is the better one.
+
+**Known limits**
+
+- After a crash at the wrong moment, an unused file can stay in storage. A clean-up job comes in Phase 14.
+- Files are not scanned for viruses. We never run them, and a student can only download their own.
+- On Windows without Docker, the separate process has a time limit but no memory limit.
 
 ## 5.4 Prompt injection
 

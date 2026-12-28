@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: authentication, profile and health endpoints are built (Phases 1 and 2). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile and document endpoints are built (Phases 1 to 3), except `retry`. The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
@@ -31,11 +31,21 @@ Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 | `PATCH /documents/{id}` **+** | Rename | 200 |
 | `DELETE /documents/{id}` | Delete file, chunks and record | 204 |
 | `GET /documents/{id}/file` **+** | PDF for the viewer | 200 / 206 |
-| `POST /documents/{id}/retry` **+** | Process a failed document again | 202 |
+| `POST /documents/{id}/retry` **+** | Process a failed document again (Phase 4) | 202 |
 
 **Why one file per request?** If one of five files is bad, the other four still succeed, and each gets its own progress and error.
 
 **Why 202 and not 201?** 202 means "accepted, work not finished", which is exactly the case.
+
+Until Phase 4, an uploaded document stays `pending`, because nothing processes it yet.
+
+| Upload error | Status | Meaning |
+|---|---|---|
+| `REQUEST_TOO_LARGE`, `FILE_TOO_LARGE` | 413 | Over the size limit (25 MB) |
+| `NOT_A_PDF` | 415 | The content is not a PDF, whatever its name says |
+| `FILE_MISSING`, `FILE_EMPTY`, `PDF_UNREADABLE`, `PDF_PASSWORD_PROTECTED`, `TOO_MANY_PAGES` | 422 | We cannot use this file |
+| `DUPLICATE_DOCUMENT` | 409 | You already have it; `details.document_id` says which one |
+| `DOCUMENT_LIMIT_REACHED` | 409 | You already have 50 documents |
 
 ## 4.3 Chat
 
@@ -111,19 +121,21 @@ Every error has the same shape:
 ```json
 {
   "error": {
-    "code": "DOCUMENT_TOO_LARGE",
-    "message": "The file is larger than the allowed size.",
+    "code": "FILE_TOO_LARGE",
+    "message": "The largest allowed file is 25 MB.",
     "request_id": "01J..."
   }
 }
 ```
+
+Some errors also have `details`, with values the frontend can use.
 
 | Status | When |
 |---|---|
 | 401 | Missing, invalid or expired token |
 | 403 | Logged in, but not an admin; or a cookie request from another website |
 | 404 | Not found **or owned by someone else** |
-| 409 | Duplicate document or email |
+| 409 | Duplicate document or email, or document limit reached |
 | 413 / 415 | Too large / not a PDF |
 | 422 | Invalid input |
 | 429 | Too many requests, with `Retry-After` |
