@@ -31,6 +31,12 @@ def repeat_best_passage(request: Request) -> dict[str, Any]:
     return completed(json.dumps({"answer_found": True, "answer": best}))
 
 
+class _Server(ThreadingHTTPServer):
+    # The default is 5. Linux refuses more waiting connections than that, and then a test with
+    # many students fails now and then, although nothing is wrong with the app.
+    request_queue_size = 128
+
+
 @dataclass
 class FakeGemini:
     respond: Callable[[Request], dict[str, Any]] = repeat_best_passage
@@ -67,7 +73,7 @@ class FakeGemini:
             def log_message(self, format: str, *args: Any) -> None:
                 pass
 
-        server = ThreadingHTTPServer((host, port), Handler)
+        server = _Server((host, port), Handler)
         self.url = f"http://{host}:{server.server_port}"
         threading.Thread(target=server.serve_forever, daemon=True).start()
         return server
