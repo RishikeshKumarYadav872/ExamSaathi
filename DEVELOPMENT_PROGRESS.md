@@ -6,8 +6,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 |---|---|
 | 0. Architecture and planning | Approved (2026-12-28) |
 | 1. Project initialization | Approved (2026-12-28) |
-| 2. Database and authentication | **Waiting for approval:** built and tested in CI |
-| 3. Document management | Not started |
+| 2. Database and authentication | Approved (2026-12-28) |
+| 3. Document management | **Waiting for approval:** built and tested in CI |
 | 4. PDF processing | Not started |
 | 5. Embeddings and vector database | Not started |
 | 6. Basic RAG | Not started |
@@ -106,3 +106,32 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - No password reset, email verification or common-password list.
 - There is no command to make someone an admin yet.
 - More details are in [security 5.1](docs/05-security.md).
+
+## Phase 3 (2026-12-28)
+
+### Built
+
+- Table `documents`, with migration `0003`.
+- Upload, list, view, rename, download and delete, only for your own documents.
+- Checks on every upload: login, rate limit, size while it arrives, real PDF content, password, damage, number of pages, duplicates, and 50 documents per student.
+- Every new PDF is opened in a separate process with time and memory limits.
+- File storage behind an interface, so hosting can use S3 later. Docker keeps the files in a volume.
+
+### Tested
+
+[CI run 52357132619](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52357132619):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 93 passed (2 of them run only on Linux) |
+| Tests with real PostgreSQL and Redis | 70 passed |
+| In the Docker containers: upload, replace the API container, download the same bytes, delete | Passed |
+
+**Can the tests fail?** We removed 27 protections one at a time on a temporary branch. The first round had 26 and the tests missed one: the lock behind the 50-document limit. The code was right, but the test did not prove it. We fixed the test and repeated that case three times, and added the memory limit. All 27 are now caught.
+
+### Known limitations
+
+- Documents stay `pending`: reading their text is Phase 4.
+- No page for uploading yet; use `/docs`.
+- A crash at the wrong moment can leave an unused file in storage.
+- No virus scan. More details are in [security 5.3](docs/05-security.md).
