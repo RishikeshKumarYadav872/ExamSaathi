@@ -94,6 +94,17 @@ jobs:
         run: curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000 | grep "All services are ready"
       - name: Check that the worker answers
         run: docker compose exec -T worker celery --app app.worker.celery_app inspect ping
+      - name: Send a real job through the queue to the worker
+        run: |
+          docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"
+          timeout 30 sh -c 'until docker compose logs worker | grep worker_ping; do sleep 1; done'
+      - name: Check that Docker reports the four backend services as healthy
+        run: |
+          for service in db redis api worker; do
+            timeout 90 sh -c "until docker compose ps --format '{{.Service}} {{.Health}}' $service | grep '^$service healthy$'; do sleep 2; done"
+          done
       - name: Show logs if something failed
         if: failure()
-        run: docker compose logs --tail 200
+        run: |
+          docker compose ps --all
+          docker compose logs --tail 200
