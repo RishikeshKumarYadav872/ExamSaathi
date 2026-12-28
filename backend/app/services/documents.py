@@ -117,7 +117,7 @@ def retry(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Docum
     # Locked, so two clicks at the same moment cannot create two jobs.
     document = documents.get(session, user_id, document_id, lock=True)
     if document is None:
-        raise _not_found()
+        raise not_found()
     if document.status != "failed":
         raise AppError("DOCUMENT_NOT_FAILED", "Only a failed document can be retried.", 409)
     document.status = "pending"
@@ -138,7 +138,7 @@ def list_chunks(
 def get(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Document:
     document = documents.get(session, user_id, document_id)
     if document is None:
-        raise _not_found()
+        raise not_found()
     return document
 
 
@@ -178,7 +178,7 @@ def _delete_file(storage_key: str) -> None:
         logger.error("file_not_deleted", storage_key=storage_key, error_type=type(exc).__name__)
 
 
-def _not_found() -> AppError:
+def not_found() -> AppError:
     # The same answer for "does not exist" and "belongs to someone else".
     return AppError("DOCUMENT_NOT_FOUND", "This document does not exist.", 404)
 

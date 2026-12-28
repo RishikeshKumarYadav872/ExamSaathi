@@ -11,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
@@ -23,6 +24,7 @@ from app.core.redis import get_redis
 from app.ingestion import pdf_reader
 from app.ingestion.types import Chunk
 from app.models import Document, DocumentChunk, ProcessingJob
+from app.providers import embeddings
 from app.repositories import chunks as chunks_repository
 from app.services import jobs, processing
 from app.worker import queue
@@ -313,7 +315,8 @@ def test_saving_again_replaces_the_old_chunks(client: TestClient, session: Sessi
     processing.process(_job(session).id)
     session.rollback()
     document = session.scalars(select(Document)).one()
-    chunks_repository.replace(session, document, [Chunk(2, "Only this one.", 4)])
+    vectors = embeddings.embed_passages(["Only this one."])
+    chunks_repository.replace(session, document, [Chunk(2, "Only this one.", 4)], vectors)
     session.commit()
     assert session.scalars(select(DocumentChunk.content)).all() == ["Only this one."]
 
@@ -361,6 +364,45 @@ def test_document_deleted_during_processing(
     processing.process(job_id)  # And a late message for it is harmless.
 
 
+def test_work_stops_when_the_document_is_deleted_during_embedding(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    student = Student(client, LONG_PDF)
+    monkeypatch.setattr(processing, "CHUNKS_PER_REPORT", 1)
+    calls = 0
+
+    def delete_meanwhile(texts: list[str]) -> embeddings.Vectors:
+        nonlocal calls
+        calls += 1
+        student.delete()
+        return np.ones((len(texts), embeddings.DIMENSIONS), dtype=np.float32)
+
+    monkeypatch.setattr(embeddings, "embed_passages", delete_meanwhile)
+    processing.process(_job(session).id)
+    assert calls == 1  # Not three: nobody wants the rest.
+
+
+def test_a_long_job_reports_that_it_is_alive(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    student = Student(client, LONG_PDF)
+    monkeypatch.setattr(processing, "CHUNKS_PER_REPORT", 1)
+    real = embeddings.embed_passages
+    requeued = []
+
+    def slow(texts: list[str]) -> embeddings.Vectors:
+        requeued.append(jobs.requeue_overdue())
+        # Every batch takes so long that the last report is now too old.
+        session.execute(update(ProcessingJob).values(next_check_at=datetime.now(UTC)))
+        session.commit()
+        return real(texts)
+
+    monkeypatch.setattr(embeddings, "embed_passages", slow)
+    processing.process(_job(session).id)
+    assert requeued == [0, 0, 0]
+    assert student.get()["status"] == "completed"
+
+
 # --- Lost jobs ---
 
 
@@ -403,6 +445,21 @@ def test_documents_from_the_previous_version_get_a_job(
     assert jobs.requeue_overdue() == 1
 
 
+def test_documents_without_embeddings_are_processed_again(
+    client: TestClient, session: Session
+) -> None:
+    """Documents that the previous version completed must become searchable."""
+    student = Student(client, make_pdf(PAGES))
+    processing.process(_job(session).id)
+    session.rollback()
+    command.downgrade(ALEMBIC, "0004")
+    command.upgrade(ALEMBIC, "head")
+    assert (student.get()["status"], _count_chunks(session)) == ("pending", 0)
+    assert jobs.requeue_overdue() == 1
+    processing.process(_job(session).id)
+    assert (student.get()["status"], _count_chunks(session)) == ("completed", 2)
+
+
 # --- Database rules ---
 
 
@@ -427,6 +484,8 @@ def test_a_chunk_cannot_belong_to_another_student(client: TestClient, session: S
             chunk_index=0,
             content="x",
             token_count=1,
+            embedding=np.ones(embeddings.DIMENSIONS, dtype=np.float32),
+            embedding_model=embeddings.MODEL_NAME,
         )
     )
     with pytest.raises(IntegrityError, match="fk_document_chunks") as error:

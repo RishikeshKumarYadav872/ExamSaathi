@@ -1,3 +1,4 @@
+from app.ingestion.pdf_reader import EXTRACT_TIMEOUT_SECONDS
 from app.services.processing import WORK_PATIENCE
 from app.worker import queue
 from app.worker.celery_app import celery_app, ping
@@ -24,4 +25,11 @@ def test_queue_names_and_timer_match_real_tasks() -> None:
 
 
 def test_a_running_job_is_never_seen_as_dead() -> None:
-    assert WORK_PATIENCE.total_seconds() > celery_app.conf.task_time_limit
+    # Reading a PDF is the longest step without a report. Then there must be time to split it.
+    assert WORK_PATIENCE.total_seconds() >= 2 * EXTRACT_TIMEOUT_SECONDS
+
+
+def test_redis_does_not_give_a_running_job_to_another_worker() -> None:
+    default_visibility_timeout = 3600
+    assert "visibility_timeout" not in celery_app.conf.broker_transport_options
+    assert celery_app.conf.task_time_limit < default_visibility_timeout

@@ -25,8 +25,10 @@ celery_app.conf.update(
     task_reject_on_worker_lost=True,
     # Take one job at a time, so a long PDF does not hold others hostage.
     worker_prefetch_multiplier=1,
-    task_soft_time_limit=600,
-    task_time_limit=660,
+    # The largest PDFs need many minutes for embeddings on a slow processor. Must stay below
+    # one hour: after that, Redis gives an unconfirmed job to another worker.
+    task_soft_time_limit=30 * 60,
+    task_time_limit=31 * 60,
     broker_connection_retry_on_startup=True,
     broker_connection_timeout=3,
     beat_schedule={

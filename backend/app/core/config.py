@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=500, gt=0)
     max_documents_per_user: int = Field(default=50, gt=0)
 
+    # Filled by scripts/download_model.py.
+    embedding_model_dir: Path = Path("../models/bge-small-en-v1.5")
+
     # Chunk sizes, counted in the embedding model's own tokens. It reads at most 512, and
     # adds 2 of its own.
     chunk_tokens: int = Field(default=350, ge=50, le=510)
