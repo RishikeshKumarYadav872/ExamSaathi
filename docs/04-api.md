@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: Phase 0 proposal. FastAPI will generate live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: authentication, profile and health endpoints are built (Phases 1 and 2). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
@@ -14,6 +14,12 @@ Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 | `POST /auth/logout` **+** | Revoke the refresh token | 204 |
 | `GET /users/me` **+** | View profile | 200 |
 | `PATCH /users/me` **+** | Change name or web search preference | 200 |
+
+**Try it:** open `/docs`, call register and login, then paste the `access_token` into **Authorize**.
+
+- Registration does not log you in. Call login next.
+- Unknown fields are rejected with 422, so sending `"role": "admin"` never does anything silently.
+- `refresh` and `logout` use the cookie, so they also check which website the request came from.
 
 ## 4.2 Documents
 
@@ -115,13 +121,13 @@ Every error has the same shape:
 | Status | When |
 |---|---|
 | 401 | Missing, invalid or expired token |
-| 403 | Logged in, but not an admin |
+| 403 | Logged in, but not an admin; or a cookie request from another website |
 | 404 | Not found **or owned by someone else** |
 | 409 | Duplicate document or email |
 | 413 / 415 | Too large / not a PDF |
 | 422 | Invalid input |
 | 429 | Too many requests, with `Retry-After` |
-| 503 | AI service unavailable |
+| 503 | A service we depend on is unavailable |
 
 **Why 404 for another user's document?** 403 would confirm that the ID exists. `request_id` lets us find the full error in the logs without showing internals to the user.
 

@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 1, project setup.** There are no study features yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 2, accounts and login (API only).** There are no study features or login pages yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -19,7 +19,7 @@ Next.js and TypeScript · FastAPI · PostgreSQL with pgvector · Redis and Celer
 
 You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
-1. Copy the example settings, then change the password in `.env` (it appears twice):
+1. Copy the example settings. In `.env`, change the database password (it appears twice) and `JWT_SECRET`:
 
    ```powershell
    Copy-Item .env.example .env
@@ -54,7 +54,7 @@ cd backend
 uv run --env-file ../.env pytest -m integration
 ```
 
-`--env-file` matters: without it, tests use addresses that never work, so a unit test cannot touch your real database by accident.
+These tests create their own database, `examsaathi_test`, and never touch the data in your normal one. Without `--env-file`, tests use addresses that never work.
 
 ## Design documents
 

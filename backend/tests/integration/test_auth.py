@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from argon2 import PasswordHasher
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -14,6 +15,7 @@ from app.api.deps import require_admin
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import AppError
+from app.core.security import needs_rehash
 from app.main import create_app
 from app.models import RefreshToken, User
 from app.services import auth
@@ -156,6 +158,18 @@ def test_cookie_needs_https_in_production(monkeypatch: pytest.MonkeyPatch) -> No
     finally:
         monkeypatch.undo()
         get_settings.cache_clear()
+
+
+def test_old_weak_hash_is_upgraded_at_login(client: TestClient, session: Session) -> None:
+    register(client)
+    weak = PasswordHasher(time_cost=1, memory_cost=1024).hash(PASSWORD)
+    session.execute(update(User).values(password_hash=weak))
+    session.commit()
+    login(client)
+    stored = session.scalars(select(User.password_hash)).one()
+    assert stored != weak
+    assert not needs_rehash(stored)
+    login(client)
 
 
 def test_password_guessing_is_stopped_per_account(client: TestClient) -> None:
