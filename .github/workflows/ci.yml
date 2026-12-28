@@ -100,7 +100,7 @@ jobs:
       - name: Wait until the API is ready
         run: curl --fail --silent --show-error --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/ready
       - name: Check that the frontend can reach the API
-        run: curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000 | grep "All services are ready"
+        run: curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/status | grep "All services are ready"
       - name: Check that the worker answers
         run: docker compose exec -T worker celery --app app.worker.celery_app inspect ping
       - name: Create an account, log in and open the profile
@@ -126,6 +126,37 @@ jobs:
           docker compose exec -T worker sh -c 'find /data/storage -name "*.pdf" | grep .'  # The worker sees it too.
           curl --fail-with-body -sS -X DELETE "$api/documents/$id" -H "$auth"
           test -z "$(docker compose exec -T api find /data/storage -type f)"
+      - name: Use the app through the web page's server, as a browser does
+        run: |
+          curl --fail -sS http://127.0.0.1:3000 | grep "ExamSaathi" > /dev/null
+          web=http://127.0.0.1:3000/api/v1
+          json='Content-Type: application/json'
+          origin='Origin: http://localhost:3000'
+          curl --fail-with-body -sS "$web/auth/register" -H "$json" \
+            -d '{"email":"web@example.com","password":"web-password-123","full_name":"Web"}'
+          curl --fail-with-body -sS -c cookies.txt "$web/auth/login" -H "$json" \
+            -d '{"email":"web@example.com","password":"web-password-123"}' > /dev/null
+          grep '#HttpOnly_.*/api/v1/auth.*refresh_token' cookies.txt > /dev/null
+          # Another website must not be able to use the login cookie.
+          status() { curl -sS -o /dev/null -w '%{http_code}' "$@"; }
+          test "$(status -b cookies.txt -X POST "$web/auth/refresh" -H 'Origin: https://evil.example')" = 403
+          token=$(curl --fail-with-body -sS -b cookies.txt -c cookies.txt -X POST "$web/auth/refresh" -H "$origin" | jq -er .access_token)
+          auth="Authorization: Bearer $token"
+
+          (cd backend && python3 -c "import sys; from tests.pdf_files import make_pdf; sys.stdout.buffer.write(make_pdf(['An index makes reading faster.', 'A transaction is atomic and durable.']))") > web.pdf
+          # An expired login must arrive as 401, or the page cannot renew it.
+          test "$(status "$web/documents/upload" -H 'Authorization: Bearer old' -F file=@web.pdf)" = 401
+          test "$(status "$web/chat" -H 'Authorization: Bearer old' -H "$json" -d '{"question":"What?"}')" = 401
+          id=$(curl --fail-with-body -sS "$web/documents/upload" -H "$auth" -F file=@web.pdf | jq -er .id)
+          timeout 120 sh -c "until curl --fail-with-body -sS '$web/documents?limit=100' -H '$auth' | jq -e '.items[0] | .status == \"completed\" and .pages_with_text == 2'; do sleep 1; done"
+          curl --fail-with-body -sS "$web/chat" -H "$auth" -H "$json" -d '{"question":"What if a bank transfer fails halfway?"}' \
+            | jq -e '.conversation.id and .question.understood_as == null and .answer.answer_status == "answered" and .answer.citations[0].document_id == "'"$id"'" and .answer.citations[0].page_number == 2'
+          curl --fail -sS "$web/documents/$id/file" -H "$auth" | cmp - web.pdf
+          test "$(status "$web/documents/$id/file")" = 401
+          test "$(status --path-as-is "$web/documents/..%2f..%2f..%2f..%2fready" -H "$auth")" = 404
+
+          curl --fail-with-body -sS -b cookies.txt -X POST "$web/auth/logout" -H "$origin"
+          test "$(status -b cookies.txt -X POST "$web/auth/refresh" -H "$origin")" = 401
       - name: Process a PDF with the real worker, and another one after the queue was lost
         run: |
           api=http://127.0.0.1:8000/api/v1
