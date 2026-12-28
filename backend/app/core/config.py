@@ -47,6 +47,18 @@ class Settings(BaseSettings):
     chunk_tokens: int = Field(default=350, ge=50, le=510)
     chunk_overlap_tokens: int = Field(default=60, ge=0)
 
+    # Writes the answers. Without a key, everything else still works.
+    gemini_api_key: SecretStr = SecretStr("")
+    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_timeout_seconds: float = Field(default=30, gt=0)
+    # Includes "thinking". An answer that needs more is an error, not half an answer.
+    gemini_max_output_tokens: int = Field(default=4096, gt=0)
+    # Only for tests: the address of a fake Gemini. Empty means the real one.
+    gemini_base_url: str = ""
+
+    # How many passages Gemini gets to read for one question.
+    answer_passages: int = Field(default=8, ge=1, le=30)
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

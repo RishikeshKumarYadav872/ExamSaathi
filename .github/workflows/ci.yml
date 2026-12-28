@@ -90,6 +90,9 @@ jobs:
     # Builds the real images and starts everything together.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # The second file adds a fake Gemini: no key, no cost, always the same answers.
+      COMPOSE_FILE: docker-compose.yml:.github/docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v7.0.1
       - run: cp .env.example .env
@@ -151,6 +154,19 @@ jobs:
           curl --fail-with-body -sS "$api/search" -H "$auth" -H 'Content-Type: application/json' \
             -d '{"question":"What if a bank transfer fails halfway?"}' \
             | jq -e '.items | length == 2 and .[0].page_number == 2 and .[0].document_name == "study.pdf"'
+
+          ask() {
+            curl -sS "$api/chat" -H "$auth" -H 'Content-Type: application/json' \
+              -d '{"question":"What if a bank transfer fails halfway?"}'
+          }
+          # The fake Gemini repeats the first passage, so this proves the way from PDF to answer.
+          ask | tee answer.json | jq -e '.answer | .answer_status == "answered" and .content == "A transaction is atomic and durable."'
+          curl --fail-with-body -sS "$api/conversations/$(jq -r .conversation.id answer.json)" -H "$auth" \
+            | jq -e '.messages | length == 2'
+          docker compose logs api | grep question_answered
+          docker compose stop fake-gemini
+          ask | jq -e '.error.code == "ANSWER_UNAVAILABLE"'
+          docker compose exec -T worker sh -c 'test -z "$GEMINI_API_KEY"'  # Only the API gets the key.
 
           docker compose stop worker
           second=$(upload Second)

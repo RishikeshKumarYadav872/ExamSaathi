@@ -3,9 +3,20 @@
 import uuid
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
 
-Question = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)]
+
+def _remove_null_characters(value: object) -> object:
+    # PostgreSQL cannot store them, and nobody types them on purpose.
+    return value.replace("\x00", "") if isinstance(value, str) else value
+
+
+Question = Annotated[
+    str,
+    BeforeValidator(_remove_null_characters),
+    StringConstraints(strip_whitespace=True, min_length=2, max_length=1000),
+]
+DocumentSelection = Annotated[list[uuid.UUID], Field(min_length=1, max_length=50)]
 
 
 class SearchRequest(BaseModel):
@@ -13,7 +24,7 @@ class SearchRequest(BaseModel):
 
     question: Question
     # Leave it out to search all your documents.
-    document_ids: Annotated[list[uuid.UUID], Field(min_length=1, max_length=50)] | None = None
+    document_ids: DocumentSelection | None = None
     limit: Annotated[int, Field(ge=1, le=30)] = 10
 
 

@@ -1,0 +1,136 @@
+"""Google's real library against a fake server."""
+
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import pytest
+
+from app.core.config import get_settings
+from app.core.errors import AppError
+from app.providers import llm
+from app.providers.llm import GeminiModel, LlmReply, LlmUnavailable
+from tests.fake_gemini import FakeGemini, completed
+
+SCHEMA = {"type": "object", "properties": {"a": {"type": "integer"}}}
+
+
+@pytest.fixture
+def gemini() -> Iterator[FakeGemini]:
+    fake = FakeGemini(respond=lambda _: completed('{"a": 1}'))
+    server = fake.start()
+    yield fake
+    server.shutdown()
+    server.server_close()
+
+
+def _model(gemini: FakeGemini, timeout_seconds: float = 10) -> GeminiModel:
+    return GeminiModel(
+        "test-key",
+        "gemini-test",
+        timeout_seconds=timeout_seconds,
+        max_output_tokens=500,
+        base_url=gemini.url,
+        retry_delay_seconds=0.01,
+    )
+
+
+def _ask(model: GeminiModel) -> LlmReply:
+    return model.generate_json(instructions="Be short.", data="private notes", schema=SCHEMA)
+
+
+def test_what_we_send_and_get_back(gemini: FakeGemini) -> None:
+    # 20 output tokens + 3 thinking tokens, because both cost money.
+    assert _ask(_model(gemini)) == LlmReply('{"a": 1}', "gemini-test", 100, 23)
+    request = gemini.requests[0]
+    assert request["model"] == "gemini-test"
+    assert request["system_instruction"] == "Be short."
+    assert request["input"] == "private notes"
+    assert request["response_format"]["schema"] == SCHEMA
+    assert request["generation_config"]["max_output_tokens"] == 500
+    assert request["store"] is False  # Google must not keep the student's text for later.
+    assert "tools" not in request
+    assert gemini.api_keys == ["test-key"]
+
+
+@pytest.mark.parametrize(
+    ("status_code", "requests"),
+    # Trying again helps when the service is busy, but not when the request itself is wrong.
+    [(429, 3), (500, 3), (503, 3), (400, 1), (401, 1), (403, 1), (404, 1)],
+)
+def test_errors(gemini: FakeGemini, status_code: int, requests: int) -> None:
+    gemini.status_code = status_code
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini))
+    assert len(gemini.requests) == requests
+
+
+def test_errors_never_put_the_students_text_in_our_logs(
+    gemini: FakeGemini, capsys: pytest.CaptureFixture[str]
+) -> None:
+    gemini.status_code = 400
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini))
+    logs = capsys.readouterr().out
+    assert "llm_failed" in logs
+    assert "400" in logs
+    assert "private notes" not in logs
+    assert "test-key" not in logs
+
+
+def test_a_slow_service_does_not_block_us_forever(gemini: FakeGemini) -> None:
+    gemini.delay_seconds = 1
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini, timeout_seconds=0.2))
+
+
+def test_nobody_answers(gemini: FakeGemini) -> None:
+    gemini.url = "http://127.0.0.1:1"
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini, timeout_seconds=1))
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        completed('{"a": 1}', status="incomplete"),  # Cut off: the end is missing.
+        completed("", status="failed", errors=[{"code": "safety", "message": "private notes"}]),
+        completed(""),
+        {},
+    ],
+)
+def test_a_success_without_a_full_answer_is_an_error(
+    gemini: FakeGemini, reply: dict[str, Any], capsys: pytest.CaptureFixture[str]
+) -> None:
+    gemini.respond = lambda _: reply
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini))
+    assert "private notes" not in capsys.readouterr().out
+
+
+def test_missing_token_counts_are_not_a_crash(gemini: FakeGemini) -> None:
+    gemini.respond = lambda _: completed('{"a": 1}', usage=None)
+    assert _ask(_model(gemini)) == LlmReply('{"a": 1}', "gemini-test", 0, 0)
+
+
+def test_many_students_at_the_same_moment(gemini: FakeGemini) -> None:
+    gemini.respond = lambda request: completed(request["input"])
+    model = _model(gemini)
+
+    def ask(number: int) -> str:
+        data = f"question {number}"
+        return model.generate_json(instructions="", data=data, schema=SCHEMA).text
+
+    with ThreadPoolExecutor(20) as pool:
+        assert list(pool.map(ask, range(100))) == [f"question {n}" for n in range(100)]
+
+
+def test_without_a_key_answering_is_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    get_settings.cache_clear()
+    try:
+        with pytest.raises(AppError) as error:
+            llm.get_llm()
+    finally:
+        get_settings.cache_clear()
+    assert error.value.code == "ANSWERS_NOT_CONFIGURED"

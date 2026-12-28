@@ -1,0 +1,38 @@
+A process is a running program with its own memory. A thread is a path of execution inside a
+process. All threads of a process share its memory and its open files, but each thread has its own
+stack and its own registers.
+Switching between threads of the same process is cheaper than switching between processes, because
+the memory tables stay the same. The danger of shared memory is the race condition: the result
+depends on which thread happens to be faster. A mutex prevents this by letting only one thread at a
+time enter the critical section.
+=== page ===
+A deadlock is a situation in which every process in a group waits for something that only another
+process of the group can release. Nobody can continue.
+Four conditions must hold at the same time. Mutual exclusion: a resource can be used by only one
+process at a time. Hold and wait: a process keeps what it has while it waits for more. No
+preemption: a resource cannot be taken away by force. Circular wait: the processes wait for each
+other in a circle.
+=== page ===
+Deadlocks can be prevented by breaking one of the four conditions. The most practical way is to
+break circular wait: give every resource a number and let every process request resources only in
+increasing order.
+The banker's algorithm avoids deadlocks in another way. Before it grants a request, it checks
+whether there is still an order in which every process can finish. If there is none, the process
+has to wait. Real systems rarely use it, because processes do not know in advance how much they
+will need.
+=== page ===
+The scheduler decides which process runs next. First come, first served is simple, but one long job
+makes all short jobs behind it wait. Shortest job first gives the lowest average waiting time, but
+long jobs may starve.
+Round robin gives every process a small time slice, called a quantum, and then moves on to the next
+one. If the quantum is too short, the computer spends its time switching. If it is too long, round
+robin behaves like first come, first served. On our lab server, which is called Mira, the quantum is
+set to 35 milliseconds.
+=== page ===
+Virtual memory gives every process the illusion of a large private memory. The memory is divided
+into pages, and the page table translates the page numbers of a process into real frames. When a
+process touches a page that is not in memory, a page fault occurs, and the operating system loads
+the page from the disk.
+If there is no free frame, an old page has to leave. LRU removes the page that was not used for the
+longest time. When a system spends more time moving pages than doing useful work, this is called
+thrashing. The usual cure is to run fewer processes at the same time or to add memory.
