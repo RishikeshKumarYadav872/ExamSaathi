@@ -49,6 +49,20 @@ Each question stores the expected answer, status and **supporting page plus quot
 
 **20 development questions, 30 test questions.** We tune settings on the first group and report only the second. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
 
+### What exists today (Phase 6)
+
+16 questions about six short documents that we wrote ourselves, in `backend/evaluation/`. They include two conflicts, three missing answers, invented facts that no model can know, and a page with an instruction for AI systems.
+
+```powershell
+cd backend
+uv run python scripts/evaluate.py --retrieval-only
+uv run python scripts/evaluate.py
+```
+
+The first command is free and sends nothing away. The second one asks Gemini and needs a key. Both save a report in `backend/evaluation/results/`.
+
+The script checks answers with simple word lists, so **read the answers too**. A word check can miss a wrong sentence.
+
 ## 6.3 Metrics
 
 **Retrieval** (no LLM needed, so it is free and repeatable)

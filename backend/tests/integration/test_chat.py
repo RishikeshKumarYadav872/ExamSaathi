@@ -384,7 +384,8 @@ def test_the_limit_holds_for_questions_at_the_same_moment(
     "body",
     [
         {},
-        {"question": " "},
+        {"question": "    "},
+        {"question": " x\u0000 "},
         {"question": "\u0000\u0000"},
         {"question": "x" * 1001},
         {"question": "DNS?", "document_ids": []},

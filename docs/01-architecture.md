@@ -120,6 +120,8 @@ It hides behind a `KeywordRetriever` interface. In Phase 8 we test its scores ag
 | **`tokenizers` below 0.24**, not 1.0 (Phase 4) | The `transformers` library, needed in Phase 5, does not accept 1.0 yet |
 | **The CPU version of PyTorch** (Phase 5) | The normal Linux version also downloads graphics card libraries that we cannot use, and they take several GB |
 | **The model file is not in Git**, but its fingerprint is (Phase 5) | 133 MB is too big for Git. The download script accepts only files with the right SHA-256, so a changed model is refused |
+| **Google's Interactions API**, not `generateContent` (Phase 6) | Google recommends it for new projects and calls the other one legacy |
+| **No `temperature` setting** (Phase 6) | New Gemini models ignore it. So the same question can get different words each time |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |

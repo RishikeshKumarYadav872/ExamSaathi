@@ -13,8 +13,9 @@ def _remove_null_characters(value: object) -> object:
 
 Question = Annotated[
     str,
-    BeforeValidator(_remove_null_characters),
+    # Stays first. After the next line, Pydantic would count spaces before it removes them.
     StringConstraints(strip_whitespace=True, min_length=2, max_length=1000),
+    BeforeValidator(_remove_null_characters),  # "Before" makes this run first.
 ]
 DocumentSelection = Annotated[list[uuid.UUID], Field(min_length=1, max_length=50)]
 

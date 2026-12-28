@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -86,6 +86,7 @@ erDiagram
     messages {
         uuid id PK
         uuid conversation_id FK
+        int position
         text role
         text content
         text mode
@@ -151,11 +152,17 @@ Code can have bugs. Database constraints still hold.
 | A chunk fits the embedding model | `CHECK (token_count BETWEEN 1 AND 510)` |
 | Pages are real | `CHECK (page_number >= 1)` |
 | Citation types never mix | `CHECK`: document citations have a page and no URL; web citations have a URL and no page |
+| Messages keep their order, even with two questions at the same moment | `UNIQUE (conversation_id, position)`, and the chat row is locked while saving |
+| Every answer has a status, and no question has one | `CHECK ((role = 'assistant') = (answer_status IS NOT NULL))` |
 | One active job per document | Partial unique index where status is `pending` or `processing` |
 
 **Why store `user_id` on chunks as well?** It repeats data, which normalisation usually avoids. But chunk search is our most frequent and most sensitive query, so filtering directly is faster and safer. The composite key stops the copies from disagreeing. This is *controlled denormalisation*.
 
 **Why is the status on both `documents` and `processing_jobs`?** `documents` holds the current state, so the list needs no join. `processing_jobs` keeps the history: one row for each time processing was requested. Both change in the same transaction.
+
+**Why `position` and not only `created_at`?** A question and its answer are saved in one transaction, and `now()` gives the same time for the whole transaction. The time cannot say which came first.
+
+**A trap to avoid later.** `conversation_documents` will remember which PDFs a chat uses. If the only selected PDF is deleted, its row disappears, and "no rows" must not suddenly mean "all documents". Today the selection is sent with every question, so this cannot happen.
 
 **Deadlocks.** Code that changes a job always locks its document first. If one transaction locked the job first and another the document first, each could wait for the other forever.
 
@@ -174,8 +181,8 @@ An index is like the index of a book: faster to find, but it uses space and slow
 | B-tree `processing_jobs (next_check_at)`, unfinished jobs only | Finding lost jobs every minute. A partial index stays tiny |
 | B-tree `document_chunks (user_id, document_id)` | Every vector search: finds one student's chunks, which are then compared exactly |
 | GIN `document_chunks (search_vector)` | Finding chunks that contain given words |
-| B-tree `conversations (user_id, updated_at DESC)` | Chat list |
-| B-tree `messages (conversation_id, created_at)` | Opening a chat |
+| B-tree `conversations (user_id, updated_at)` | Chat list, last used first |
+| Unique B-tree `messages (conversation_id, position)` | Opening a chat, in the right order |
 
 ### The filtered vector search problem
 
