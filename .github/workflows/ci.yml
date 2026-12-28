@@ -1,0 +1,99 @@
+# Runs on every push to main and on every pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      # Throwaway values for a database that exists only during this run.
+      DATABASE_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/ci
+      REDIS_URL: redis://127.0.0.1:6379/0
+      ENVIRONMENT: test
+    services:
+      db:
+        image: pgvector/pgvector:1.0.0-pg17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -h 127.0.0.1 -U ci" --health-interval 5s --health-retries 20
+      redis:
+        image: redis:8.12-alpine
+        ports: ["6379:6379"]
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - name: Unit tests
+        # Closed ports: unit tests must not need real services.
+        env:
+          DATABASE_URL: postgresql+psycopg://user:s3cret-pw@127.0.0.1:1/test
+          REDIS_URL: redis://127.0.0.1:1/0
+        run: uv run pytest --cov=app
+      - name: Load the worker without development packages
+        # Test tools can hide a missing package that the real image would need.
+        run: uv run --locked --no-dev --isolated celery --app app.worker.celery_app report
+      - run: uv run alembic upgrade head
+      - name: Integration tests
+        run: uv run pytest -m integration
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  full-stack:
+    # Builds the real images and starts everything together.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - run: cp .env.example .env
+      - run: docker compose up --build --detach
+      - name: Wait until the API is ready
+        run: curl --fail --silent --show-error --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/ready
+      - name: Check that the frontend can reach the API
+        run: curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000 | grep "All services are ready"
+      - name: Check that the worker answers
+        run: docker compose exec -T worker celery --app app.worker.celery_app inspect ping
+      - name: Show logs if something failed
+        if: failure()
+        run: docker compose logs --tail 200

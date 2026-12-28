@@ -1,0 +1,71 @@
+"""One error shape for the whole API.
+
+Every error looks like:
+    {"error": {"code": "...", "message": "...", "request_id": "..."}}
+
+The message is safe to show to users. Technical details go only to the logs, where
+request_id finds them.
+"""
+
+from http import HTTPStatus
+
+import structlog
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
+
+logger = structlog.get_logger()
+
+
+class AppError(Exception):
+    """Base class for expected errors. Services raise it; it knows nothing about HTTP requests."""
+
+    def __init__(self, code: str, message: str, status_code: int = 400) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.status_code = status_code
+
+
+def error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    request_id: str | None,
+    headers: dict[str, str] | None = None,
+) -> JSONResponse:
+    body = {"error": {"code": code, "message": message, "request_id": request_id}}
+    return JSONResponse(body, status_code=status_code, headers=headers)
+
+
+def _request_id(request: Request) -> str | None:
+    return getattr(request.state, "request_id", None)
+
+
+def _handle_app_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, AppError)  # noqa: S101 - narrows the type for mypy
+    return error_response(exc.status_code, exc.code, exc.message, _request_id(request))
+
+
+def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, HTTPException)  # noqa: S101
+    status = HTTPStatus(exc.status_code)
+    return error_response(
+        exc.status_code, status.name, status.phrase, _request_id(request), dict(exc.headers or {})
+    )
+
+
+def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, RequestValidationError)  # noqa: S101
+    # Name the bad fields, but never repeat the values: one of them could be a password.
+    fields = sorted({".".join(str(part) for part in error["loc"]) for error in exc.errors()})
+    return error_response(
+        422, "VALIDATION_ERROR", f"Invalid input: {', '.join(fields)}", _request_id(request)
+    )
+
+
+def register_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, _handle_app_error)
+    app.add_exception_handler(HTTPException, _handle_http_exception)
+    app.add_exception_handler(RequestValidationError, _handle_validation_error)

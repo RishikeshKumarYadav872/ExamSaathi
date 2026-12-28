@@ -1,0 +1,58 @@
+[project]
+name = "examsaathi-backend"
+version = "0.1.0"
+description = "ExamSaathi API and background worker"
+requires-python = ">=3.13,<3.14"
+# Only what the code uses today. AI libraries are added in the phase that needs them.
+dependencies = [
+    "alembic>=1.20,<2",
+    "celery[redis]>=5.7,<6",
+    "fastapi>=0.170,<0.171",
+    "psycopg[binary]>=3.3,<4",
+    "pydantic-settings>=2.16,<3",
+    "redis>=8.2,<9",
+    "sqlalchemy>=2.1,<2.2",
+    "structlog>=26.1",
+    "uvicorn>=0.58,<0.59",
+]
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.18",
+    "mypy>=2.5",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E/F errors, I imports, B likely bugs, UP modern syntax, S security, SIM simpler code
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM"]
+
+[tool.ruff.lint.isort]
+# Our migrations folder has the same name as the library.
+known-third-party = ["alembic"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["app", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["celery.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "--strict-markers -m 'not integration'"
+markers = ["integration: needs real PostgreSQL and Redis (run with: pytest -m integration)"]

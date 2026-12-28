@@ -1,0 +1,191 @@
+# 1. System Architecture
+
+Status: approved. Phase 1 (project setup) is built; the study features are not.
+
+## 1.1 The idea in one minute
+
+A student uploads PDFs and asks questions. We do not send whole PDFs to an AI model. We:
+
+1. Cut each PDF into small pieces ("chunks") and remember which page each came from.
+2. When a question arrives, find the few chunks most likely to contain the answer.
+3. Give only those chunks to the AI model and ask it to answer from them.
+4. **Check the answer against the chunks in code** before the student sees it.
+5. Show the answer with page citations, or say honestly that it was not found.
+
+This pattern is called **Retrieval-Augmented Generation (RAG)**. Step 4 is what makes this project different from a basic RAG demo.
+
+## 1.2 System diagram
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        UI["Next.js UI<br/>chat, library, PDF viewer"]
+    end
+
+    subgraph Backend["Backend: one codebase, two processes"]
+        API["FastAPI API<br/>auth, documents, chat"]
+        WORKER["Celery worker<br/>extract, chunk, embed"]
+    end
+
+    subgraph Data
+        PG[("PostgreSQL + pgvector<br/>all data, vectors, job status")]
+        REDIS[("Redis<br/>job queue, rate limits")]
+        FILES[("File storage<br/>original PDFs")]
+    end
+
+    subgraph External
+        GEMINI["Gemini API"]
+        WEB["Web search provider<br/>only with permission"]
+    end
+
+    UI -->|"HTTPS, SSE stream"| API
+    API --> PG
+    API --> REDIS
+    API --> FILES
+    REDIS -->|"jobs"| WORKER
+    WORKER --> PG
+    WORKER --> FILES
+    API --> GEMINI
+    API -.->|"consent required"| WEB
+```
+
+### Why this shape?
+
+It is a **modular monolith**: one backend codebase with clear internal modules, run as two processes.
+
+- **Why not microservices?** They solve problems of large teams and independent scaling. Here they would add network failures and deployment work with no benefit.
+- **Why a separate worker?** Embedding a 300-page PDF on a CPU is slow. If the API did it, the upload would hang and other users would wait. The API saves the file, queues a job and replies immediately.
+
+## 1.3 Backend layers
+
+```mermaid
+flowchart LR
+    R["Routers<br/>HTTP only"] --> S["Services<br/>business rules"]
+    S --> P["Repositories<br/>database queries"]
+    S --> G["RAG modules<br/>retrieve, rerank, verify"]
+    S --> I["Provider interfaces<br/>LLM, search, storage"]
+    P --> D[("PostgreSQL")]
+```
+
+| Layer | Job | Must not |
+|---|---|---|
+| Router | Read the request, call a service, return a response | Contain business rules or SQL |
+| Service | Business rules, transactions, permissions | Know about HTTP |
+| Repository | Database queries, **always filtered by `user_id`** | Make business decisions |
+| Provider interface | Hide an outside service | Leak vendor types into services |
+
+**Interview line:** "Each outside service sits behind an interface, so tests use a fake LLM and I can replace Gemini or the search provider without touching business logic."
+
+## 1.4 Technology choices
+
+Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are decided in Phase 1, once they install and work together.
+
+| Choice | Why | Cost / alternative |
+|---|---|---|
+| **Python 3.13** | FastAPI, PyTorch and Celery support it. Your PC has 3.14.0; one release behind is safer for ML libraries. | Needs a second Python; `uv` installs it |
+| **FastAPI + Pydantic** | Validates input, generates API docs, supports streaming | Django has more built in, but is heavier for an API |
+| **PostgreSQL 17 + pgvector** | Users, chunks, vectors and keyword search in **one** database, so one transaction covers all of them | Pinecone or Qdrant scale further, but add a second system to keep in sync |
+| **SQLAlchemy 2 + Alembic** | Typed queries, versioned schema changes | Learning curve |
+| **Celery + Redis** | Standard Python job queue with retries | Celery's normal worker mode does not support Windows, so the worker runs in Docker |
+| **`BAAI/bge-small-en-v1.5`** embeddings | 384 dimensions, 33M parameters, MIT licence, runs on a CPU | **English only**; reads at most 512 tokens |
+| **`cross-encoder/ms-marco-MiniLM-L6-v2`** reranker | 23M parameters, Apache-2.0, CPU-friendly | Trained on web search, so its benefit on study notes must be measured |
+| **`pypdfium2`** extraction | Permissive licence, uses the PDF engine from Chrome | PyMuPDF is excellent, but AGPL: its terms would affect a closed-source version |
+| **Gemini** via `google-genai` | Your choice; has a free tier | See 1.5 |
+| **JWT + Argon2id** | Standard token auth, modern password hashing | See the [security document](05-security.md) |
+| **Next.js + TypeScript + Tailwind + shadcn/ui + PDF.js** | Your choice; typed UI, accessible components | Next.js is more than a pure SPA needs, but is valued by employers |
+
+### Where I recommend differing from the brief
+
+**LangChain: only its text splitter package.** Our verification and citation logic is custom, and hiding it inside a framework makes it harder to debug and explain. *Interview line: "I wrote the pipeline myself so I could test each step."*
+
+**BM25: calculated ourselves from PostgreSQL data.** This one needs care, because PostgreSQL's built-in `ts_rank` is **not** BM25: it ignores how rare a word is across the collection.
+
+| Option | Verdict |
+|---|---|
+| `rank-bm25` library | Rebuilds an index in memory from all of a user's chunks. Good as a **test reference** |
+| `pg_textsearch` extension | Real BM25, permissive licence, but needs a server-level setting and is not on Render's extension list |
+| ParadeDB `pg_search` | Powerful, but AGPL and also not on Render's list |
+| **Recommended:** PostgreSQL finds matching chunks with a GIN index; we apply the BM25 formula | Real BM25, works on any PostgreSQL, statistics stay inside one user's documents |
+
+It hides behind a `KeywordRetriever` interface. In Phase 8 we test its scores against `rank-bm25`.
+
+**File storage: an interface with two versions.** Local folder in development, S3-compatible storage in production. On Render a disk can be used by **only one service**, so the API and worker could not share a folder there.
+
+### Decisions made in Phase 1
+
+| Decision | Why |
+|---|---|
+| **Synchronous SQLAlchemy**, not async | Simpler, and the API and worker share the same code. FastAPI runs normal `def` endpoints in a thread pool, so one slow request does not block others. *Trade-off:* each running request uses a thread, so a database connection must never be held while waiting for Gemini |
+| **TypeScript 6.0**, not 7 | The Next.js lint tools need a version below 6.1 |
+| **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
+| **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
+| **System fonts** | The build does not depend on downloading fonts |
+| **Libraries are added when a phase uses them** | Smaller images, and nothing unexplained in the project |
+
+## 1.5 Gemini: model, cost and a privacy warning
+
+The model name is a setting, never hard-coded. Prices are from Google's pricing page on 2026-12-28, per 1M tokens:
+
+| Model | Input | Output | Use |
+|---|---|---|---|
+| `gemini-3.5-flash-lite` | $0.30 | $2.50 | Suggested default for development |
+| `gemini-helium` | $1.50 | $7.50 | Compare in Phase 13 if quality is not enough |
+
+Both also list a free tier.
+
+**Cost estimate, not a measurement:** one question makes about 3 calls. Assuming 6,500 input and 900 output tokens in total, that is about **$0.004** on Flash-Lite and **$0.017** on Helium. Thinking tokens would add to this. Real usage is logged from Phase 6.
+
+> **Privacy:** Google's terms say content sent through the *unpaid* tier may be used to improve its products and may be read by human reviewers, and they ask you not to submit personal or confidential information.
+> Use the free tier only with sample PDFs. Before real students upload notes, switch to the paid tier and show a clear notice.
+
+**Free limits:** Google shows your actual limits only in AI Studio. Blogs disagree widely, so check [your own page](https://aistudio.google.com/rate-limit) before Phase 6.
+
+## 1.6 Folder structure
+
+```text
+ExamSaathi/
+├── README.md
+├── DEVELOPMENT_PROGRESS.md
+├── docker-compose.yml
+├── .env.example                # names only, never real keys
+├── docs/
+├── backend/
+│   ├── pyproject.toml
+│   ├── Dockerfile
+│   ├── alembic/                # database migrations
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── core/               # settings, security, logging, errors
+│   │   ├── api/v1/             # routers
+│   │   ├── schemas/            # Pydantic request and response shapes
+│   │   ├── models/             # SQLAlchemy tables
+│   │   ├── repositories/       # queries, always scoped to a user
+│   │   ├── services/           # business rules
+│   │   ├── ingestion/          # extract, clean, chunk, embed
+│   │   ├── rag/                # query, retrieve, fuse, rerank, verify, cite
+│   │   ├── providers/          # llm, web_search, storage
+│   │   └── worker/             # Celery app and tasks
+│   └── tests/                  # unit, integration, fixtures
+├── frontend/
+│   └── src/                    # app (pages), components, features, lib
+└── evaluation/                 # dataset, sample PDFs, scripts, results
+```
+
+## 1.7 Running costs to expect
+
+Loading PyTorch and both models will probably need more than the 512 MB of a free Render service (to be measured in Phase 9). At current Render prices:
+
+| Part | Plan | Per month |
+|---|---|---|
+| API | 2 GB | $25 |
+| Worker | 2 GB | $25 |
+| PostgreSQL | 256 MB to 1 GB | $6 to $19 |
+| Redis | Free, 25 MB | $0 |
+| **Total** | before frontend and file storage | **$56 to $69** |
+
+Render's free PostgreSQL also **expires after 30 days**, so it is unsuitable for a link on your resume.
+**Suggestion:** decide in Phase 16. One small virtual machine running Docker Compose is likely to be cheaper.
+
+## Sources
+
+[Gemini models](https://ai.google.dev/gemini-api/docs/models) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini terms](https://ai.google.dev/gemini-api/terms) · [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits) · [Render pricing](https://render.com/pricing) · [Render free tier](https://render.com/docs/free) · [Render disks](https://render.com/docs/disks) · [Render extensions](https://render.com/docs/postgresql-extensions) · [pg_textsearch](https://www.postgresql.org/about/news/pg_textsearch-v10-3264) · [pg_search](https://pgxn.org/dist/pg_search/0.18.4/pg_search/README.html) · [bge-small](https://huggingface.co/BAAI/bge-small-en-v1.5) · [MiniLM reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)

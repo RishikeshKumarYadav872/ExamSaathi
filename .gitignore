@@ -1,0 +1,22 @@
+# Secrets: never commit real settings
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+
+# Uploaded files
+/storage/
+
+# Editors and system
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

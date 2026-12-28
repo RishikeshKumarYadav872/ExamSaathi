@@ -1,0 +1,195 @@
+# 2. RAG Pipeline
+
+Status: Phase 0 proposal. All numbers here are **starting values** kept in settings. We tune them with measurements.
+
+## 2.1 PDF ingestion
+
+```mermaid
+flowchart TD
+    A["Upload PDF"] --> B{"Valid?<br/>size, type, opens as PDF"}
+    B -->|No| B1["Reject with clear error"]
+    B -->|Yes| C{"Same file already<br/>uploaded by this user?"}
+    C -->|Yes| C1["409: return existing document"]
+    C -->|No| D["Save file, create document<br/>and job as pending"]
+    D --> E["Queue job, reply 202"]
+    E --> F["Worker: status processing"]
+    F --> G["Extract text page by page"]
+    G --> H{"Enough text found?"}
+    H -->|No| H1["failed: looks like a scanned PDF"]
+    H -->|Yes| I["Clean text"]
+    I --> J["Split each page into chunks"]
+    J --> K["Create embeddings in batches"]
+    K --> L["One transaction: delete old chunks,<br/>insert new chunks, mark completed"]
+    F -.->|"temporary error"| M["Retry with growing delay"]
+    M -.-> F
+    M -.->|"retries used up"| N["failed"]
+```
+
+### Decisions to understand
+
+**Chunks never cross a page.** Each chunk then has exactly one page number, so its citation is always exact.
+*Trade-off:* a sentence that continues on the next page is cut in two. We handle this when building context, by also fetching the neighbouring chunk.
+
+**Chunk size: about 350 tokens, with 60 overlapping.** The embedding model ignores everything after 512 tokens, so a bigger chunk would be *silently* cut. We count with the model's own tokenizer, not characters.
+
+- Too small: the chunk loses its meaning.
+- Too big: one vector must represent many topics, and search gets worse.
+
+**What is an embedding?** A list of 384 numbers describing the meaning of a text. Texts with similar meaning have nearby numbers, so "car" can match "vehicle".
+
+**BGE needs a prefix on questions only:** `Represent this sentence for searching relevant passages: `. Chunks do not get it. Forgetting this can lower quality without any error, so it gets a test.
+
+**Safe retries (idempotency).** Celery may run the same job twice, for example after a crash. Deleting and inserting in *one transaction*, plus a unique `(document_id, chunk_index)`, means a repeated job gives the same result and not duplicates.
+
+**Lost jobs.** The database row could be saved while Redis is down, leaving a document `pending` forever. A periodic task finds stuck jobs and queues them again.
+
+**Not supported at first:** scanned PDFs (these need OCR), tables, formulas and images. We detect empty text and tell the user, instead of pretending it worked.
+
+## 2.2 Question answering
+
+```mermaid
+flowchart TD
+    Q["User question"] --> A["Check ownership of<br/>conversation and documents"]
+    A --> B["Query processing<br/>standalone question + required parts"]
+    B --> V["Vector search<br/>top 30"]
+    B --> K["BM25 search<br/>top 30"]
+    V --> F["RRF fusion<br/>top 20"]
+    K --> F
+    F --> R["Cross-encoder reranking<br/>top 6"]
+    R --> G1{"Gate 1: anything<br/>relevant at all?"}
+    G1 -->|No| NF["Not found"]
+    G1 -->|Yes| C["Build context<br/>add neighbour chunks"]
+    C --> L["LLM returns claims,<br/>each with chunk ID and quote"]
+    L --> G2["Gate 2: code checks<br/>IDs and quotes"]
+    G2 --> G3["Gate 3: separate check<br/>does evidence support claim?"]
+    G3 --> D{"Decision"}
+    D --> OK["Answered / Partial / Conflict<br/>with citations"]
+    D --> NF
+    OK --> S["Save, then stream to user"]
+    NF --> S
+```
+
+### Each step in simple words
+
+| Step | What it does | Why |
+|---|---|---|
+| **Query processing** | Turns "what about its disadvantages?" into "What are the disadvantages of TCP?" and lists what a full answer needs | Search has no memory of the chat |
+| **Vector search** | Finds similar *meaning* | Handles different wording |
+| **BM25** | Finds matching *words*; rare words count more | Handles exact terms such as "RFC 793" |
+| **RRF** | Merges the two lists | See below |
+| **Reranking** | Reads the question and chunk *together* and scores them again | More accurate, but slow, so it runs only on the top 20 |
+
+**Why RRF and not adding the scores?** Vector scores and BM25 scores use different scales, like adding marks out of 10 to marks out of 500. RRF uses only the *position* in each list:
+
+`score = sum of 1 / (60 + position)`
+
+Position 1 in one list and position 3 in the other gives `1/61 + 1/63 = 0.0323`. Chunks that both methods like rise to the top.
+
+**Bi-encoder and cross-encoder.** The embedding model reads the question and chunk *separately*, so chunk vectors can be prepared in advance: fast. The cross-encoder reads both together: accurate, but nothing can be prepared. That is why we retrieve with one and rerank with the other.
+
+### Chat history is never evidence
+
+History is used **only** to rewrite the question. In Document Only mode, earlier web-sourced answers are removed first. Otherwise a web fact from message 3 could quietly appear in a "document only" answer at message 5.
+
+## 2.3 Evidence verification
+
+Asking an LLM "are you confident?" is not reliable, and neither is one similarity cut-off. We combine separate signals:
+
+| Signal | Who checks | How |
+|---|---|---|
+| **Relevance** | Reranker | Gate 1 stops only clearly irrelevant results. The limit is tuned on development questions and is never the only check |
+| **Real source** | Plain code | The chunk ID must be one we retrieved |
+| **Real quote** | Plain code | The quote must exist in that chunk, after normalising spaces and hyphens |
+| **Support** | Separate LLM call | Sees one claim and its evidence, and answers: supported, partly, contradicted or not supported |
+| **Coverage** | Code | Compares supported claims with the required parts, listed **before** the model saw any evidence |
+| **Agreement** | Separate LLM call | Flags chunks that contradict each other |
+
+Claims that fail are **removed**. Page numbers and document names always come from our database, never from the LLM, so it cannot invent them.
+
+| Situation | Result |
+|---|---|
+| Every required part has a supported claim | `answered` |
+| Some parts are supported | `partial`: says what the documents do and do not establish |
+| Relevant sources disagree | `conflict`: shows both, cites both |
+| No supported claims | `not_found`: fixed message |
+
+**Honest limit:** the support check is still an LLM and can be wrong. It reduces mistakes; it does not prove truth. The UI therefore says "Supported by your documents", not "Verified". In Phase 7 we compare it with a small local NLI model on hand-labelled examples.
+
+### Important trade-off: check first, then stream
+
+Real token-by-token streaming would show text *before* we checked it. Strict grounding is the main promise, so we:
+
+1. Stream progress straight away: "Searching your documents", "Checking evidence".
+2. Generate and verify on the server.
+3. Stream only the verified answer.
+
+The first words appear later, but the student never sees a claim that is then taken back.
+*Interview line: "I accepted a slower first word because showing an unsupported claim breaks the product's main promise."*
+
+## 2.4 Document Only mode: when to say "not found"
+
+```mermaid
+flowchart TD
+    A["Question in Document Only mode"] --> B{"Any processed<br/>documents selected?"}
+    B -->|No| B1["Ask user to upload or select one"]
+    B -->|Yes| C["Hybrid retrieval and reranking"]
+    C --> D{"Any relevant chunk?"}
+    D -->|No| NF["Fixed not-found message<br/>LLM is not asked to answer"]
+    D -->|Yes| E["LLM drafts claims from chunks only"]
+    E --> F["Remove claims with fake IDs,<br/>fake quotes or no support"]
+    F --> G{"Any claims left?"}
+    G -->|No| NF
+    G -->|Yes| H{"Do sources conflict?"}
+    H -->|Yes| CF["Conflict: show and cite both"]
+    H -->|No| I{"All required parts covered?"}
+    I -->|Yes| OK["Answer with citations"]
+    I -->|No| PA["Partial: what is and is not established"]
+```
+
+The message is a constant in code, so its wording never changes:
+
+> Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.
+
+If Gemini is down we show a **service error**, never "not found". "I could not check" and "it is not there" are different facts.
+
+## 2.5 Document + Web Search mode
+
+```mermaid
+flowchart TD
+    A["Question in Document + Web mode"] --> B["Run the full document pipeline"]
+    B --> C{"Evidence sufficient?"}
+    C -->|Yes| D["Answer from PDFs only<br/>label: From your documents"]
+    C -->|"No or partial"| E["Show document result first:<br/>not-found message or partial answer"]
+    E --> F{"Permission?"}
+    F -->|"Setting is on"| H["Search the web"]
+    F -->|"Not yet given"| G["Ask: search the web?"]
+    G -->|No| X["Stop"]
+    G -->|Yes| H
+    H --> I{"Usable results?"}
+    I -->|No| J["No reliable web answer found"]
+    I -->|Yes| K["Generate from web text only"]
+    K --> L["Same verification gates"]
+    L --> M["Separate message<br/>label: Web-Sourced, with links"]
+```
+
+When the documents contain nothing useful, the student first sees "Answer not found in your uploaded documents." and only then the web question.
+
+How we guarantee the two never mix:
+
+- **Permission is checked on the server.** The web module refuses to run without a `document_web` mode *and* consent. Hiding a button is not security.
+- **Separate messages.** Web answers are a different message with a different `source_type`, and the prompt for one never contains text from the other.
+- **Database rule.** A document citation must have a page; a web citation must have a URL.
+- **Only the question goes to the search provider**, never PDF text.
+- **Web pages are untrusted**, the same as PDFs.
+
+The provider sits behind `WebSearchProvider.search(query)`. Tavily is one candidate; we compare options in Phase 10.
+
+## 2.6 Failure handling
+
+| Failure | Behaviour |
+|---|---|
+| Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
+| LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
+| Reranker fails | Use RRF order, log it, and still run Gates 2 and 3 |
+| User presses Stop | Browser cancels, server stops work, message saved as `stopped` |
+| Document deleted mid-chat | Its chunks are gone, so it cannot be cited in new answers |

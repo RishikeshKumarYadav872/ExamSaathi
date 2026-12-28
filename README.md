@@ -1,0 +1,67 @@
+# ExamSaathi
+
+A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
+
+> **Status: Phase 1, project setup.** There are no study features yet. The full Docker setup has not been run yet. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+
+## Main ideas
+
+- **Your documents are the source of truth.** Document Only mode is the default.
+- **Answers are checked before they are shown.** Citations and quotes are checked by code, not trusted from the AI.
+- **Web search is optional**, needs permission, and is always labelled separately.
+- **Quality is measured**, never guessed.
+
+## Planned stack
+
+Next.js and TypeScript · FastAPI · PostgreSQL with pgvector · Redis and Celery · Sentence Transformers · Gemini · Docker
+
+## Run it
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
+
+1. Copy the example settings, then change the password in `.env` (it appears twice):
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Start everything:
+
+   ```powershell
+   docker compose up --build
+   ```
+
+3. Open the app at <http://localhost:3000> and the API docs at <http://localhost:8000/docs>.
+
+To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database** too.
+
+## Work on the code
+
+You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and Node.js 24.
+
+| Task | In `backend/` | In `frontend/` |
+|---|---|---|
+| Install | `uv sync` | `npm ci` |
+| Tests | `uv run pytest` | `npm test` |
+| Lint | `uv run ruff check .` | `npm run lint` |
+| Types | `uv run mypy` | `npm run typecheck` |
+| Build | | `npm run build` |
+
+Tests that need real services (start `docker compose up` first):
+
+```powershell
+cd backend
+uv run --env-file ../.env pytest -m integration
+```
+
+`--env-file` matters: without it, tests use addresses that never work, so a unit test cannot touch your real database by accident.
+
+## Design documents
+
+1. [Architecture and technology choices](docs/01-architecture.md)
+2. [RAG pipeline, evidence checks and web search](docs/02-rag-pipeline.md)
+3. [Database](docs/03-database.md)
+4. [API](docs/04-api.md)
+5. [Security](docs/05-security.md)
+6. [Testing and evaluation](docs/06-testing-evaluation.md)
+7. [Roadmap, risks and open questions](docs/07-roadmap-and-risks.md)

@@ -1,0 +1,36 @@
+"""Celery application for background jobs. PDF processing tasks arrive in Phase 4."""
+
+import structlog
+from celery import Celery
+
+from app.core.config import get_settings
+from app.core.logging import configure_logging
+
+settings = get_settings()
+configure_logging(settings)
+logger = structlog.get_logger()
+
+celery_app = Celery("examsaathi", broker=settings.redis_url.get_secret_value())
+celery_app.conf.update(
+    # Job status will live in PostgreSQL (processing_jobs), so Celery stores no results.
+    task_ignore_result=True,
+    # Only JSON. Python's pickle format can run code when it is loaded.
+    task_serializer="json",
+    accept_content=["json"],
+    # Confirm a job after it finishes, not before. If the worker crashes, the job runs
+    # again, so every task must be safe to run twice.
+    task_acks_late=True,
+    task_reject_on_worker_lost=True,
+    # Take one job at a time, so a long PDF does not hold others hostage.
+    worker_prefetch_multiplier=1,
+    task_soft_time_limit=600,
+    task_time_limit=660,
+    broker_connection_retry_on_startup=True,
+)
+
+
+@celery_app.task(name="system.ping")  # type: ignore[untyped-decorator]
+def ping() -> str:
+    """Proves that a job can travel from the queue to a worker."""
+    logger.info("worker_ping")
+    return "pong"
