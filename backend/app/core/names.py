@@ -10,6 +10,13 @@ def has_hidden_characters(value: str) -> bool:
     return any(is_hidden(character) for character in value)
 
 
+def reject_hidden_characters(value: str) -> str:
+    """For checking names in request bodies."""
+    if has_hidden_characters(value):
+        raise ValueError("contains hidden characters")
+    return value
+
+
 def file_name_to_title(file_name: str, max_length: int) -> str:
     """Turn an uploaded file name into a safe display name. Never use it as a path."""
     base = file_name.replace("\\", "/").rsplit("/", 1)[-1]

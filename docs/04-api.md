@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document and search endpoints are built (Phases 1 to 5). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 6). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
@@ -59,7 +59,7 @@ Upload itself can fail with:
 
 ### Search **+**
 
-`POST /search` finds the passages closest in meaning to a question. It writes no answer; that is Phase 6.
+`POST /search` finds the passages closest in meaning to a question. It writes no answer; that is `POST /chat`.
 
 ```json
 { "question": "How do I avoid duplicate data?", "document_ids": ["uuid"], "limit": 10 }
@@ -74,28 +74,44 @@ Upload itself can fail with:
 
 | Method and path | Purpose | Success |
 |---|---|---|
-| `POST /chat` | Ask a question; reply is an SSE stream | 200 |
-| `POST /chat/{message_id}/web-search` **+** | User gives permission for this question | 200, SSE |
-| `POST /conversations` **+** | Create a conversation | 201 |
-| `GET /conversations` | List | 200 |
-| `GET /conversations/{id}` | Messages and citations | 200 |
-| `PATCH /conversations/{id}` **+** | Rename or change selected documents | 200 |
+| `POST /chat` | Ask a question | 200 |
+| `GET /conversations` | List, last used first | 200 |
+| `GET /conversations/{id}` | One chat with all its messages | 200 |
+| `PATCH /conversations/{id}` **+** | Rename | 200 |
 | `DELETE /conversations/{id}` | Delete | 204 |
+| `POST /chat/{message_id}/web-search` **+** | *Phase 10:* the user allows a web search for this question | 200 |
 
 Request:
 
 ```json
 {
-  "conversation_id": "uuid or null",
   "question": "What is normalization?",
+  "conversation_id": "uuid",
   "document_ids": ["uuid"],
   "mode": "document_only"
 }
 ```
 
-`mode` is `document_only` (default) or `document_web`.
+- Only `question` is required. Without `conversation_id`, a new chat starts, and the question becomes its title.
+- Without `document_ids`, all your documents are used.
+- `document_only` is the only mode today. `document_web` gives 422 until Phase 10, so nobody can believe that a web search happened.
 
-### Stream events
+The reply has the `conversation`, the saved `question` and the saved `answer`. `answer.answer_status` is `answered` or `not_found`.
+
+| Error | Status | Meaning |
+|---|---|---|
+| `NO_DOCUMENTS` | 409 | Nothing to search yet. "Answer not found" would suggest that we looked |
+| `DOCUMENT_NOT_READY` | 409 | A selected document is not processed |
+| `CONVERSATION_FULL` | 409 | The chat has 200 messages. Start a new one |
+| `ANSWER_UNAVAILABLE` | 503 | Gemini did not give a usable answer. Nothing was saved, so ask again |
+| `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
+| `TOO_MANY_REQUESTS` | 429 | More than 10 questions in a minute, or 200 in a day |
+
+**Not built yet:** citations (Phase 7), follow-up questions such as "and its disadvantages?" (Phase 7; today every question is answered on its own), and streaming.
+
+### Stream events (planned)
+
+When the chat page is built, `POST /chat` will send its reply as a stream of events, so the student sees progress.
 
 | Event | Data | Meaning |
 |---|---|---|

@@ -1,0 +1,13 @@
+# Only for CI: replaces Gemini with a small fake server.
+# Paths start at the project folder, because docker-compose.yml is the first file.
+services:
+  fake-gemini:
+    image: python:3.13-slim
+    command: ["python", "/fake_gemini.py"]
+    init: true  # Lets "docker compose stop" end it at once.
+    volumes: ["./backend/tests/fake_gemini.py:/fake_gemini.py:ro"]
+
+  api:
+    environment:
+      GEMINI_API_KEY: fake-key
+      GEMINI_BASE_URL: http://fake-gemini:9000

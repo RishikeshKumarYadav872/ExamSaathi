@@ -9,6 +9,7 @@ dependencies = [
     "argon2-cffi>=25.1",
     "celery[redis]>=5.7,<6",
     "fastapi>=0.170,<0.171",
+    "google-genai>=3.12,<4",
     "langchain-text-splitters>=1.2,<2",
     "numpy>=2.5,<3",
     "pgvector>=0.5.1,<0.6",

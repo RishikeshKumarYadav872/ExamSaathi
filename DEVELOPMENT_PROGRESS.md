@@ -9,8 +9,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 2. Database and authentication | Approved (2026-12-28) |
 | 3. Document management | Approved (2026-12-28) |
 | 4. PDF processing | Approved (2026-12-29) |
-| 5. Embeddings and vector database | **Waiting for approval:** built and tested in CI |
-| 6. Basic RAG | Not started |
+| 5. Embeddings and vector database | Approved (2026-12-29) |
+| 6. Basic RAG | **Waiting for approval:** built and tested in CI with a fake Gemini; not yet tried with the real one |
 | 7. Evidence verification and citations | Not started |
 | 8. Hybrid retrieval | Not started |
 | 9. Reranking | Not started |
@@ -211,3 +211,47 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - English only.
 - The worker needs more than 512 MB of memory, so the smallest hosting plans are too small.
 - Still tested only with generated PDFs, not real lecture notes.
+
+## Phase 6 (2026-12-29)
+
+### Built
+
+- `POST /api/v1/chat` answers a question from the student's own passages. If they do not contain the answer, the student gets our fixed message.
+- Chats are saved. Students can list, open, rename and delete them.
+- Token use and time are saved with every answer and logged, without any text.
+- A set of 16 questions and a script that measures search and answers.
+
+### Tested
+
+[CI run 52375110400](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52375110400):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 212 passed (2 of them run only on Linux) |
+| Tests with real PostgreSQL and Redis | 166 passed |
+| In Docker: from PDF to saved answer, with a fake Gemini | Passed |
+| In Docker: Gemini goes down, the student gets an error and never "not found" | Passed |
+
+**Google's real library was tested, but only against our fake server.** The real Gemini has not answered a single question yet, because that needs an API key.
+
+**Can the tests fail?** We removed 32 protections one at a time, and all 32 were caught. Two of them first looked caught only because an unstable test failed at the same moment. The cause was our fake server, which refused connections when many arrived together. After the fix, we repeated these two cases.
+
+**A bug that an older test caught:** for a short time, a question of only spaces was accepted.
+
+### Measured
+
+| What | Result |
+|---|---|
+| Search on the 16 questions, best 8 passages | All evidence found, and a useful passage always first |
+| Backend Docker image | 2.58 GB (Phase 5: 2.53 GB) |
+| API memory in Docker after a short test | 468 MB (Phase 5: 408 MB) |
+
+**The search result is less impressive than it looks.** The set has only 17 passages, and we return 8 of them. It cannot show whether Phases 8 and 9 improve anything, so those phases need harder questions.
+
+### Known limitations
+
+- **Quality, speed and cost of real answers are not measured yet.** Add a key and run `uv run python scripts/evaluate.py`.
+- Nothing checks yet whether an answer is really supported by the passages. Gemini could add something from its own knowledge. Phase 7 adds these checks and the citations.
+- Every question is answered on its own, so "and its disadvantages?" does not work yet.
+- The answer arrives in one piece. Streaming comes with the chat page.
+- About 40 students (not measured; the default number of threads) can wait for an answer at the same moment; then the API gets slow for everybody. To be improved in Phase 14.

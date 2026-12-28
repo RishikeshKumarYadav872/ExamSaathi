@@ -59,6 +59,12 @@ services:
 
   api:
     <<: *backend
+    environment:
+      <<: *backend-env
+      # Only the API talks to Gemini, so the worker does not get the key.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      ANSWER_PASSAGES: ${ANSWER_PASSAGES:-8}
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
     depends_on:

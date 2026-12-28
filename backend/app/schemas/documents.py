@@ -6,23 +6,17 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, computed_field
 
-from app.core.names import has_hidden_characters
+from app.core.names import reject_hidden_characters
 from app.ingestion.failures import FAILURE_MESSAGES
 from app.services.documents import MAX_NAME_LENGTH
 
 DocumentStatus = Literal["pending", "processing", "completed", "failed"]
 
 
-def _no_hidden_characters(value: str) -> str:
-    if has_hidden_characters(value):
-        raise ValueError("contains hidden characters")
-    return value
-
-
 DocumentName = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=1, max_length=MAX_NAME_LENGTH),
-    AfterValidator(_no_hidden_characters),
+    AfterValidator(reject_hidden_characters),
 ]
 
 

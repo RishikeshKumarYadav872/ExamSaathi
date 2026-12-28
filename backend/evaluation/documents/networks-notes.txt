@@ -1,0 +1,25 @@
+TCP is a connection-oriented protocol. Before any data is sent, the two sides perform a three-way
+handshake: SYN, SYN-ACK and ACK. TCP numbers every byte. The receiver confirms what has arrived, and
+the sender repeats everything that was not confirmed in time. The data therefore arrives complete
+and in the right order.
+TCP also protects the network. When packets are lost, the sender assumes that the network is
+overloaded and sends more slowly. This is called congestion control.
+=== page ===
+UDP sends single packets, called datagrams, without a connection. There is no confirmation, no
+repetition and no fixed order. In return, there is no waiting: the first packet already carries
+data, and the header has only 8 bytes.
+UDP suits live video, voice calls and games, where a late packet is as useless as a lost one. It is
+also used for short questions with short answers, where a connection would cost more than the
+question itself.
+=== page ===
+The Domain Name System, or DNS, translates names such as www.example.com into IP addresses. A
+resolver asks a root server first, then the server for the ending "com", and finally the server that
+is responsible for example.com.
+Answers are kept in a cache for a limited time, so that the next question is answered at once. DNS
+normally uses UDP on port 53, because the questions and answers are small.
+=== page ===
+HTTPS is HTTP inside an encrypted TLS connection. At the beginning, the server shows a certificate
+that proves its identity, and both sides agree on a secret key. After that, nobody in between can
+read or change the messages.
+Encryption does not hide everything. An observer still sees the IP address of the server and how
+much data is sent.

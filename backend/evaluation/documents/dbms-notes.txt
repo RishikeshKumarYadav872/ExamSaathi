@@ -1,0 +1,35 @@
+Normalization organizes the columns of a database into tables so that every fact is stored in
+only one place. Without it, the same address may be written in a hundred rows, and one forgotten
+row makes the data contradict itself. This is called an update anomaly.
+A table is in first normal form when every field holds a single value. It is in second normal
+form when no column depends on only a part of the primary key. It is in third normal form when no
+column depends on another column that is not a key.
+Normalization has a price. Reading data that belongs together now needs joins, and joins cost
+time. Reporting systems therefore sometimes store data twice on purpose. This is called
+denormalization.
+=== page ===
+A transaction is a group of operations that the database treats as one unit. The four properties
+of a transaction are known as ACID.
+Atomicity means that either all operations of the transaction happen, or none of them. If the
+power fails after money has left one account but before it reaches the other, the database undoes
+the first step when it starts again.
+Consistency means that a transaction never leaves the data in a state that breaks the rules.
+Isolation means that transactions running at the same time do not see each other's unfinished
+work. Durability means that a committed transaction survives a crash, because it was written to
+the log on the disk first.
+=== page ===
+An index is a separate structure that helps the database find rows without reading the whole
+table. Most databases use a B-tree, which stays sorted and balanced, so finding one value among a
+million needs only a few steps.
+Every index must also be updated when a row is inserted, changed or deleted. Too many indexes
+therefore make writing slower and use extra disk space.
+An index on two columns can be used for a search on the first column alone, but usually not for a
+search on the second column alone. Think of a phone book: it is sorted by family name first, so it
+does not help you to find everybody called Asha.
+=== page ===
+A primary key identifies each row of a table. It must be unique and it cannot be empty. A foreign
+key is a column that refers to the primary key of another table. The database refuses a row whose
+foreign key points to nothing. This protection is called referential integrity.
+In our practice database, the table "enrolments" has two foreign keys: one to "students" and one to
+"courses". When a student is deleted, the enrolments of that student are deleted as well, because
+the key was created with ON DELETE CASCADE.

@@ -1,0 +1,8 @@
+Course guide 2025: Computer Systems, CS-204.
+The course has 14 weeks of lectures. The final examination takes three hours and counts for 60
+percent of the grade. The remaining 40 percent come from the four lab reports. You need at least 40
+percent in total to pass the course.
+=== page ===
+Lab rules 2025. Labs take place in room B-12 every Thursday. Lab reports must be handed in within
+seven days. A report that is late loses ten percent for each day. Bring your student card, because
+the door of the lab opens only with the card.

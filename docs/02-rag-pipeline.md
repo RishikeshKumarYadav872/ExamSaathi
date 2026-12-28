@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5) and vector search (Phase 5) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5) and basic answers (Phase 6) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -96,6 +96,28 @@ flowchart TD
     OK --> S["Save, then stream to user"]
     NF --> S
 ```
+
+### What is built today (Phase 6)
+
+```mermaid
+flowchart LR
+    Q["Question"] --> V["Vector search<br/>best 8 passages"]
+    V --> G["Gemini gets rules,<br/>question and passages"]
+    G --> J{"JSON reply:<br/>answer found?"}
+    J -->|Yes| A["Answer"]
+    J -->|No| N["Our fixed message"]
+    J -->|"Broken twice"| E["Error, never<br/>'not found'"]
+    A --> S["Save question and answer together"]
+    N --> S
+```
+
+- **Rules and data are separate.** The rules never contain text from a PDF. Question and passages are sent as JSON, so a passage cannot end its own field and pretend to be a rule.
+- **Our code writes the "not found" message.** If Gemini says "not found" but still adds an answer from memory, that answer is thrown away.
+- **"Not found" and "not checked" are different.** A timeout, a cut-off reply or broken JSON is an error.
+- **Google does not keep the request for later.** Its API stores requests by default, so that chats can be continued there. We send `store: false`. The rules of the [free tier](01-architecture.md) still apply.
+- **No database connection waits for Gemini.** The app has about 15 connections, and an answer takes seconds. 15 waiting students would block everybody.
+
+**Honest limit of Phase 6:** the rules are only a request. Gemini can still add something from its own knowledge or follow a trick in a PDF, and today nothing checks that. Phase 7 adds these checks.
 
 ### Each step in simple words
 
@@ -217,6 +239,7 @@ The provider sits behind `WebSearchProvider.search(query)`. Tavily is one candid
 | Failure | Behaviour |
 |---|---|
 | Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
+| Gemini has no key | Everything except answering works |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
 | Reranker fails | Use RRF order, log it, and still run Gates 2 and 3 |
 | User presses Stop | Browser cancels, server stops work, message saved as `stopped` |

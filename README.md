@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 5, you can search your uploaded PDFs by meaning (API only).** There are no written answers and no student page yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 6, you can ask questions about your uploaded PDFs (API only).** Answers have no citations yet, nothing checks them yet, and there is no student page. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -31,7 +31,9 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
    docker compose up --build
    ```
 
-3. Open the app at <http://localhost:3000> and the API docs at <http://localhost:8000/docs>.
+3. To get written answers, put a [Gemini API key](https://aistudio.google.com/apikey) after `GEMINI_API_KEY=` in `.env`, then start again. **On the free tier, Google may use what you send**, so use only sample PDFs.
+
+4. Open the app at <http://localhost:3000> and the API docs at <http://localhost:8000/docs>.
 
 To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
 
@@ -46,6 +48,7 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and Node.js 
 | Install | `uv sync` | `npm ci` |
 | Get the embedding model (133 MB, once) | `uv run python scripts/download_model.py` | |
 | Tests | `uv run pytest` | `npm test` |
+| Small evaluation | `uv run python scripts/evaluate.py` | |
 | Lint | `uv run ruff check .` | `npm run lint` |
 | Types | `uv run mypy` | `npm run typecheck` |
 | Build | | `npm run build` |
