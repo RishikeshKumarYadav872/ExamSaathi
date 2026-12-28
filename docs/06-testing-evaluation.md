@@ -49,9 +49,12 @@ Each question stores the expected answer, status and **supporting page plus quot
 
 **20 development questions, 30 test questions.** We tune settings on the first group and report only the second. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
 
-### What exists today (Phase 6)
+### What exists today (Phase 7)
 
-16 questions about six short documents that we wrote ourselves, in `backend/evaluation/`. They include two conflicts, three missing answers, invented facts that no model can know, and a page with an instruction for AI systems.
+Two sets about six short documents that we wrote ourselves, in `backend/evaluation/`:
+
+- **21 questions** (`questions.json`): two conflicts, one case where documents agree, three missing answers, two partial ones, three follow-up questions, invented facts that no model can know, and a page with an instruction for AI systems.
+- **14 labelled statements** (`statements.json`): these test only the checking call. All quotes are real, but 8 of them do not support their statement.
 
 ```powershell
 cd backend

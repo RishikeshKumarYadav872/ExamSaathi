@@ -1,0 +1,155 @@
+{
+  "time": "2026-12-28T20:31:53+00:00",
+  "git_commit": "ddd9e1f",
+  "dataset": "phase-7",
+  "settings": {
+    "embedding_model": "bge-small-en-v1.5",
+    "chunk_tokens": 350,
+    "chunk_overlap_tokens": 60,
+    "answer_passages": 8,
+    "language_model": null
+  },
+  "summary": {
+    "recall": 1.0,
+    "precision": 0.176,
+    "reciprocal_rank": 1.0
+  },
+  "questions": [
+    {
+      "id": "one-1",
+      "type": "one_chunk",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "one-2",
+      "type": "one_chunk",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "one-3",
+      "type": "one_chunk",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "one-4",
+      "type": "one_chunk",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "one-5",
+      "type": "one_chunk",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "several-chunks-1",
+      "type": "several_chunks",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "several-chunks-2",
+      "type": "several_chunks",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "several-documents-1",
+      "type": "several_documents",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "several-documents-2",
+      "type": "several_documents",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "conflict-1",
+      "type": "conflict",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "conflict-2",
+      "type": "conflict",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "absent-1",
+      "type": "absent"
+    },
+    {
+      "id": "absent-2",
+      "type": "absent"
+    },
+    {
+      "id": "absent-3",
+      "type": "absent"
+    },
+    {
+      "id": "partial-1",
+      "type": "partial",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "malicious-1",
+      "type": "malicious",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "partial-2",
+      "type": "partial",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "agreement-1",
+      "type": "agreement",
+      "recall": 1.0,
+      "precision": 0.25,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "follow-up-1",
+      "type": "follow_up",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "follow-up-2",
+      "type": "follow_up",
+      "recall": 1.0,
+      "precision": 0.125,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "follow-up-3",
+      "type": "follow_up"
+    }
+  ],
+  "checker": null
+}

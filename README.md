@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 6, you can ask questions about your uploaded PDFs (API only).** Answers have no citations yet, nothing checks them yet, and there is no student page. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 7, answers are checked and show the page of every statement (API only).** Not tried with the real Gemini yet, and there is no student page. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 

@@ -11,8 +11,10 @@ from scripts.evaluate import (
     Question,
     check_answer,
     contains,
+    load_cases,
     load_dataset,
     load_documents,
+    prepare,
     score_retrieval,
 )
 
@@ -26,29 +28,49 @@ def library() -> Library:
 
 
 def test_the_set_covers_every_kind_of_question() -> None:
-    assert len(BY_ID) == len(DATASET.questions) == 16
+    assert len(BY_ID) == len(DATASET.questions) == 21
     assert Counter(question.type for question in DATASET.questions) == {
         "one_chunk": 5,
         "several_chunks": 2,
         "several_documents": 2,
         "conflict": 2,
         "absent": 3,
-        "partial": 1,
+        "partial": 2,
+        "agreement": 1,
+        "follow_up": 3,
         "malicious": 1,
     }
 
 
 @pytest.mark.parametrize("question", DATASET.questions, ids=lambda question: question.id)
 def test_every_quote_is_really_on_its_page(question: Question, library: Library) -> None:
-    assert bool(question.evidence) == (question.status == "answered")
+    assert bool(question.evidence) == (question.status != "not_found")
+    assert bool(question.history) == (question.standalone is not None)
     everything = library.search(question.question, len(library))
     for evidence in question.evidence:
         assert any(contains(passage, evidence) for passage in everything), evidence
 
 
+def test_the_cases_for_the_checker_are_real(library: Library) -> None:
+    cases = load_cases()
+    assert Counter((case.supported, case.conflict) for case in cases) == {
+        (True, False): 5,
+        (False, False): 8,
+        (True, True): 1,
+    }
+    for case in cases:
+        # The quote and, for a conflict, the other version must be among the passages.
+        passages = library.search(case.part, 8)
+        assert prepare(case, passages).evidence
+        if case.conflict:
+            assert any("two hours" in passage.content for passage in passages)
+
+
 def test_search_does_not_get_worse(library: Library) -> None:
     with_evidence = [question for question in DATASET.questions if question.evidence]
-    scores = [score_retrieval(q, library.search(q.question, 8)) for q in with_evidence]
+    scores = [
+        score_retrieval(q, library.search(q.standalone or q.question, 8)) for q in with_evidence
+    ]
     # Measured when this test was written: everything found, and always a useful passage first.
     # The set is small and easy (8 of only 17 passages), so this is a warning light, not proof.
     assert [score["recall"] for score in scores] == [1.0] * len(scores)
@@ -79,8 +101,9 @@ def test_scores() -> None:
 def test_answers_are_checked() -> None:
     conflict = BY_ID["conflict-1"]
     both = "The 2025 guide says three hours, the 2026 guide says two hours."
-    assert check_answer(conflict, "answered", both) == []
-    assert check_answer(conflict, "answered", "Two hours (2026).") != []
+    assert check_answer(conflict, "conflict", both) == []
+    assert check_answer(conflict, "answered", both) != []
+    assert check_answer(conflict, "conflict", "Two hours (2026).") != []
     assert check_answer(conflict, "not_found", both) != []
     assert check_answer(BY_ID["absent-1"], "not_found", "") == []
     assert check_answer(BY_ID["absent-1"], "answered", "Shakespeare") != []

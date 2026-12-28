@@ -160,7 +160,7 @@ jobs:
               -d '{"question":"What if a bank transfer fails halfway?"}'
           }
           # The fake Gemini repeats the first passage, so this proves the way from PDF to answer.
-          ask | tee answer.json | jq -e '.answer | .answer_status == "answered" and .content == "A transaction is atomic and durable."'
+          ask | tee answer.json | jq -e '.answer | .answer_status == "answered" and .content == "A transaction is atomic and durable. [1]" and .citations[0].page_number == 2 and .citations[0].document_name == "study.pdf" and .citations[0].excerpt == "A transaction is atomic and durable"'
           curl --fail-with-body -sS "$api/conversations/$(jq -r .conversation.id answer.json)" -H "$auth" \
             | jq -e '.messages | length == 2'
           docker compose logs api | grep question_answered

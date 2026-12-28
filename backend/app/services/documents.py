@@ -157,7 +157,11 @@ def rename(session: Session, user_id: uuid.UUID, document_id: uuid.UUID, name: s
 
 
 def delete(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> None:
-    document = get(session, user_id, document_id)
+    # Locked, so that no answer that is being saved right now can add a new quote in between.
+    document = documents.get(session, user_id, document_id, lock=True)
+    if document is None:
+        raise not_found()
+    documents.erase_excerpts(session, document)
     session.delete(document)
     session.commit()
     _delete_file(document.storage_key)

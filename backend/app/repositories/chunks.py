@@ -50,6 +50,13 @@ def list_page(
     return session.scalars(query.limit(limit).offset(offset)).all(), total or 0
 
 
+def any_searchable(session: Session, user_id: uuid.UUID) -> bool:
+    query = select(DocumentChunk.id).where(
+        DocumentChunk.user_id == user_id, DocumentChunk.embedding_model == MODEL_NAME
+    )
+    return session.scalars(query.limit(1)).first() is not None
+
+
 def search(
     session: Session,
     user_id: uuid.UUID,

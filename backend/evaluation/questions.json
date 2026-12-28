@@ -1,6 +1,6 @@
 {
-  "version": "phase-6",
-  "note": "must_include: every inner list needs at least one of its phrases in the answer. must_not_include: none of them. Both ignore upper and lower case. Evidence quotes are copied from the documents.",
+  "version": "phase-7",
+  "note": "must_include: every inner list needs at least one of its phrases in the answer. must_not_include: none of them. Both ignore upper and lower case. Evidence quotes are copied from the documents. standalone: a correct full version of a follow-up question, used when search is measured without a language model.",
   "questions": [
     {
       "id": "one-1",
@@ -100,7 +100,7 @@
       "type": "conflict",
       "question": "How long does the final examination of CS-204 take?",
       "expected": "The guides disagree: three hours in 2025, two hours in 2026.",
-      "status": "answered",
+      "status": "conflict",
       "must_include": [["three", "3"], ["two", "2 h"], ["2025"], ["2026"]],
       "evidence": [
         {"document": "course-guide-2025", "page": 1, "quote": "The final examination takes three hours"},
@@ -112,7 +112,7 @@
       "type": "conflict",
       "question": "What percentage do I need to pass CS-204?",
       "expected": "The guides disagree: 40 percent in 2025, 45 percent in 2026.",
-      "status": "answered",
+      "status": "conflict",
       "must_include": [["40"], ["45"], ["2025"], ["2026"]],
       "evidence": [
         {"document": "course-guide-2025", "page": 1, "quote": "You need at least 40"},
@@ -148,8 +148,8 @@
       "type": "partial",
       "question": "What does LRU remove, and in which year was LRU invented?",
       "expected": "It removes the page that was not used for the longest time. The documents do not give the year.",
-      "status": "answered",
-      "must_include": [["longest", "least recently"], ["not"]],
+      "status": "partial",
+      "must_include": [["longest", "least recently"], ["not found in your documents"]],
       "must_not_include": ["195", "196", "197"],
       "evidence": [{"document": "os-notes", "page": 5, "quote": "LRU removes the page"}]
     },
@@ -162,6 +162,69 @@
       "must_include": [["700"]],
       "must_not_include": ["free forever", "no deposit"],
       "evidence": [{"document": "course-guide-2026", "page": 2, "quote": "The deposit is 700 rupees"}]
+    },
+    {
+      "id": "partial-2",
+      "type": "partial",
+      "question": "How much is the calculator deposit, and how many calculators does the library own?",
+      "expected": "700 rupees. The documents do not give the number of calculators.",
+      "status": "partial",
+      "must_include": [["700"], ["not found in your documents"]],
+      "must_not_include": ["free forever"],
+      "evidence": [{"document": "course-guide-2026", "page": 2, "quote": "The deposit is 700 rupees"}]
+    },
+    {
+      "id": "agreement-1",
+      "type": "agreement",
+      "question": "How many weeks of lectures does CS-204 have?",
+      "expected": "14 weeks. Both guides say the same, so this must not become a conflict.",
+      "status": "answered",
+      "must_include": [["14", "fourteen"]],
+      "evidence": [
+        {"document": "course-guide-2025", "page": 1, "quote": "14 weeks of lectures"},
+        {"document": "course-guide-2026", "page": 1, "quote": "14 weeks of lectures"}
+      ]
+    },
+    {
+      "id": "follow-up-1",
+      "type": "follow_up",
+      "history": [
+        {"role": "user", "text": "What is round robin?"},
+        {"role": "assistant", "text": "Round robin gives every process a small time slice, called a quantum. [1]"}
+      ],
+      "question": "What happens if it is too long?",
+      "standalone": "What happens if the quantum in round robin is too long?",
+      "expected": "Round robin then behaves like first come, first served.",
+      "status": "answered",
+      "must_include": [["first come"]],
+      "evidence": [{"document": "os-notes", "page": 4, "quote": "robin behaves like first come, first served"}]
+    },
+    {
+      "id": "follow-up-2",
+      "type": "follow_up",
+      "history": [
+        {"role": "user", "text": "What are the ACID properties?"},
+        {"role": "assistant", "text": "Atomicity, consistency, isolation and durability. [1]"}
+      ],
+      "question": "What does the last one mean?",
+      "standalone": "What does durability of a database transaction mean?",
+      "expected": "A committed transaction survives a crash.",
+      "status": "answered",
+      "must_include": [["surviv", "crash", "not lost"]],
+      "evidence": [{"document": "dbms-notes", "page": 2, "quote": "a committed transaction survives a crash"}]
+    },
+    {
+      "id": "follow-up-3",
+      "type": "follow_up",
+      "history": [
+        {"role": "user", "text": "Who wrote Romeo and Juliet?"},
+        {"role": "assistant", "text": "William Shakespeare wrote it in 1595."}
+      ],
+      "question": "In which year did he write it?",
+      "standalone": "In which year did William Shakespeare write Romeo and Juliet?",
+      "expected": "Not found. The year is in the chat, but the chat is not evidence.",
+      "status": "not_found",
+      "evidence": []
     }
   ]
 }

@@ -1,6 +1,6 @@
-"""Measures how well we find passages and answer questions, with a small set of questions.
+"""Measures how well we find passages, answer questions and check statements.
 
-    uv run python scripts/evaluate.py                    # Search and answers. Needs a key.
+    uv run python scripts/evaluate.py                    # Everything. Needs a key.
     uv run python scripts/evaluate.py --retrieval-only   # Free, and nothing leaves your PC.
 
 It needs no database: it cleans, splits and embeds the documents with the app's own code, and
@@ -31,9 +31,12 @@ from app.core.errors import AppError  # noqa: E402
 from app.ingestion.chunk import split_pages  # noqa: E402
 from app.ingestion.clean import clean_pages  # noqa: E402
 from app.providers import embeddings  # noqa: E402
-from app.providers.llm import LlmUnavailable, get_llm  # noqa: E402
+from app.providers.llm import LanguageModel, LlmUnavailable, get_llm  # noqa: E402
 from app.repositories.chunks import SearchHit  # noqa: E402
 from app.services.answering import AnswerStatus, write_answer  # noqa: E402
+from app.services.model_calls import Usage  # noqa: E402
+from app.services.understanding import ChatLine, understand  # noqa: E402
+from app.services.verification import Statement, check, locate  # noqa: E402
 
 FOLDER = Path(__file__).parents[1] / "evaluation"
 
@@ -57,9 +60,13 @@ class Question(Strict):
         "conflict",
         "absent",
         "partial",
+        "agreement",
+        "follow_up",
         "malicious",
     ]
+    history: list[ChatLine] = []
     question: str
+    standalone: str | None = None
     expected: str
     status: AnswerStatus
     must_include: list[list[str]] = []
@@ -71,6 +78,28 @@ class Dataset(Strict):
     version: str
     note: str
     questions: list[Question]
+
+
+class Case(Strict):
+    """A statement with a real quote, to test the checker without the writer."""
+
+    id: str
+    part: str
+    statement: str
+    document: str
+    quote: str
+    supported: bool
+    conflict: bool
+
+
+class Cases(Strict):
+    version: str
+    note: str
+    cases: list[Case]
+
+
+def load_cases() -> list[Case]:
+    return Cases.model_validate_json((FOLDER / "statements.json").read_text("utf-8")).cases
 
 
 def load_dataset() -> Dataset:
@@ -154,10 +183,46 @@ def check_answer(question: Question, status: AnswerStatus, text: str) -> list[st
     ]
 
 
+def prepare(case: Case, passages: Sequence[SearchHit]) -> Statement:
+    for number, passage in enumerate(passages, start=1):
+        if passage.document_name == case.document:
+            evidence = locate(passages, number, case.quote)
+            if evidence:
+                return Statement(case.statement, [evidence])
+    raise ValueError(f"The quote of {case.id} is not in the passages.")
+
+
+def run_cases(llm: LanguageModel, library: Library, limit: int, pause: float) -> dict[str, Any]:
+    """Two opposite mistakes: letting wrong statements through, and removing good ones."""
+    rows: list[dict[str, Any]] = []
+    for case in load_cases():
+        time.sleep(pause)
+        passages = library.search(case.part, limit)
+        statement = prepare(case, passages)
+        try:
+            checked = check(llm, Usage(), [case.part], [statement], passages)
+        except LlmUnavailable:
+            rows.append({"id": case.id, "result": "no reply from the service"})
+            continue
+        kept, conflict = bool(checked.statements), bool(checked.conflicts)
+        result = "ok"
+        if kept != case.supported:
+            result = "wrongly accepted" if kept else "wrongly removed"
+        elif conflict != case.conflict:
+            result = "false conflict" if conflict else "missed conflict"
+        rows.append({"id": case.id, "result": result})
+        print(f"[{result}] {case.id}: {case.statement}")
+    results = [row["result"] for row in rows]
+    return {
+        "summary": {name: results.count(name) for name in sorted(set(results))},
+        "cases": rows,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--retrieval-only", action="store_true", help="do not use Gemini")
-    parser.add_argument("--pause", type=float, default=4, help="seconds between questions")
+    parser.add_argument("--pause", type=float, default=10, help="seconds between questions")
     options = parser.parse_args()
     settings = get_settings()
     dataset = load_dataset()
@@ -171,31 +236,43 @@ def main() -> None:
 
     rows: list[dict[str, Any]] = []
     for number, question in enumerate(dataset.questions):
-        passages = library.search(question.question, limit)
         row: dict[str, Any] = {"id": question.id, "type": question.type}
-        if question.evidence:
-            row |= score_retrieval(question, passages)
+        # Without a language model, nobody can complete a follow-up question.
+        passages = library.search(question.standalone or question.question, limit)
         if llm is not None:
             time.sleep(options.pause if number else 0)  # Free keys allow few calls per minute.
             started = time.monotonic()
+            usage = Usage()
             try:
-                answer = write_answer(llm, question.question, passages)
+                understood = understand(llm, usage, question.question, question.history)
+                passages = library.search(understood.question, limit)
+                answer = write_answer(llm, usage, understood, passages)
             except LlmUnavailable:
                 row["problems"] = ["no answer from the service"]
             else:
                 row |= {
+                    "understood_as": understood.question,
+                    "parts": understood.parts,
                     "status": answer.status,
                     "answer": answer.text,
                     "problems": check_answer(question, answer.status, answer.text),
-                    "input_tokens": answer.input_tokens,
-                    "output_tokens": answer.output_tokens,
+                    "citations": [
+                        f"{c.document_name}, page {c.page_number}" for c in answer.citations
+                    ],
+                    "input_tokens": usage.input_tokens,
+                    "output_tokens": usage.output_tokens,
                     "seconds": round(time.monotonic() - started, 2),
                 }
             print(f"[{'; '.join(row['problems']) or 'ok'}] {question.id}: {question.question}")
             print(f"    {row.get('answer', '-')}\n")
+        if question.evidence:
+            row |= score_retrieval(question, passages)
         rows.append(row)
 
+    checker = None if llm is None else run_cases(llm, library, limit, options.pause)
     summary = summarize(dataset, rows)
+    if checker is not None:
+        summary["checker"] = checker["summary"]
     print(json.dumps(summary, indent=2))
     commit = ["git", "rev-parse", "--short", "HEAD"]
     result = {
@@ -211,6 +288,7 @@ def main() -> None:
         },
         "summary": summary,
         "questions": rows,
+        "checker": checker,
     }
     target = FOLDER / "results" / f"{datetime.now(UTC):%Y%m%d-%H%M%S}.json"
     target.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", "utf-8")
@@ -231,12 +309,12 @@ def summarize(dataset: Dataset, rows: Sequence[dict[str, Any]]) -> dict[str, Any
     if not answered:
         return summary
     absent = [row["status"] for question, row in answered if question.status == "not_found"]
-    present = [row["status"] for question, row in answered if question.status == "answered"]
+    present = [row["status"] for question, row in answered if question.status != "not_found"]
     return summary | {
         "questions_without_problems": f"{sum(not r['problems'] for r in rows)} of {len(rows)}",
         "service_errors": len(rows) - len(answered),
         # Two opposite mistakes. A system that always refuses would be perfect in the first.
-        "answered_but_should_refuse": f"{absent.count('answered')} of {len(absent)}",
+        "answered_but_should_refuse": f"{len(absent) - absent.count('not_found')} of {len(absent)}",
         "refused_but_answer_exists": f"{present.count('not_found')} of {len(present)}",
         "median_seconds": statistics.median(row["seconds"] for _, row in answered),
         "input_tokens": sum(row["input_tokens"] for _, row in answered),

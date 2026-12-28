@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5) and basic answers (Phase 6) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6) and their checks (Phase 7) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -97,27 +97,37 @@ flowchart TD
     NF --> S
 ```
 
-### What is built today (Phase 6)
+### What is built today (Phase 7)
 
 ```mermaid
 flowchart LR
-    Q["Question"] --> V["Vector search<br/>best 8 passages"]
-    V --> G["Gemini gets rules,<br/>question and passages"]
-    G --> J{"JSON reply:<br/>answer found?"}
-    J -->|Yes| A["Answer"]
-    J -->|No| N["Our fixed message"]
-    J -->|"Broken twice"| E["Error, never<br/>'not found'"]
-    A --> S["Save question and answer together"]
-    N --> S
+    Q["Question"] --> U["Call 1: understand<br/>full question + parts"]
+    U --> V["Vector search<br/>best 8 passages"]
+    V --> W["Call 2: write<br/>statements with quotes"]
+    W --> C{"Code: is the quote<br/>really there?"}
+    C -->|No| X["Statement removed"]
+    C -->|Yes| K["Call 3: check<br/>support, parts, conflicts"]
+    K --> D["Code decides:<br/>answered, partial,<br/>conflict or not found"]
+    D --> S["Save answer and citations"]
 ```
 
-- **Rules and data are separate.** The rules never contain text from a PDF. Question and passages are sent as JSON, so a passage cannot end its own field and pretend to be a rule.
-- **Our code writes the "not found" message.** If Gemini says "not found" but still adds an answer from memory, that answer is thrown away.
-- **"Not found" and "not checked" are different.** A timeout, a cut-off reply or broken JSON is an error.
-- **Google does not keep the request for later.** Its API stores requests by default, so that chats can be continued there. We send `store: false`. The rules of the [free tier](01-architecture.md) still apply.
-- **No database connection waits for Gemini.** The app has about 15 connections, and an answer takes seconds. 15 waiting students would block everybody.
+- **The model fills in forms; our code decides.** Gemini never writes the final result, a page number or the "not found" message.
+- **The parts are listed before the search.** So the model cannot quietly drop a part because the documents say nothing about it.
+- **Quotes are compared by code.** Only spaces, line breaks, capital letters and the shape of quotes and dashes may differ. "5 percent" is not a quote of "2.5 percent".
+- **The student sees our text, not the model's copy.** We use the model's quote only to find the place.
+- **A conflict needs a real quote too.** If the writer hid the other version, our code adds it with its source.
+- **"Not found" and "not checked" are different.** A timeout, a cut-off reply or a broken form, even in the last check, is an error. An unchecked answer is never shown.
+- **Rules and data are separate.** The rules never contain text from a PDF. Everything else is sent as JSON, so a passage cannot end its own field and pretend to be a rule.
+- **Google is asked not to keep the request** (`store: false`). The rules of the [free tier](01-architecture.md) still apply.
+- **No database connection waits for Gemini.** 15 waiting students would block everybody.
 
-**Honest limit of Phase 6:** the rules are only a request. Gemini can still add something from its own knowledge or follow a trick in a PDF, and today nothing checks that. Phase 7 adds these checks.
+**What it costs:** three calls for each question, so an answer is slower and uses more tokens than in Phase 6. This is not measured yet, because it needs the real Gemini.
+
+**Known weak spots**
+
+- The third call can be wrong, and it uses the same model as the second one, so both can make the same mistake.
+- A quote needs at least 8 letters or digits. A very short table cell alone cannot prove a statement.
+- "Not found in your documents" and "Your documents do not agree" are always in English.
 
 ### Each step in simple words
 
@@ -147,12 +157,12 @@ Asking an LLM "are you confident?" is not reliable, and neither is one similarit
 
 | Signal | Who checks | How |
 |---|---|---|
-| **Relevance** | Reranker | Gate 1 stops only clearly irrelevant results. The limit is tuned on development questions and is never the only check |
+| **Relevance** (Phase 9) | Reranker | Gate 1 stops only clearly irrelevant results. The limit is tuned on development questions and is never the only check |
 | **Real source** | Plain code | The chunk ID must be one we retrieved |
 | **Real quote** | Plain code | The quote must exist in that chunk, after normalising spaces and hyphens |
-| **Support** | Separate LLM call | Sees one claim and its evidence, and answers: supported, partly, contradicted or not supported |
+| **Support** | Separate LLM call | Sees each claim with its quotes and their passages, and answers: supported, partly, contradicted or not supported |
 | **Coverage** | Code | Compares supported claims with the required parts, listed **before** the model saw any evidence |
-| **Agreement** | Separate LLM call | Flags chunks that contradict each other |
+| **Agreement** | The same separate call, then code | Names a passage that gives a different answer. Code checks its quote |
 
 Claims that fail are **removed**. Page numbers and document names always come from our database, never from the LLM, so it cannot invent them.
 
@@ -163,7 +173,7 @@ Claims that fail are **removed**. Page numbers and document names always come fr
 | Relevant sources disagree | `conflict`: shows both, cites both |
 | No supported claims | `not_found`: fixed message |
 
-**Honest limit:** the support check is still an LLM and can be wrong. It reduces mistakes; it does not prove truth. The UI therefore says "Supported by your documents", not "Verified". In Phase 7 we compare it with a small local NLI model on hand-labelled examples.
+**Honest limit:** the support check is still an LLM and can be wrong. It reduces mistakes; it does not prove truth. The UI therefore says "Supported by your documents", not "Verified". `backend/evaluation/statements.json` has 14 hand-labelled statements to measure this check alone. Comparing it with a small local NLI model (a model trained only to judge "does A follow from B?") is **not done yet**: it needs results from the real Gemini and another model download.
 
 ### Important trade-off: check first, then stream
 

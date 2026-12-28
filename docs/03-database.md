@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -89,6 +89,7 @@ erDiagram
         int position
         text role
         text content
+        text understood_as
         text mode
         text source_type
         text answer_status
@@ -104,7 +105,7 @@ erDiagram
         int position
         text source_type
         uuid document_id FK
-        text source_title
+        text document_name
         int page_number
         text excerpt
         text url
@@ -131,7 +132,7 @@ I added four tables to your list:
 
 - `refresh_tokens`: makes logout and theft detection possible.
 - `conversation_documents`: records which PDFs a chat uses.
-- `message_citations`: citations as real rows we can validate.
+- `message_citations`: citations as real rows we can validate. `source_type` and `url` come with web search in Phase 10.
 - `evaluation_results`: a score for each question, not just averages.
 
 Learning outputs (quizzes, flashcards) get their tables in Phase 12.
@@ -169,7 +170,7 @@ Code can have bugs. Database constraints still hold.
 **What happens on delete?**
 
 - User deleted: everything they own is deleted, including files.
-- Document deleted: chunks and jobs are deleted. Old citations keep the name and page but their **excerpt is erased**, and the UI shows "source deleted". Previous answers stay in the chat; the delete dialog says so.
+- Document deleted: chunks and jobs are deleted. Old citations keep the name and page but their **excerpt is erased**, and the UI shows "source deleted". The document is locked first, so an answer that is being saved at that moment cannot leave a quote behind. Previous answers stay in the chat; the delete dialog says so.
 
 ## 3.3 Indexes
 
