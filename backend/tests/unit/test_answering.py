@@ -215,7 +215,7 @@ def test_a_conflict_that_the_writer_hides() -> None:
         (1, 2, "The final examination takes nine hours"),  # Not a real quote.
         (1, 9, TWO),
         (1, 1, "examination takes three hours"),  # The statement's own evidence.
-        (2, 1, THREE),  # About a statement that was removed.
+        (2, 2, TWO),  # Real, but about a statement that was removed.
         (0, 2, TWO),
         (9, 2, TWO),
     ],

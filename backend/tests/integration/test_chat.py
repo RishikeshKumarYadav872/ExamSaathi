@@ -220,23 +220,24 @@ def test_partial(asha: ChatStudent, model: FakeModel) -> None:
 
 
 def test_a_follow_up_question(asha: ChatStudent, model: FakeModel) -> None:
-    chat_id = asha.chat_ok("Tell me about bananas")["conversation"]["id"]
-    model.full_question = "In which countries do bananas grow?"
+    chat_id = asha.chat_ok("Tell me about processes")["conversation"]["id"]
+    model.full_question = "What do processes wait for in a deadlock?"
     result = asha.chat_ok("And where?", conversation_id=chat_id)
     assert result["question"]["content"] == "And where?"
-    assert result["question"]["understood_as"] == "In which countries do bananas grow?"
+    assert result["question"]["understood_as"] == "What do processes wait for in a deadlock?"
     # The chat goes only to the first step. The answer is written from passages alone.
     assert [m["text"] for m in model.understood[1]["earlier_messages"]] == [
-        "Tell me about bananas",
+        "Tell me about processes",
         "Processes wait for each other. [1]",
     ]
-    assert model.seen[1]["question"] == "In which countries do bananas grow?"
-    assert model.seen[1]["passages"][0]["text"] == BANANA
+    assert model.seen[1]["question"] == "What do processes wait for in a deadlock?"
+    # "And where?" alone would find the bananas in warm countries first.
+    assert model.seen[1]["passages"][0]["text"] == DEADLOCK
     # The next question builds on the full version, not on "And where?".
     model.full_question = None
     asha.chat_ok("Since when?", conversation_id=chat_id)
     texts = [m["text"] for m in model.understood[2]["earlier_messages"]]
-    assert texts[2] == "In which countries do bananas grow?"
+    assert texts[2] == "What do processes wait for in a deadlock?"
 
 
 def test_only_the_end_of_the_chat_is_sent(asha: ChatStudent, model: FakeModel) -> None:
@@ -332,6 +333,14 @@ def test_without_documents(client: TestClient, model: FakeModel, session: Sessio
     assert response.json()["error"]["code"] == "NO_DOCUMENTS"
     assert model.understood == []  # Nothing was paid for.
     assert _count(session, Conversation) == 0
+
+
+def test_documents_of_others_do_not_count_as_yours(
+    asha: ChatStudent, client: TestClient, model: FakeModel
+) -> None:
+    ravi = ChatStudent(client, "ravi@example.com")
+    assert ravi.chat().json()["error"]["code"] == "NO_DOCUMENTS"
+    assert model.understood == []  # Nothing was paid for.
 
 
 def test_a_broken_model_is_an_error_and_never_not_found(
