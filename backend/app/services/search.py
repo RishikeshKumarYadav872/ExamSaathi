@@ -1,22 +1,26 @@
 """Finds the passages that fit a question best.
 
-Two searches complete each other. Search by meaning understands other wording. Keyword search
-finds exact names and codes, such as "CS-204".
+1. Two searches complete each other. Search by meaning understands other wording. Keyword
+   search finds exact names and codes, such as "CS-204".
+2. A slower and more exact model reads the best results again and helps to order them.
 """
 
 import uuid
 from collections.abc import Sequence
 
+import structlog
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.ingestion.words import split_words
-from app.providers import embeddings
+from app.providers import embeddings, reranker
 from app.repositories import chunks, documents
 from app.repositories.chunks import SearchHit
 from app.services.documents import not_found
 from app.services.ranking import best_first, bm25, fuse
+
+logger = structlog.get_logger()
 
 
 def search(
@@ -40,8 +44,30 @@ def search(
     ]
     if settings.keyword_search:
         rankings.append(_by_keywords(session, user_id, question, document_ids, candidates))
-    best = fuse(rankings, settings.rrf_constant)[:limit]
-    return chunks.load_hits(session, user_id, vector, best)
+    best = fuse(rankings, settings.rrf_constant)[: max(limit, settings.rerank_candidates)]
+    hits = chunks.load_hits(session, user_id, vector, best)
+    session.commit()  # The second model also takes time.
+    return rerank(question, hits, settings.rerank_candidates)[:limit]
+
+
+def rerank(question: str, hits: list[SearchHit], candidates: int) -> list[SearchHit]:
+    """Put the first ones in a better order. The rest keep their places behind them.
+
+    The model does not decide alone. It is good at meaning but bad at codes: it does not see
+    that "E61" is "E-61", and pushed the right page away. So its order and the order of the
+    search are combined (measured in docs/06-testing-evaluation.md).
+    """
+    first, rest = hits[:candidates], hits[candidates:]
+    try:
+        scores = reranker.score(question, [hit.content for hit in first])
+    except Exception as exc:
+        # A worse order is better than no answer. The error can contain the student's text.
+        logger.error("rerank_failed", error_type=type(exc).__name__)
+        return hits
+    places = range(len(first))
+    by_model = sorted(places, key=lambda i: -scores[i])
+    order = fuse([by_model, places], get_settings().rrf_constant)
+    return [first[i] for i in order] + rest
 
 
 def _by_keywords(

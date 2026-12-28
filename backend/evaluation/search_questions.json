@@ -1,6 +1,18 @@
 {
-  "version": "phase-8",
-  "note": "Only for measuring search, without a language model. Written and committed before the first measurement. exact: a name, code or number decides. reworded: the question avoids the words of the text. plain: an ordinary question that shares some words with the text.",
+  "version": "phase-9",
+  "note": "Only for measuring search, without a language model. Written and committed before the first measurement. exact: a name, code or number decides. reworded: the question avoids the words of the text. plain: an ordinary question that shares some words with the text. unanswerable: nothing in our documents answers it (added in Phase 9).",
+  "unanswerable": [
+    "Who won the cricket world cup in 2011?",
+    "How do I cook rice?",
+    "What is the capital of France?",
+    "How does Kubernetes schedule pods?",
+    "What is the TCP window size?",
+    "How does a red-black tree stay balanced?",
+    "What does error E-99 mean?",
+    "Who teaches CS-999?",
+    "What is described in RFC 7231?",
+    "What does section 9.4 say?"
+  ],
   "questions": [
     {"id": "exact-1", "type": "exact", "question": "What does error E-67 mean?", "evidence": [{"document": "lab-manual", "page": 3, "quote": "the memory card is full"}]},
     {"id": "exact-2", "type": "exact", "question": "The device shows E71. What now?", "evidence": [{"document": "lab-manual", "page": 3, "quote": "calibration is older than one year"}]},

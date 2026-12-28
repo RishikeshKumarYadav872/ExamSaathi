@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
-from app.providers import embeddings
+from app.providers import embeddings, reranker
 
 
 def create_app() -> FastAPI:
@@ -36,7 +36,9 @@ def create_app() -> FastAPI:
 
 
 def start() -> FastAPI:
-    """What the server runs. Loads the model first, so the first search is not slow."""
+    """What the server runs. Loads the models first, so the first search is not slow."""
     app = create_app()
     embeddings.load()
+    if get_settings().rerank_candidates:
+        reranker.load()
     return app

@@ -68,6 +68,7 @@ services:
       KEYWORD_SEARCH: ${KEYWORD_SEARCH:-true}
       SEARCH_CANDIDATES: ${SEARCH_CANDIDATES:-30}
       RRF_CONSTANT: ${RRF_CONSTANT:-60}
+      RERANK_CANDIDATES: ${RERANK_CANDIDATES:-10}
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
     depends_on:
@@ -79,7 +80,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 60s  # Loading the embedding model takes a while.
+      start_period: 60s  # Loading the models takes a while.
 
   worker:
     <<: *backend

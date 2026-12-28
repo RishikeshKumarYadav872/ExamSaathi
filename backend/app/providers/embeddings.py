@@ -4,7 +4,6 @@ The model runs on our own processor, so no text leaves the server. Everything th
 specific to the model is in this file.
 """
 
-import threading
 from collections.abc import Sequence
 from functools import lru_cache
 from typing import TYPE_CHECKING
@@ -12,7 +11,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 from numpy.typing import NDArray
 
-from app.core.config import get_settings
+from app.providers.model_files import get_folder, load_lock
 
 if TYPE_CHECKING:
     from sentence_transformers import SentenceTransformer
@@ -26,9 +25,6 @@ QUERY_INSTRUCTION = "Represent this sentence for searching relevant passages: "
 BATCH_SIZE = 8
 
 Vectors = NDArray[np.float32]
-
-# Without it, several first requests at the same moment would each load their own copy.
-_load_lock = threading.Lock()
 
 
 def embed_passages(texts: Sequence[str]) -> Vectors:
@@ -47,7 +43,7 @@ def load() -> None:
 
 
 def _embed(texts: Sequence[str]) -> Vectors:
-    with _load_lock:
+    with load_lock:
         model = _model()
     # The model also normalizes: every vector has length 1, so only its direction (the
     # meaning) counts.
@@ -59,13 +55,9 @@ def _embed(texts: Sequence[str]) -> Vectors:
 
 @lru_cache
 def _model() -> "SentenceTransformer":
+    folder = get_folder(MODEL_NAME)
     # Imported here because it takes seconds, and most of the app does not need it.
     from sentence_transformers import SentenceTransformer
-    from transformers.utils import logging
 
-    logging.disable_progress_bar()  # type: ignore[no-untyped-call]  # It would end up between our JSON log lines.
-    folder = get_settings().embedding_model_dir
-    if not (folder / "model.safetensors").is_file():
-        raise RuntimeError(f"No model in {folder}. Run: python scripts/download_model.py")
     # local_files_only: never go to the internet for a missing file.
     return SentenceTransformer(str(folder), device="cpu", local_files_only=True)

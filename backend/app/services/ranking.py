@@ -3,7 +3,7 @@
 import math
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 
 from app.repositories.chunks import WordMatch
 
@@ -35,16 +35,16 @@ def best_first(scores: dict[uuid.UUID, float], limit: int) -> list[uuid.UUID]:
     return sorted(scores, key=lambda chunk_id: (-scores[chunk_id], chunk_id))[:limit]
 
 
-def fuse(rankings: Sequence[Sequence[uuid.UUID]], constant: int) -> list[uuid.UUID]:
+def fuse[T: Hashable](rankings: Sequence[Sequence[T]], constant: int) -> list[T]:
     """Reciprocal Rank Fusion: combines several lists into one, best first.
 
     It uses only the position in each list. The scores themselves cannot be added: a
     similarity is at most 1, a BM25 score has no maximum.
     """
-    scores: defaultdict[uuid.UUID, float] = defaultdict(float)
+    scores: defaultdict[T, float] = defaultdict(float)
     for ranking in rankings:
-        for position, chunk_id in enumerate(ranking, start=1):
-            scores[chunk_id] += 1 / (constant + position)
+        for position, item in enumerate(ranking, start=1):
+            scores[item] += 1 / (constant + position)
     # Ties are common: first and third is worth as much as third and first. "sorted" keeps the
     # order in which we met them, so the first list decides. Give the better method first.
-    return sorted(scores, key=lambda chunk_id: -scores[chunk_id])
+    return sorted(scores, key=lambda item: -scores[item])

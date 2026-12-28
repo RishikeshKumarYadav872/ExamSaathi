@@ -6,7 +6,7 @@ from collections import Counter
 import pytest
 
 from app.repositories.chunks import SearchHit
-from scripts.compare_search import compare, load_search_questions
+from scripts.compare_search import compare, load_search_questions, load_unanswerable_questions
 from scripts.evaluate import (
     Library,
     Question,
@@ -90,6 +90,28 @@ def test_the_questions_for_comparing_searches(library: Library) -> None:
     for question in questions:
         for evidence in question.evidence:
             assert any(contains(passage, evidence) for passage in library.everything()), question.id
+
+
+def test_the_combined_order_keeps_its_measured_quality(library: Library) -> None:
+    questions = load_search_questions()
+    scores = {
+        method: [
+            score_retrieval(q.evidence, library.search(q.question, 8, method)) for q in questions
+        ]
+        for method in ("hybrid", "hybrid+")
+    }
+    mean = {
+        method: sum(score["reciprocal_rank"] for score in rows) / len(rows)
+        for method, rows in scores.items()
+    }
+    # Measured when this test was written: 0.881 and 0.907. One question of 53 is not found.
+    assert mean["hybrid"] >= 0.87
+    assert mean["hybrid+"] >= 0.90
+    assert [score["recall"] for score in scores["hybrid+"]].count(1.0) >= 52
+
+
+def test_there_are_questions_without_an_answer() -> None:
+    assert len(load_unanswerable_questions()) == 14
 
 
 def test_the_three_methods_really_differ(library: Library) -> None:
