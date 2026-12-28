@@ -15,13 +15,13 @@ down_revision: str | None = "0006"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-STATUS_RULE = op.f("ck_messages_answer_status_valid")
+STATUS_RULE = "ck_messages_answer_status_valid"
 
 
 def upgrade() -> None:
-    op.drop_constraint(STATUS_RULE, "messages", type_="check")
+    op.drop_constraint(op.f(STATUS_RULE), "messages", type_="check")
     op.create_check_constraint(
-        STATUS_RULE,
+        op.f(STATUS_RULE),
         "messages",
         "answer_status IN ('answered', 'partial', 'conflict', 'not_found')",
     )
@@ -68,12 +68,12 @@ def downgrade() -> None:
     op.drop_table("message_citations")
     op.drop_constraint(op.f("ck_messages_understood_if_question"), "messages", type_="check")
     op.drop_column("messages", "understood_as")
-    op.drop_constraint(STATUS_RULE, "messages", type_="check")
+    op.drop_constraint(op.f(STATUS_RULE), "messages", type_="check")
     # The older version knows only two results.
     op.execute(
         "UPDATE messages SET answer_status = 'answered'"
         " WHERE answer_status IN ('partial', 'conflict')"
     )
     op.create_check_constraint(
-        STATUS_RULE, "messages", "answer_status IN ('answered', 'not_found')"
+        op.f(STATUS_RULE), "messages", "answer_status IN ('answered', 'not_found')"
     )
