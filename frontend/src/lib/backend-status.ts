@@ -1,8 +1,8 @@
+import { getBackendUrl } from "./backend-url";
+
 export type BackendStatus =
   | { state: "ready" | "not_ready"; checks: Record<string, "ok" | "error"> }
   | { state: "unreachable" };
-
-const DEFAULT_BACKEND_URL = "http://127.0.0.1:8000";
 
 function isReadyResponse(
   value: unknown,
@@ -22,9 +22,8 @@ function isReadyResponse(
  * needs the internal address of the API.
  */
 export async function getBackendStatus(): Promise<BackendStatus> {
-  const baseUrl = process.env.BACKEND_URL ?? DEFAULT_BACKEND_URL;
   try {
-    const response = await fetch(new URL("/ready", baseUrl), {
+    const response = await fetch(new URL("/ready", getBackendUrl()), {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });

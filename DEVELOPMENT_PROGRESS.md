@@ -11,7 +11,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 4. PDF processing | Approved (2026-12-29) |
 | 5. Embeddings and vector database | Approved (2026-12-29) |
 | 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
-| 7. Evidence verification and citations | **Waiting for approval:** built and tested in CI with a fake Gemini; not yet tried with the real one |
+| 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
+| First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | **Waiting for approval:** built and tested; not yet tried by hand with the real API |
 | 8. Hybrid retrieval | Not started |
 | 9. Reranking | Not started |
 | 10. Web search fallback | Not started |
@@ -307,3 +308,36 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - An answer that Gemini supports only with a shortened or changed quote is removed, so some right answers will become "not found". The evaluation counts these.
 - "Not found in your documents" is always in English.
 - No streaming and no student page yet.
+
+## First simple page (2026-12-29)
+
+### Built
+
+- One page to create an account, log in and log out, upload several PDFs, see their status, delete them, and ask questions with follow-ups.
+- Every statement has numbered sources with document, page and exact quote. A click opens the PDF at that page.
+- Clear messages for: not found, partly found, documents disagree, failed upload, ended login, no connection. A question that failed stays in the box.
+- The page's server passes requests on to the API, so the browser needs only one address ([security 5.1](docs/05-security.md)).
+- The status page for developers moved to `/status`.
+
+No new packages were added.
+
+### Tested
+
+| Check | Result |
+|---|---|
+| Frontend tests | 41 passed (35 new) |
+| Lint, types, production build | Passed |
+| [CI run 52391124742](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52391124742): login, upload, question, PDF and logout through the page's server, with the real API and a fake Gemini | Passed |
+| By hand in a real browser, on a computer and a phone size | Passed, **but with a temporary stand-in for the API** (real reply formats, fixed answers), because Docker is not installed on the PC |
+
+**Can the tests fail?** We removed 22 protections one at a time. 20 were caught. We added tests for the other two and repeated them: both caught.
+
+**Mistake found in the browser:** Node's `fetch()` turns a 401 reply to a request with a body into a network error. So after 15 minutes, every question and upload would have failed instead of renewing the login. All tests had passed before; there is now a test for it.
+
+### Known limitations
+
+- **Nobody has used this page together with the real API in a browser yet.** CI sends the same requests, but without a browser. Automatic browser tests come in Phase 15.
+- Real Gemini answers are still not tried.
+- A reload starts a new chat. Old chats are saved, but the page to open them comes in Phase 11, together with streaming, stopping an answer, choosing documents, highlighting the quote in the PDF, and the dark theme.
+- All users of the page share the limits per IP. This must be solved before hosting ([security 5.1](docs/05-security.md)).
+- A file over 25 MB is always refused. The page says why, but a program that calls the page's server directly can get a wrong reason (503 or a closed connection).

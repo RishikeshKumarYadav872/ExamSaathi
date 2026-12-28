@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 7, answers are checked and show the page of every statement (API only).** Not tried with the real Gemini yet, and there is no student page. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 7, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -33,11 +33,11 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 3. To get written answers, put a [Gemini API key](https://aistudio.google.com/apikey) after `GEMINI_API_KEY=` in `.env`, then start again. **On the free tier, Google may use what you send**, so use only sample PDFs.
 
-4. Open the app at <http://localhost:3000> and the API docs at <http://localhost:8000/docs>.
+4. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page.
+
+More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 
 To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
-
-Uploading a PDF needs a login: see "Try it" in the [API document](docs/04-api.md).
 
 ## Work on the code
 

@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phase 1 (project setup) is built; the study features are not.
+Status: approved. Phases 1 to 7 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
