@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 is built up to the chunks (Phase 4); embeddings come in Phase 5. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5) and vector search (Phase 5) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -38,6 +38,10 @@ flowchart TD
 **What is an embedding?** A list of 384 numbers describing the meaning of a text. Texts with similar meaning have nearby numbers, so "car" can match "vehicle".
 
 **BGE needs a prefix on questions only:** `Represent this sentence for searching relevant passages: `. Chunks do not get it. Forgetting this can lower quality without any error, so it gets a test.
+
+**A high similarity is not proof.** This model gives even unrelated texts a similarity of about 0.4 to 0.5, and search always returns *something*. So similarity is good for ordering results, but not for deciding "the answer is here". That needs the evidence checks of Phase 7.
+
+**Embedding is slow, so the worker reports that it is alive.** One processor core handles about 4 chunks per second, so a book with 1,000 chunks can take minutes. After every 64 chunks the worker moves `next_check_at` forward. Then the timer does not think it is dead, and if the student has deleted the document, the worker stops early.
 
 **Safe retries (idempotency).** Celery may run the same job twice, for example after a crash. Deleting and inserting in *one transaction*, plus a unique `(document_id, chunk_index)`, means a repeated job gives the same result and not duplicates.
 
