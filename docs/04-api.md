@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile and document endpoints are built (Phases 1 to 4). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document and search endpoints are built (Phases 1 to 5). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
@@ -56,6 +56,19 @@ Upload itself can fail with:
 | `FILE_MISSING`, `FILE_EMPTY`, `PDF_UNREADABLE`, `PDF_PASSWORD_PROTECTED`, `TOO_MANY_PAGES` | 422 | We cannot use this file |
 | `DUPLICATE_DOCUMENT` | 409 | You already have it; `details.document_id` says which one |
 | `DOCUMENT_LIMIT_REACHED` | 409 | You already have 50 documents |
+
+### Search **+**
+
+`POST /search` finds the passages closest in meaning to a question. It writes no answer; that is Phase 6.
+
+```json
+{ "question": "How do I avoid duplicate data?", "document_ids": ["uuid"], "limit": 10 }
+```
+
+- Leave out `document_ids` to search all your documents.
+- Each result has the document, page, text and `similarity`.
+- A selected document that is not processed gives 409 `DOCUMENT_NOT_READY`. Otherwise "nothing found" could really mean "we did not look there".
+- **Why POST for reading?** With GET the question would be in the address, and addresses end up in logs and browser history.
 
 ## 4.3 Chat
 
@@ -145,7 +158,7 @@ Some errors also have `details`, with values the frontend can use.
 | 401 | Missing, invalid or expired token |
 | 403 | Logged in, but not an admin; or a cookie request from another website |
 | 404 | Not found **or owned by someone else** |
-| 409 | Duplicate document or email, or document limit reached |
+| 409 | Duplicate document or email, document limit reached, or document not ready |
 | 413 / 415 | Too large / not a PDF |
 | 422 | Invalid input |
 | 429 | Too many requests, with `Retry-After` |

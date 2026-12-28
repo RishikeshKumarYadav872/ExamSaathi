@@ -9,6 +9,7 @@ from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
+from app.providers import embeddings
 
 
 def create_app() -> FastAPI:
@@ -31,4 +32,11 @@ def create_app() -> FastAPI:
     register_error_handlers(app)
     app.include_router(health.router)
     app.include_router(v1_router)
+    return app
+
+
+def start() -> FastAPI:
+    """What the server runs. Loads the model first, so the first search is not slow."""
+    app = create_app()
+    embeddings.load()
     return app

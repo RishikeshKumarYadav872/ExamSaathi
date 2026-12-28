@@ -4,7 +4,7 @@ Every function needs a user_id. Forgetting it is an error in the code, not a dat
 """
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -42,3 +42,13 @@ def list_page(
     # The ID breaks ties, so no document appears on two pages.
     query = query.order_by(Document.created_at.desc(), Document.id.desc())
     return session.scalars(query.limit(limit).offset(offset)).all()
+
+
+def get_statuses(
+    session: Session, user_id: uuid.UUID, document_ids: Collection[uuid.UUID]
+) -> Sequence[str]:
+    """One status for each of these documents that exists and belongs to this user."""
+    query = select(Document.status).where(
+        Document.user_id == user_id, Document.id.in_(document_ids)
+    )
+    return session.scalars(query).all()

@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. The embedding column comes in Phase 5 and the keyword search columns in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -172,10 +172,8 @@ An index is like the index of a book: faster to find, but it uses space and slow
 |---|---|
 | B-tree `documents (user_id, created_at)` | "My documents, newest first" without sorting |
 | B-tree `processing_jobs (next_check_at)`, unfinished jobs only | Finding lost jobs every minute. A partial index stays tiny |
-| B-tree `document_chunks (user_id, document_id)` | Limiting search to selected documents |
-| HNSW `document_chunks (embedding vector_cosine_ops)` | Fast approximate vector search |
+| B-tree `document_chunks (user_id, document_id)` | Every vector search: finds one student's chunks, which are then compared exactly |
 | GIN `document_chunks (search_vector)` | Finding chunks that contain given words |
-| B-tree `documents (user_id, created_at DESC)` | Document library |
 | B-tree `conversations (user_id, updated_at DESC)` | Chat list |
 | B-tree `messages (conversation_id, created_at)` | Opening a chat |
 
@@ -185,15 +183,29 @@ This is a strong interview topic.
 
 HNSW finds nearest neighbours across **all users**, and the `user_id` filter runs afterwards. If a user owns 1% of chunks and the index returns 40 candidates, about 0.4 of them belong to that user. The search returns almost nothing even when good answers exist.
 
-What we do:
+**What we do: exact search, without an approximate index.** PostgreSQL finds the student's chunks with the B-tree and compares all of them.
 
-1. **Small scope: exact search.** A student with ten 300-chunk PDFs has only 3,000 chunks. PostgreSQL can use the B-tree and compare all of them, with **perfect recall**. The pgvector documentation recommends starting with an index on the filter column.
-2. **Large scope: iterative scan.** pgvector keeps scanning until it has enough matches. Its documentation says to enable this on versions before 1.0, so we set it if the host runs 0.8.x.
-3. **Test it.** An integration test gives one user few chunks among many and checks that all expected results return.
+We measured this before deciding: 100,000 chunks in total, best 30 results, 100 questions, on a GitHub server with 2 processor cores.
 
-**HNSW or IVFFlat?** IVFFlat builds faster, but needs data before you create it. HNSW works from an empty table and usually gives a better balance of speed and accuracy, so it suits an app that starts empty.
+| Student owns | Exact: time | Exact: found | HNSW: time | HNSW: found |
+|---|---|---|---|---|
+| 300 chunks | 0.2 ms | 100% | 58.7 ms | 83% |
+| 3,000 chunks | 0.7 ms | 100% | 7.6 ms | 66% |
+| 15,000 chunks | 5.8 ms | 100% | 1.8 ms | 63% |
 
-**Do we need HNSW on day one?** Honestly, no: exact search is enough at this size. We add it in Phase 5, measure both, and keep it only if it helps.
+"Time" is the median. "Found" means how many of the true best 30 were returned (recall). HNSW used pgvector's default settings. Without its repeated scanning, it returned on average **0.1 of 30** results to the student with 300 chunks: exactly the trap described above.
+
+- HNSW is slower for small libraries. For large ones it saves 4 ms and loses a third of the results.
+- It also needs 195 MB and makes saving slower.
+- With HNSW present, PostgreSQL *chose* it for the largest student, so results would silently get worse as a library grows.
+
+**Limits of this measurement:** the vectors are 1,500 real texts copied with small random changes, so many are almost equal, which makes it harder for HNSW. Its results can be improved with other settings, at the cost of time. Other computers give other times. Repeat it with `scripts/benchmark_vector_search.py`.
+
+**When would we change this?** If one search had to cover several hundred thousand chunks, for example a library shared by a whole college.
+
+**Vectors are stored inside the row** (`STORAGE PLAIN`). PostgreSQL normally moves big values to another place and has to fetch each one. Inside the row, the same search over 15,000 chunks took 5.8 ms instead of 25.7 ms.
+
+*Interview line: "I expected to need a vector index. I measured it, and for searches limited to one user, exact search was both more accurate and fast enough."*
 
 ## 3.4 BM25 from PostgreSQL
 
@@ -210,6 +222,6 @@ A word in 2 of 3,000 chunks scores far more than one in 2,000 of them. A very lo
 
 ## 3.5 Changing the embedding model later
 
-Vectors from different models **cannot be compared**. `embedding_model` is stored on each chunk so searches can check it. To switch: add a new column, re-embed in the background, then change the setting.
+Vectors from different models **cannot be compared**. `embedding_model` is stored on each chunk so searches can check it. The PDFs are still stored, so switching is simple: a migration deletes the old chunks and gives every document a new job. Phase 5 did exactly this for documents from Phase 4. For many users we would instead fill a second column in the background, so that search never stops.
 
 Source: [pgvector README](https://github.com/pgvector/pgvector)

@@ -8,8 +8,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 1. Project initialization | Approved (2026-12-28) |
 | 2. Database and authentication | Approved (2026-12-28) |
 | 3. Document management | Approved (2026-12-28) |
-| 4. PDF processing | **Waiting for approval:** built and tested in CI |
-| 5. Embeddings and vector database | Not started |
+| 4. PDF processing | Approved (2026-12-29) |
+| 5. Embeddings and vector database | **Waiting for approval:** built and tested in CI |
 | 6. Basic RAG | Not started |
 | 7. Evidence verification and citations | Not started |
 | 8. Hybrid retrieval | Not started |
@@ -169,3 +169,45 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - English only: the embedding model and its tokenizer do not suit Hindi.
 - A header that also contains a page number, such as "DBMS Notes 7", stays in the text.
 - Chunks have no embeddings yet, so nothing can be searched.
+
+## Phase 5 (2026-12-29)
+
+### Built
+
+- Every chunk gets an embedding from `BAAI/bge-small-en-v1.5`, on our own processor. Migration `0005` adds the columns and processes older documents again.
+- `POST /api/v1/search` finds a student's own passages by meaning, in all or in selected documents.
+- The worker reports that it is alive during long work, and stops early if the document was deleted.
+- The model is downloaded by a script that checks every file's fingerprint.
+
+### Tested
+
+[CI run 52367444357](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52367444357):
+
+| Check | Result |
+|---|---|
+| Backend unit tests, with the real model | 149 passed (2 of them run only on Linux) |
+| Tests with real PostgreSQL and Redis | 123 passed |
+| Real search in Docker, with a question that shares no key words with the text | Passed |
+
+**Known questions:** 12 questions about 12 short pages, asked in other words. All 12 pages were in the top 3, and 9 were first. This is a small check, not an evaluation.
+
+**Can the tests fail?** We removed 21 protections one at a time. 19 were caught. One of the others was a duplicate setting, now removed. The other showed that our reason for a lock was wrong, so the code changed and got a new test. A repeat of these two and one new case was caught completely.
+
+### Measured
+
+| What | Result |
+|---|---|
+| Embedding speed on the development PC, long chunks | About 10 per second; about 4 with one processor core |
+| Embedding one question on the development PC | About 18 ms |
+| Backend Docker image | 2.53 GB |
+| Memory in Docker after a short test | API 408 MB, worker 514 to 556 MB |
+
+**Exact search or HNSW?** Exact, because it was more accurate and fast enough. See [the numbers](docs/03-database.md). The first HNSW measurement looked perfect but was wrong: most likely PostgreSQL reused an older plan with exact search. The impossible result gave it away.
+
+### Known limitations
+
+- Search always returns the closest passages, even if none answers the question. Evidence checks come in Phase 7.
+- Search by meaning can miss exact names and codes. Keyword search comes in Phase 8.
+- English only.
+- The worker needs more than 512 MB of memory, so the smallest hosting plans are too small.
+- Still tested only with generated PDFs, not real lecture notes.

@@ -1,8 +1,9 @@
-"""Turns an uploaded PDF into chunks. Runs in the worker.
+"""Turns an uploaded PDF into chunks with embeddings. Runs in the worker.
 
 Celery may deliver the same job twice, and a worker can die at any moment. So:
 1. Claim the job, which counts the attempt.
 2. Do the slow work without holding any database connection.
+   While it takes long, report regularly that we are still alive.
 3. Save everything in one transaction, but only if this attempt is still the current one.
 """
 
@@ -10,7 +11,9 @@ import traceback
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from itertools import batched
 
+import numpy as np
 import structlog
 from sqlalchemy.orm import Session
 
@@ -21,6 +24,7 @@ from app.ingestion.clean import clean_pages, has_text
 from app.ingestion.failures import UnusableDocument
 from app.ingestion.types import Chunk
 from app.models import Document, ProcessingJob
+from app.providers import embeddings
 from app.providers.storage import get_storage
 from app.repositories import chunks as chunks_repository
 from app.repositories import jobs
@@ -30,8 +34,11 @@ logger = structlog.get_logger()
 # Waiting time after the first and second failure. After the third attempt we give up.
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=5))
 MAX_ATTEMPTS = len(RETRY_DELAYS) + 1
-# Longer than Celery's hard limit for a task (11 minutes). After this, the worker is dead.
+# A worker that did not report for this long is dead. Longer than its longest silent step,
+# reading a PDF, which is stopped after 5 minutes.
 WORK_PATIENCE = timedelta(minutes=15)
+# The worker reports after this many chunks. On a slow processor that is about 20 seconds.
+CHUNKS_PER_REPORT = 64
 
 
 @dataclass(frozen=True)
@@ -51,7 +58,10 @@ def process(job_id: uuid.UUID) -> None:
         pages_with_text = sum(has_text(page) for page in pages)
         if pages_with_text == 0:
             raise UnusableDocument("NO_TEXT_FOUND")
-        _save(claim, split_pages(pages), pages_with_text)
+        chunks = split_pages(pages)
+        vectors = _embed(claim, chunks)
+        if vectors is not None:
+            _save(claim, chunks, vectors, pages_with_text)
     except UnusableDocument as exc:
         _record_failure(claim, exc.code)
     except Exception as exc:
@@ -107,13 +117,35 @@ def _get_current(session: Session, claim: Claim) -> tuple[ProcessingJob, Documen
     return None
 
 
-def _save(claim: Claim, chunks: list[Chunk], pages_with_text: int) -> None:
+def _embed(claim: Claim, chunks: list[Chunk]) -> embeddings.Vectors | None:
+    """Returns nothing if the result is no longer wanted. Then the rest would be wasted work."""
+    parts = []
+    for batch in batched(chunks, CHUNKS_PER_REPORT, strict=False):
+        if not _report_alive(claim):
+            return None
+        parts.append(embeddings.embed_passages([chunk.content for chunk in batch]))
+    return np.concatenate(parts)
+
+
+def _report_alive(claim: Claim) -> bool:
+    with Session(get_engine()) as session:
+        current = _get_current(session, claim)
+        if current is None:
+            return False
+        current[0].next_check_at = datetime.now(UTC) + WORK_PATIENCE
+        session.commit()
+        return True
+
+
+def _save(
+    claim: Claim, chunks: list[Chunk], vectors: embeddings.Vectors, pages_with_text: int
+) -> None:
     with Session(get_engine()) as session:
         current = _get_current(session, claim)
         if current is None:
             return
         job, document = current
-        chunks_repository.replace(session, document, chunks)
+        chunks_repository.replace(session, document, chunks, vectors)
         document.pages_with_text = pages_with_text
         _finish(job, document, "completed")
         session.commit()

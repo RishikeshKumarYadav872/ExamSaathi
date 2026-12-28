@@ -1,9 +1,11 @@
 import uuid
 
+from pgvector.sqlalchemy import Vector
 from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
-from sqlalchemy.orm import Mapped
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, UuidPk
+from app.providers.embeddings import DIMENSIONS, Vectors
 
 
 class DocumentChunk(Base):
@@ -32,4 +34,8 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int]
     content: Mapped[str]
     token_count: Mapped[int]
+    # Deferred: loaded only when asked for, because it is big and rarely needed.
+    embedding: Mapped[Vectors] = mapped_column(Vector(DIMENSIONS), deferred=True)
+    # Vectors of different models cannot be compared, so searches check this.
+    embedding_model: Mapped[str]
     created_at: Mapped[CreatedAt]

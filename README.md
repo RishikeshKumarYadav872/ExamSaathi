@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 4, uploaded PDFs are split into text pieces with page numbers (API only).** There is no search, question answering or student page yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 5, you can search your uploaded PDFs by meaning (API only).** There are no written answers and no student page yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -44,6 +44,7 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and Node.js 
 | Task | In `backend/` | In `frontend/` |
 |---|---|---|
 | Install | `uv sync` | `npm ci` |
+| Get the embedding model (133 MB, once) | `uv run python scripts/download_model.py` | |
 | Tests | `uv run pytest` | `npm test` |
 | Lint | `uv run ruff check .` | `npm run lint` |
 | Types | `uv run mypy` | `npm run typecheck` |

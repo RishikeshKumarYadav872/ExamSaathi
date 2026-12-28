@@ -44,6 +44,13 @@ jobs:
           version: "0.14.0"
           enable-cache: true
       - run: uv sync --locked
+      - uses: actions/cache@v6.1.0
+        with:
+          path: models
+          key: model-${{ hashFiles('backend/scripts/download_model.py') }}
+      - name: Get the embedding model
+        # Also checks the fingerprints of cached files.
+        run: uv run python scripts/download_model.py
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -140,6 +147,11 @@ jobs:
           curl --fail-with-body -sS "$api/documents/$first/chunks" -H "$auth" \
             | jq -e '[.items[] | [.page_number, .content]] == [[1, "First explains normalization."], [2, "A transaction is atomic and durable."]]'
 
+          # No shared words: this only works if the API and the worker use the real model.
+          curl --fail-with-body -sS "$api/search" -H "$auth" -H 'Content-Type: application/json' \
+            -d '{"question":"What if a bank transfer fails halfway?"}' \
+            | jq -e '.items | length == 2 and .[0].page_number == 2 and .[0].document_name == "study.pdf"'
+
           docker compose stop worker
           second=$(upload Second)
           docker compose exec -T redis redis-cli FLUSHALL
@@ -156,6 +168,10 @@ jobs:
           for service in db redis api worker; do
             timeout 90 sh -c "until docker compose ps --format '{{.Service}} {{.Health}}' $service | grep '^$service healthy$'; do sleep 2; done"
           done
+      - name: Show image size and memory use
+        run: |
+          docker image ls --format '{{.Repository}} {{.Size}}' | grep examsaathi
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - name: Show logs if something failed
         if: failure()
         run: |
