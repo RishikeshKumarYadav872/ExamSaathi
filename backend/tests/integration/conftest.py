@@ -1,5 +1,6 @@
 """Creates a fresh test database, and empties it before every test."""
 
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_engine
 from app.core.redis import get_redis
-from tests.conftest import MAIN_DATABASE_URL, TEST_DATABASE_NAME
+from tests.conftest import MAIN_DATABASE_URL, TEST_DATABASE_NAME, TEST_STORAGE
 
 ALEMBIC = Config(str(Path(__file__).parents[2] / "alembic.ini"))
 PASSWORD = "correct-horse-battery"
@@ -35,6 +36,8 @@ def empty_services(test_database: None) -> None:
     with get_engine().begin() as connection:
         connection.execute(text("TRUNCATE users CASCADE"))
     get_redis().flushdb()
+    for folder in Path(TEST_STORAGE.name).iterdir():
+        shutil.rmtree(folder)
 
 
 @pytest.fixture

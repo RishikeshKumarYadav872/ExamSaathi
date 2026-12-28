@@ -6,6 +6,7 @@ better than failing later, in the middle of a student's request.
 
 from datetime import timedelta
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal, Self
 
 from pydantic import Field, SecretStr, model_validator
@@ -31,6 +32,12 @@ class Settings(BaseSettings):
 
     # Web addresses that may use the login cookie, separated by commas.
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    # Uploaded files. The default is the storage/ folder next to backend/.
+    storage_dir: Path = Path("../storage")
+    max_upload_bytes: int = Field(default=25 * 1024 * 1024, gt=0)
+    max_pdf_pages: int = Field(default=500, gt=0)
+    max_documents_per_user: int = Field(default=50, gt=0)
 
     @property
     def is_production(self) -> bool:

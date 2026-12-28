@@ -14,6 +14,9 @@ ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1
 WORKDIR /app
 # A normal user, so a break-in does not get administrator rights in the container.
 RUN useradd --system --no-create-home examsaathi
+# Uploaded files. Docker Compose mounts a volume here, which takes over this owner.
+ENV STORAGE_DIR=/data/storage
+RUN mkdir -p /data/storage && chown -R examsaathi /data/storage
 COPY --from=build /app/.venv ./.venv
 COPY alembic.ini ./
 COPY alembic ./alembic
