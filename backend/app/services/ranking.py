@@ -45,4 +45,6 @@ def fuse(rankings: Sequence[Sequence[uuid.UUID]], constant: int) -> list[uuid.UU
     for ranking in rankings:
         for position, chunk_id in enumerate(ranking, start=1):
             scores[chunk_id] += 1 / (constant + position)
-    return sorted(scores, key=lambda chunk_id: (-scores[chunk_id], chunk_id))
+    # Ties are common: first and third is worth as much as third and first. "sorted" keeps the
+    # order in which we met them, so the first list decides. Give the better method first.
+    return sorted(scores, key=lambda chunk_id: -scores[chunk_id])

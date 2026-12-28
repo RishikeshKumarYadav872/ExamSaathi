@@ -69,6 +69,11 @@ def test_fusion() -> None:
     assert fuse([[C, A, D], [E, A, C]], 60) == [C, A, E, D]
 
 
+def test_the_first_list_decides_ties() -> None:
+    assert fuse([[D, C, A], [A, C, D]], 60) == [D, A, C]
+    assert fuse([[A, C, D], [D, C, A]], 60) == [A, D, C]
+
+
 def test_fusion_of_one_or_no_list() -> None:
     assert fuse([[D, A, C]], 60) == [D, A, C]
     assert fuse([[D, A, C], []], 60) == [D, A, C]

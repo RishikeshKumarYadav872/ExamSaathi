@@ -35,7 +35,7 @@ def search(
 
     settings = get_settings()
     candidates = settings.search_candidates
-    rankings = [
+    rankings = [  # Search by meaning first: it decides ties, and alone it was the better one.
         chunks.nearest(session, user_id, vector, document_ids=document_ids, limit=candidates)
     ]
     if settings.keyword_search:

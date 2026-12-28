@@ -4,7 +4,8 @@ import uuid
 from collections.abc import Collection, Sequence
 from typing import NamedTuple
 
-from sqlalchemy import ColumnElement, delete, func, insert, select
+from sqlalchemy import ColumnElement, Text, any_, cast, delete, func, insert, select
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
 from app.ingestion.types import Chunk
@@ -96,16 +97,12 @@ def count_words(
     document_ids: Sequence[uuid.UUID] | None,
 ) -> list[WordMatch]:
     """Every chunk that contains one of these words, and how often."""
-    word = func.unnest(DocumentChunk.words).column_valued("word")
-    query = (
-        select(DocumentChunk.id, DocumentChunk.token_count, word, func.count())
-        .select_from(DocumentChunk)  # Stays first: "unnest" reads a column of it.
-        .where(
-            *_searchable(user_id, document_ids),
-            DocumentChunk.words.overlap(list(words)),
-            word.in_(words),
-        )
-        .group_by(DocumentChunk.id, word)
+    # One row for each word of the question, not for each word of every chunk: that would be
+    # many times slower (scripts/benchmark_keyword_search.py).
+    word = func.unnest(cast(list(words), ARRAY(Text))).column_valued("word")
+    times = func.cardinality(func.array_positions(DocumentChunk.words, word))
+    query = select(DocumentChunk.id, DocumentChunk.token_count, word, times).where(
+        *_searchable(user_id, document_ids), word == any_(DocumentChunk.words)
     )
     return [WordMatch(*row) for row in session.execute(query)]
 
