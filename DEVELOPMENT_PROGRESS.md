@@ -5,7 +5,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | Phase | Status |
 |---|---|
 | 0. Architecture and planning | Approved (2026-12-28) |
-| 1. Project initialization | **Incomplete:** code done, full-stack test waits for Docker |
+| 1. Project initialization | **Waiting for approval:** built and tested in CI |
 | 2. Database and authentication | Not started |
 | 3. Document management | Not started |
 | 4. PDF processing | Not started |
@@ -42,7 +42,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Built
 
-- Own Git repository in `C:\dev\ExamSaathi` (nothing committed yet).
+- Own Git repository in `C:\dev\ExamSaathi`, with a private GitHub repository.
 - Backend: settings, JSON logs, request IDs, one error format, `/health` and `/ready`, Celery worker with a test job, first migration (enables pgvector).
 - Frontend: Next.js, Tailwind and shadcn/ui, with one page showing the real backend status.
 - Docker Compose for all six services, Dockerfiles, `.env.example`, GitHub Actions CI.
@@ -60,19 +60,19 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | API stopped | Page correctly says it is not reachable |
 | Compose and CI files against their official schemas | Valid |
 
-### Not tested yet (needs Docker)
+### Tested in Docker (on GitHub, 2026-12-28)
 
-- [ ] Both Docker images build
-- [ ] `docker compose up` starts all services as healthy
-- [ ] The migration runs on real PostgreSQL
-- [ ] 3 integration tests: `/ready`, a pgvector search, a job reaching the queue
-- [ ] The worker picks up a job
-- [ ] The page shows "All services are ready."
-- [ ] CI runs on GitHub (needs a remote repository)
+[CI run 52352089910](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52352089910):
 
-**Phase 1 is finished only when the Docker items pass.**
+- [x] Both Docker images build
+- [x] Docker reports the database, Redis, API and worker as healthy
+- [x] The migration runs on real PostgreSQL
+- [x] 3 integration tests: `/ready`, a pgvector search, a job reaching the queue
+- [x] A real job goes from the API through Redis to the worker
+- [x] The page shows "All services are ready."
 
 ### Known limitations
 
 - Dark mode colours exist, but there is no switch until Phase 11.
 - With services down, `/ready` took about 4 seconds on Windows.
+- The full stack has not been run on your own PC yet, because Docker is not installed there.

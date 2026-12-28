@@ -20,7 +20,7 @@ OneDrive would try to sync tens of thousands of small dependency files and can l
 
 ### 3. Docker and WSL are not installed
 
-**Still open.** We need Docker for PostgreSQL, Redis and the worker. You must install these yourself, because it needs administrator rights and probably a restart.
+**Still open on your PC.** GitHub runs the full-stack tests, but you need Docker to run the app yourself: PostgreSQL, Redis and the worker. You must install these yourself, because it needs administrator rights and probably a restart.
 
 ### Your machine
 

@@ -26,6 +26,8 @@ celery_app.conf.update(
     task_soft_time_limit=600,
     task_time_limit=660,
     broker_connection_retry_on_startup=True,
+    # Celery would wrap our log lines in its own text, and they would stop being valid JSON.
+    worker_redirect_stdouts=False,
 )
 
 
