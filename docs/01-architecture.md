@@ -165,9 +165,8 @@ ExamSaathi/
 │   │   ├── schemas/            # Pydantic request and response shapes
 │   │   ├── models/             # SQLAlchemy tables
 │   │   ├── repositories/       # queries, always scoped to a user
-│   │   ├── services/           # business rules
+│   │   ├── services/           # business rules: chat, understanding, answering, quotes, verification
 │   │   ├── ingestion/          # extract, clean, chunk, embed
-│   │   ├── rag/                # query, retrieve, fuse, rerank, verify, cite
 │   │   ├── providers/          # llm, web_search, storage
 │   │   └── worker/             # Celery app and tasks
 │   └── tests/                  # unit, integration, fixtures

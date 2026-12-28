@@ -289,7 +289,9 @@ def test_a_deletion_waits_for_an_answer_that_is_being_saved(
 
     monkeypatch.setattr(documents, "lock_existing", delete_right_after_the_lock)
     with ThreadPoolExecutor(1) as pool:
-        assert asha.chat_ok()["answer"]["citations"][0]["excerpt"]
+        # The reply can already show the citation without its quote: both orders are right.
+        assert len(asha.chat_ok()["answer"]["citations"]) == 1
+    assert len(deletions) == 1
     assert deletions[0].result().status_code == 204
     session.rollback()
     saved = session.scalars(select(MessageCitation)).one()

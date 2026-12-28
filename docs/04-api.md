@@ -96,7 +96,34 @@ Request:
 - Without `document_ids`, all your documents are used.
 - `document_only` is the only mode today. `document_web` gives 422 until Phase 10, so nobody can believe that a web search happened.
 
-The reply has the `conversation`, the saved `question` and the saved `answer`. `answer.answer_status` is `answered` or `not_found`.
+The reply has the `conversation`, the saved `question` and the saved `answer`:
+
+```json
+{
+  "content": "Too many indexes make writing slower. [1]",
+  "answer_status": "answered",
+  "citations": [
+    {
+      "position": 1,
+      "document_id": "uuid",
+      "document_name": "dbms-notes.pdf",
+      "page_number": 3,
+      "excerpt": "Too many indexes therefore make writing slower"
+    }
+  ]
+}
+```
+
+| `answer_status` | Meaning |
+|---|---|
+| `answered` | Every part of the question has a supported statement |
+| `partial` | Only some parts. The answer names the missing ones |
+| `conflict` | The documents disagree. Both versions are shown |
+| `not_found` | Nothing supported. No citations |
+
+- Each statement is one line, and **only the numbers at the end of a line** are citations. `[1]` in the middle can be code, such as `a[1]`.
+- After a document is deleted, `document_id` and `excerpt` are `null`.
+- In a chat, "and its disadvantages?" works. `question.understood_as` shows the full question that we searched for, so the student can notice a misunderstanding. The last three questions and answers are used for this, and **only** for this.
 
 | Error | Status | Meaning |
 |---|---|---|
@@ -107,7 +134,7 @@ The reply has the `conversation`, the saved `question` and the saved `answer`. `
 | `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
 | `TOO_MANY_REQUESTS` | 429 | More than 10 questions in a minute, or 200 in a day |
 
-**Not built yet:** citations (Phase 7), follow-up questions such as "and its disadvantages?" (Phase 7; today every question is answered on its own), and streaming.
+**Not built yet:** streaming.
 
 ### Stream events (planned)
 
