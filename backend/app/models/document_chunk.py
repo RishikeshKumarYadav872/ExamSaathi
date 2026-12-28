@@ -1,7 +1,8 @@
 import uuid
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, UuidPk
@@ -38,4 +39,7 @@ class DocumentChunk(Base):
     embedding: Mapped[Vectors] = mapped_column(Vector(DIMENSIONS), deferred=True)
     # Vectors of different models cannot be compared, so searches check this.
     embedding_model: Mapped[str]
+    # For keyword search: see app/ingestion/words.py. If its rules change, a migration must
+    # fill this column again, or questions and documents no longer match.
+    words: Mapped[list[str]] = mapped_column(ARRAY(Text), deferred=True)
     created_at: Mapped[CreatedAt]

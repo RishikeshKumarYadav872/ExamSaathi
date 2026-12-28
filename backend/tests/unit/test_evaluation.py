@@ -6,6 +6,7 @@ from collections import Counter
 import pytest
 
 from app.repositories.chunks import SearchHit
+from scripts.compare_search import compare, load_search_questions
 from scripts.evaluate import (
     Library,
     Question,
@@ -46,9 +47,8 @@ def test_the_set_covers_every_kind_of_question() -> None:
 def test_every_quote_is_really_on_its_page(question: Question, library: Library) -> None:
     assert bool(question.evidence) == (question.status != "not_found")
     assert bool(question.history) == (question.standalone is not None)
-    everything = library.search(question.question, len(library))
     for evidence in question.evidence:
-        assert any(contains(passage, evidence) for passage in everything), evidence
+        assert any(contains(passage, evidence) for passage in library.everything()), evidence
 
 
 def test_the_cases_for_the_checker_are_real(library: Library) -> None:
@@ -69,12 +69,46 @@ def test_the_cases_for_the_checker_are_real(library: Library) -> None:
 def test_search_does_not_get_worse(library: Library) -> None:
     with_evidence = [question for question in DATASET.questions if question.evidence]
     scores = [
-        score_retrieval(q, library.search(q.standalone or q.question, 8)) for q in with_evidence
+        score_retrieval(q.evidence, library.search(q.standalone or q.question, 8))
+        for q in with_evidence
     ]
     # Measured when this test was written: everything found, and always a useful passage first.
-    # The set is small and easy (8 of only 17 passages), so this is a warning light, not proof.
+    # These questions are easy, so this is a warning light, not proof.
     assert [score["recall"] for score in scores] == [1.0] * len(scores)
     assert sum(score["reciprocal_rank"] for score in scores) / len(scores) >= 0.95
+
+
+def test_the_questions_for_comparing_searches(library: Library) -> None:
+    questions = load_search_questions()
+    assert len({question.id for question in questions}) == len(questions)
+    assert Counter(question.type for question in questions) == {
+        "exact": 12,
+        "reworded": 12,
+        "plain": 12,
+        "earlier": 17,
+    }
+    for question in questions:
+        for evidence in question.evidence:
+            assert any(contains(passage, evidence) for passage in library.everything()), question.id
+
+
+def test_the_three_methods_really_differ(library: Library) -> None:
+    by_words = library.search("RFC 5905", 8, "keywords")
+    assert by_words[0].document_name == "protocol-reference"
+    assert by_words[0].page_number == 6
+    assert library.search("🙂", 8, "keywords") == []
+    assert len(library.search("🙂", 8, "vector")) == len(library.search("🙂", 8, "hybrid")) == 8
+
+
+def test_comparing_question_by_question() -> None:
+    same = compare([1, 0.5, 0], [1, 0.5, 0])
+    assert same == {"better": 0, "worse": 0, "difference": 0, "interval_95": [0, 0]}
+    clear = compare([0.0] * 20, [1.0] * 19 + [0.0])
+    assert (clear["better"], clear["worse"], clear["difference"]) == (19, 0, 0.95)
+    # As many wins as losses: the interval must contain 0.
+    mixed = compare([0.0, 1.0] * 10, [1.0, 0.0] * 10)
+    assert isinstance(mixed["interval_95"], list)
+    assert mixed["interval_95"][0] < 0 < mixed["interval_95"][1]
 
 
 def _hit(document: str, page: int, content: str) -> SearchHit:
@@ -89,13 +123,13 @@ def test_scores() -> None:
     wrong_page = _hit(first.document, first.page + 1, first.quote)
     wrong_document = _hit("other", first.page, first.quote)
 
-    assert score_retrieval(question, [wrong_page, good, wrong_document, also_good]) == {
+    assert score_retrieval(question.evidence, [wrong_page, good, wrong_document, also_good]) == {
         "recall": 1.0,
         "precision": 0.5,
         "reciprocal_rank": 0.5,
     }
-    assert score_retrieval(question, [good, good])["recall"] == 0.5
-    assert set(score_retrieval(question, [wrong_page]).values()) == {0.0}
+    assert score_retrieval(question.evidence, [good, good])["recall"] == 0.5
+    assert set(score_retrieval(question.evidence, [wrong_page]).values()) == {0.0}
 
 
 def test_answers_are_checked() -> None:

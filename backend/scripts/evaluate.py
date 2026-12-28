@@ -3,9 +3,9 @@
     uv run python scripts/evaluate.py                    # Everything. Needs a key.
     uv run python scripts/evaluate.py --retrieval-only   # Free, and nothing leaves your PC.
 
-It needs no database: it cleans, splits and embeds the documents with the app's own code, and
-compares the vectors here instead of in PostgreSQL. The documents were written for this
-project, so sending them to Gemini is fine.
+It needs no database: it cleans, splits, embeds and ranks the documents with the app's own
+code, and only compares vectors and counts words here instead of in PostgreSQL. The documents
+were written for this project, so sending them to Gemini is fine.
 """
 
 import argparse
@@ -16,6 +16,7 @@ import subprocess
 import sys
 import time
 import uuid
+from collections import Counter
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -30,15 +31,19 @@ from app.core.config import get_settings  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
 from app.ingestion.chunk import split_pages  # noqa: E402
 from app.ingestion.clean import clean_pages  # noqa: E402
+from app.ingestion.words import split_words  # noqa: E402
 from app.providers import embeddings  # noqa: E402
 from app.providers.llm import LanguageModel, LlmUnavailable, get_llm  # noqa: E402
-from app.repositories.chunks import SearchHit  # noqa: E402
+from app.repositories.chunks import SearchHit, WordMatch  # noqa: E402
 from app.services.answering import AnswerStatus, write_answer  # noqa: E402
 from app.services.model_calls import Usage  # noqa: E402
+from app.services.ranking import best_first, bm25, fuse  # noqa: E402
 from app.services.understanding import ChatLine, understand  # noqa: E402
 from app.services.verification import Statement, check, locate  # noqa: E402
 
 FOLDER = Path(__file__).parents[1] / "evaluation"
+
+Method = Literal["vector", "keywords", "hybrid"]
 
 
 class Strict(BaseModel):
@@ -124,23 +129,49 @@ class Library:
             for chunk in split_pages(clean_pages(pages))
         ]
         self._vectors = embeddings.embed_passages([chunk.content for _, chunk in self._chunks])
+        self._words = [Counter(split_words(chunk.content)) for _, chunk in self._chunks]
+        self._lengths = [chunk.token_count for _, chunk in self._chunks]
+        # Always the same IDs, so ties always end in the same way.
+        self._ids = [uuid.uuid5(uuid.NAMESPACE_URL, str(i)) for i in range(len(self._chunks))]
 
     def __len__(self) -> int:
         return len(self._chunks)
 
-    def search(self, question: str, limit: int) -> list[SearchHit]:
+    def search(self, question: str, limit: int, method: Method | None = None) -> list[SearchHit]:
+        """Without a method: the one that the app uses."""
+        settings = get_settings()
+        if method is None:
+            method = "hybrid" if settings.keyword_search else "vector"
         # The vectors have length 1, so this product is the cosine similarity.
         similarity = self._vectors @ embeddings.embed_query(question)
-        best = np.argsort(-similarity, kind="stable")[:limit]
-        return [
-            SearchHit(
-                document_id=uuid.uuid5(uuid.NAMESPACE_URL, self._chunks[i][0]),
-                document_name=self._chunks[i][0],
-                page_number=self._chunks[i][1].page_number,
-                content=self._chunks[i][1].content,
-                similarity=float(similarity[i]),
+        rankings = []
+        if method != "keywords":
+            order = np.argsort(-similarity, kind="stable")[: settings.search_candidates]
+            rankings.append([self._ids[i] for i in order])
+        if method != "vector":
+            scores = bm25(
+                self._count_words(question),
+                total_chunks=len(self),
+                average_length=statistics.mean(self._lengths),
             )
-            for i in best
+            rankings.append(best_first(scores, settings.search_candidates))
+        best = [self._ids.index(id_) for id_ in fuse(rankings, settings.rrf_constant)[:limit]]
+        return [self._hit(i, float(similarity[i])) for i in best]
+
+    def everything(self) -> list[SearchHit]:
+        return [self._hit(i, 0) for i in range(len(self))]
+
+    def _hit(self, index: int, similarity: float) -> SearchHit:
+        name, chunk = self._chunks[index]
+        document_id = uuid.uuid5(uuid.NAMESPACE_URL, name)
+        return SearchHit(document_id, name, chunk.page_number, chunk.content, similarity)
+
+    def _count_words(self, question: str) -> list[WordMatch]:
+        return [
+            WordMatch(id_, length, word, words[word])
+            for id_, length, words in zip(self._ids, self._lengths, self._words, strict=True)
+            for word in set(split_words(question))
+            if word in words
         ]
 
 
@@ -156,12 +187,15 @@ def _flat(text: str) -> str:
     return re.sub(r"\s+", " ", text).lower()
 
 
-def score_retrieval(question: Question, passages: Sequence[SearchHit]) -> dict[str, float]:
-    found = [e for e in question.evidence if any(contains(p, e) for p in passages)]
-    useful = [any(contains(p, e) for e in question.evidence) for p in passages]
+def score_retrieval(
+    evidence: Sequence[Evidence], passages: Sequence[SearchHit]
+) -> dict[str, float]:
+    found = [e for e in evidence if any(contains(p, e) for p in passages)]
+    useful = [any(contains(p, e) for e in evidence) for p in passages]
     return {
-        "recall": len(found) / len(question.evidence),
-        "precision": sum(useful) / len(passages),
+        "recall": len(found) / len(evidence),
+        # Keyword search can find nothing at all.
+        "precision": sum(useful) / len(passages) if passages else 0.0,
         "reciprocal_rank": 1 / (useful.index(True) + 1) if any(useful) else 0.0,
     }
 
@@ -266,7 +300,7 @@ def main() -> None:
             print(f"[{'; '.join(row['problems']) or 'ok'}] {question.id}: {question.question}")
             print(f"    {row.get('answer', '-')}\n")
         if question.evidence:
-            row |= score_retrieval(question, passages)
+            row |= score_retrieval(question.evidence, passages)
         rows.append(row)
 
     checker = None if llm is None else run_cases(llm, library, limit, options.pause)
@@ -284,6 +318,9 @@ def main() -> None:
             "chunk_tokens": settings.chunk_tokens,
             "chunk_overlap_tokens": settings.chunk_overlap_tokens,
             "answer_passages": limit,
+            "keyword_search": settings.keyword_search,
+            "search_candidates": settings.search_candidates,
+            "rrf_constant": settings.rrf_constant,
             "language_model": None if llm is None else settings.gemini_model,
         },
         "summary": summary,

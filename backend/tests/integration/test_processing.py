@@ -486,6 +486,7 @@ def test_a_chunk_cannot_belong_to_another_student(client: TestClient, session: S
             token_count=1,
             embedding=np.ones(embeddings.DIMENSIONS, dtype=np.float32),
             embedding_model=embeddings.MODEL_NAME,
+            words=["x"],
         )
     )
     with pytest.raises(IntegrityError, match="fk_document_chunks") as error:

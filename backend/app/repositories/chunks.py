@@ -1,13 +1,14 @@
 """Database queries for chunks. Reading always needs a user_id."""
 
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import NamedTuple
 
-from sqlalchemy import delete, func, insert, select
+from sqlalchemy import ColumnElement, delete, func, insert, select
 from sqlalchemy.orm import Session
 
 from app.ingestion.types import Chunk
+from app.ingestion.words import split_words
 from app.models import Document, DocumentChunk
 from app.providers.embeddings import MODEL_NAME, Vectors
 
@@ -18,6 +19,15 @@ class SearchHit(NamedTuple):
     page_number: int
     content: str
     similarity: float
+
+
+class WordMatch(NamedTuple):
+    """How often one word of a question is in one chunk."""
+
+    chunk_id: uuid.UUID
+    chunk_length: int
+    word: str
+    times: int
 
 
 def replace(
@@ -35,6 +45,7 @@ def replace(
             "token_count": chunk.token_count,
             "embedding": vector,
             "embedding_model": MODEL_NAME,
+            "words": split_words(chunk.content),
         }
         for index, (chunk, vector) in enumerate(zip(chunks, vectors, strict=True))
     ]
@@ -57,30 +68,84 @@ def any_searchable(session: Session, user_id: uuid.UUID) -> bool:
     return session.scalars(query.limit(1)).first() is not None
 
 
-def search(
+def nearest(
     session: Session,
     user_id: uuid.UUID,
     question_vector: Vectors,
     *,
     document_ids: Sequence[uuid.UUID] | None,
     limit: int,
-) -> list[SearchHit]:
-    """The chunks closest to the question, best first."""
+) -> list[uuid.UUID]:
+    """The chunks whose meaning is closest to the question, best first."""
     distance = DocumentChunk.embedding.cosine_distance(question_vector)
     query = (
-        select(
-            DocumentChunk.document_id,
-            Document.display_name,
-            DocumentChunk.page_number,
-            DocumentChunk.content,
-            1 - distance,
-        )
-        .join(Document, DocumentChunk.document_id == Document.id)
-        .where(DocumentChunk.user_id == user_id, DocumentChunk.embedding_model == MODEL_NAME)
+        select(DocumentChunk.id)
+        .where(*_searchable(user_id, document_ids))
         # The ID breaks ties, so the same question always gives the same order.
         .order_by(distance, DocumentChunk.id)
         .limit(limit)
     )
+    return list(session.scalars(query))
+
+
+def count_words(
+    session: Session,
+    user_id: uuid.UUID,
+    words: Collection[str],
+    *,
+    document_ids: Sequence[uuid.UUID] | None,
+) -> list[WordMatch]:
+    """Every chunk that contains one of these words, and how often."""
+    word = func.unnest(DocumentChunk.words).column_valued("word")
+    query = (
+        select(DocumentChunk.id, DocumentChunk.token_count, word, func.count())
+        .select_from(DocumentChunk)  # Stays first: "unnest" reads a column of it.
+        .where(
+            *_searchable(user_id, document_ids),
+            DocumentChunk.words.overlap(list(words)),
+            word.in_(words),
+        )
+        .group_by(DocumentChunk.id, word)
+    )
+    return [WordMatch(*row) for row in session.execute(query)]
+
+
+def count_and_average_length(
+    session: Session, user_id: uuid.UUID, *, document_ids: Sequence[uuid.UUID] | None
+) -> tuple[int, float]:
+    query = select(func.count(), func.avg(DocumentChunk.token_count)).where(
+        *_searchable(user_id, document_ids)
+    )
+    count, average = session.execute(query).one()
+    return count, float(average or 0)
+
+
+def load_hits(
+    session: Session, user_id: uuid.UUID, question_vector: Vectors, chunk_ids: Sequence[uuid.UUID]
+) -> list[SearchHit]:
+    """The chunks with these IDs, in this order."""
+    query = (
+        select(
+            DocumentChunk.id,
+            DocumentChunk.document_id,
+            Document.display_name,
+            DocumentChunk.page_number,
+            DocumentChunk.content,
+            1 - DocumentChunk.embedding.cosine_distance(question_vector),
+        )
+        .join(Document, DocumentChunk.document_id == Document.id)
+        .where(DocumentChunk.user_id == user_id, DocumentChunk.id.in_(chunk_ids))
+    )
+    hits = {row[0]: SearchHit(*row[1:]) for row in session.execute(query)}
+    # A document can be deleted between the searches and this query.
+    return [hits[chunk_id] for chunk_id in chunk_ids if chunk_id in hits]
+
+
+def _searchable(
+    user_id: uuid.UUID, document_ids: Sequence[uuid.UUID] | None
+) -> list[ColumnElement[bool]]:
+    """Which chunks a search may look at. Every search must use this."""
+    conditions = [DocumentChunk.user_id == user_id, DocumentChunk.embedding_model == MODEL_NAME]
     if document_ids is not None:
-        query = query.where(DocumentChunk.document_id.in_(document_ids))
-    return [SearchHit(*row) for row in session.execute(query)]
+        conditions.append(DocumentChunk.document_id.in_(document_ids))
+    return conditions

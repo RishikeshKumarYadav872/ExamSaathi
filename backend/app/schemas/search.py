@@ -37,8 +37,8 @@ class SearchResult(BaseModel):
     page_number: int
     content: str
     similarity: float = Field(
-        description="Only for comparing results of one search. A high value does not prove that"
-        " the text answers the question."
+        description="How close the meaning is. The results are not sorted by it, because exact"
+        " words count too. A high value does not prove that the text answers the question."
     )
 
 
