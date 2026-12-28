@@ -1,0 +1,25 @@
+C is a small language that is close to the machine. The programmer asks for memory with malloc and
+must give it back with free. Whoever forgets this creates a memory leak. Reading past the end of an
+array is not noticed by the language.
+=== page ===
+C++ adds classes and templates to C. A destructor runs when an object goes out of scope, so files
+and memory can be released without anybody thinking about it. This habit is called RAII. Smart
+pointers such as unique_ptr use it.
+=== page ===
+Java programs run on a virtual machine, so the same file works on every operating system. A garbage
+collector removes objects that nobody uses any more. Every exception that is checked must be caught
+or announced with throws.
+=== page ===
+C# was created by Microsoft and runs on the .NET platform. Properties look like fields but call
+methods. With async and await a program can wait for a slow answer without blocking.
+=== page ===
+Python uses indentation instead of braces. Variables have no fixed type. In the usual version, the
+global interpreter lock, or GIL, lets only one thread execute Python code at a time, so programs that
+calculate a lot use several processes instead.
+=== page ===
+Rust checks at compile time who owns each value. When the owner goes away, the memory is released.
+There is no garbage collector, and two threads cannot change the same value by accident.
+=== page ===
+JavaScript runs in every browser. It has one thread and an event loop: long work must be split up, or
+the page freezes. The operator === compares without changing the types, while == converts them first
+and gives surprising results.

@@ -1,0 +1,27 @@
+Binary search finds a value in a sorted list. It looks at the middle, and throws away the half that
+cannot contain the value. A million entries need at most twenty steps. In an unsorted list it does
+not work.
+=== page ===
+Quicksort picks one element, the pivot, and moves smaller elements to its left and larger ones to
+its right. Then it sorts both sides in the same way. On average it needs n log n steps, but with an
+unlucky pivot it needs n squared steps.
+=== page ===
+Merge sort splits the list into halves, sorts each half and merges the two results. It always needs
+n log n steps, and equal elements keep their order. The price is extra memory of the size of the
+list.
+=== page ===
+A hash table calculates the position of an entry from its key, so finding it usually takes the same
+short time, however big the table is. Two keys can receive the same position. This is a collision,
+and it is solved with a short list at each position or by trying the next free one.
+=== page ===
+Dijkstra's algorithm finds the shortest paths from one starting point in a graph. It always
+continues with the nearest point that is not finished yet. It gives wrong results when an edge has a
+negative length. The Bellman-Ford algorithm can handle negative edges, but it is slower.
+=== page ===
+Dynamic programming solves a big problem by solving smaller ones first and storing their results.
+Each small result is calculated only once. The usual first example is the Fibonacci sequence, where
+the simple recursive version calculates the same values again and again.
+=== page ===
+Breadth-first search visits all neighbours of a point before it goes further away. It uses a queue.
+Depth-first search follows one path to its end and then returns to the last junction. It uses a
+stack.

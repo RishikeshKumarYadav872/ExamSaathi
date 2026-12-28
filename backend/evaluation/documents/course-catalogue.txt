@@ -1,0 +1,24 @@
+CS-201 Programming Fundamentals. Variables, loops, functions and arrays. The programming language is
+Python. No previous knowledge is needed. Taught by Dr. Meera Iyer in room B-114.
+=== page ===
+CS-202 Data Structures. Lists, stacks, queues, trees and hash tables, with an analysis of their
+running time. You need CS-201 first. Taught by Prof. Arjun Nair in room B-207.
+=== page ===
+CS-205 Discrete Mathematics. Logic, sets, proofs, counting and graphs. Taught by Dr. Farah Khan in
+room A-012. This course is recommended before CS-303.
+=== page ===
+CS-301 Database Systems. The relational model, SQL, normal forms and transactions. You need CS-202
+first. The project is a small booking system. Taught by Prof. Leela Menon in room C-301.
+=== page ===
+CS-302 Computer Networks. Layers, addressing, routing and transport. You need CS-204 first. The
+project is a small chat program. Taught by Dr. Vikram Rao in room C-118.
+=== page ===
+CS-303 Design of Algorithms. Divide and conquer, greedy methods, dynamic programming and
+intractable problems. You need CS-202 first. Taught by Prof. Arjun Nair in room B-207.
+=== page ===
+CS-310 Machine Learning. Regression, decision trees, neural networks and how to judge a model. You
+need CS-205 and CS-301 first. Taught by Dr. Meera Iyer in room D-020.
+=== page ===
+CS-320 Information Security. Encryption, passwords, web attacks and secure design. You need CS-302
+first. The project is a security review of an old application. Taught by Dr. Sana Sheikh in room
+C-118.

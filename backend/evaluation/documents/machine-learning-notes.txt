@@ -1,0 +1,20 @@
+In supervised learning the examples come with the right answers. In unsupervised learning there are
+no answers, and the program looks for groups by itself, for example with the k-means method.
+=== page ===
+Overfitting means that a model has learned its examples by heart. It is excellent on the examples and
+poor on new data. More data, a simpler model or early stopping help against it.
+=== page ===
+The data is divided into three parts. The training set is for learning, the validation set is for
+choosing settings, and the test set is used once at the end. Whoever looks at the test set several
+times deceives himself.
+=== page ===
+Precision: how many of the found results are right. Recall: how many of the right results were found.
+The F1 score combines both. A search that returns everything has perfect recall and terrible
+precision.
+=== page ===
+Gradient descent walks downhill in small steps until the error is small. The learning rate is the
+length of a step. If it is too large, the training jumps over the lowest point. If it is too small,
+the training takes for ever.
+=== page ===
+A decision tree asks one question after another. A random forest lets many different trees vote, and
+is therefore more stable. Its decisions are harder to explain than those of one tree.
