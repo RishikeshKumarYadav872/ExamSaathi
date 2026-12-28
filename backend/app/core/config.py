@@ -4,10 +4,11 @@ The app refuses to start when a required setting is missing. Failing at startup 
 better than failing later, in the middle of a student's request.
 """
 
+from datetime import timedelta
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -23,9 +24,27 @@ class Settings(BaseSettings):
     database_url: SecretStr
     redis_url: SecretStr
 
+    # Signs access tokens. Anyone who knows it can log in as any user.
+    jwt_secret: SecretStr = Field(min_length=32)
+    access_token_lifetime: timedelta = timedelta(minutes=15)
+    refresh_token_lifetime: timedelta = timedelta(days=14)
+
+    # Web addresses that may use the login cookie, separated by commas.
+    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
+
+    @property
+    def allowed_origin_set(self) -> frozenset[str]:
+        return frozenset(origin.strip() for origin in self.allowed_origins.split(","))
+
+    @model_validator(mode="after")
+    def _reject_example_secret(self) -> Self:
+        if self.is_production and self.jwt_secret.get_secret_value().startswith("change"):
+            raise ValueError("jwt_secret is still the example value")
+        return self
 
 
 @lru_cache

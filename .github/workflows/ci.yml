@@ -1,10 +1,8 @@
-# Runs on every push to main and on every pull request.
+# Runs on every push to any branch. Pull requests show the result of their latest push.
 name: CI
 
 on:
   push:
-    branches: [main]
-  pull_request:
 
 permissions:
   contents: read
@@ -24,6 +22,7 @@ jobs:
       # Throwaway values for a database that exists only during this run.
       DATABASE_URL: postgresql+psycopg://ci:ci@127.0.0.1:5432/ci
       REDIS_URL: redis://127.0.0.1:6379/0
+      JWT_SECRET: throwaway-value-only-for-this-ci-run-1234
       ENVIRONMENT: test
     services:
       db:
@@ -59,7 +58,7 @@ jobs:
         run: uv run --locked --no-dev --isolated celery --app app.worker.celery_app report
       - run: uv run alembic upgrade head
       - name: Integration tests
-        run: uv run pytest -m integration
+        run: uv run pytest -m integration --cov=app --cov-report=term-missing
 
   frontend:
     runs-on: ubuntu-latest
@@ -94,6 +93,15 @@ jobs:
         run: curl --fail --silent --show-error --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000 | grep "All services are ready"
       - name: Check that the worker answers
         run: docker compose exec -T worker celery --app app.worker.celery_app inspect ping
+      - name: Create an account, log in and open the profile
+        run: |
+          api=http://127.0.0.1:8000/api/v1
+          json='Content-Type: application/json'
+          curl --fail-with-body -sS "$api/auth/register" -H "$json" \
+            -d '{"email":"ci@example.com","password":"ci-password-123","full_name":"CI"}'
+          token=$(curl --fail-with-body -sS "$api/auth/login" -H "$json" \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' | jq -r .access_token)
+          curl --fail-with-body -sS "$api/users/me" -H "Authorization: Bearer $token" | jq -e '.email == "ci@example.com"'
       - name: Send a real job through the queue to the worker
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"

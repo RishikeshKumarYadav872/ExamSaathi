@@ -21,11 +21,18 @@ logger = structlog.get_logger()
 class AppError(Exception):
     """Base class for expected errors. Services raise it; it knows nothing about HTTP requests."""
 
-    def __init__(self, code: str, message: str, status_code: int = 400) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        status_code: int = 400,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
+        self.headers = headers
 
 
 def error_response(
@@ -45,7 +52,7 @@ def _request_id(request: Request) -> str | None:
 
 def _handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - narrows the type for mypy
-    return error_response(exc.status_code, exc.code, exc.message, _request_id(request))
+    return error_response(exc.status_code, exc.code, exc.message, _request_id(request), exc.headers)
 
 
 def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:

@@ -4,9 +4,11 @@ We use normal (synchronous) SQLAlchemy. FastAPI runs normal `def` endpoints in a
 pool, so they do not block each other, and Celery tasks can reuse the same code.
 """
 
+from collections.abc import Iterator
 from functools import lru_cache
 
 from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 
@@ -19,3 +21,10 @@ def get_engine() -> Engine:
         pool_pre_ping=True,  # Replace connections that died, e.g. after a database restart.
         connect_args={"connect_timeout": 3},
     )
+
+
+def get_session() -> Iterator[Session]:
+    """One session per request. Services call commit(); anything not committed is undone."""
+    # expire_on_commit=False: objects stay readable after commit without another query.
+    with Session(get_engine(), expire_on_commit=False) as session:
+        yield session

@@ -1,4 +1,4 @@
-"""Shared test setup."""
+"""Shared test setup. The environment is prepared before any app module is imported."""
 
 import os
 from collections.abc import Iterator
@@ -6,12 +6,23 @@ from collections.abc import Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from sqlalchemy import make_url
 
-# Set before any app module is imported. Port 1 is never open, so a unit test that
-# touches a real service by mistake fails at once. Integration tests set real URLs.
-os.environ.setdefault("ENVIRONMENT", "test")
-os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://user:s3cret-pw@127.0.0.1:1/test")
+# Without real addresses, use port 1. It is never open, so a unit test that touches a
+# real service by mistake fails at once.
+os.environ.setdefault("DATABASE_URL", "postgresql+psycopg://user:s3cret-pw@127.0.0.1:1/unit")
 os.environ.setdefault("REDIS_URL", "redis://127.0.0.1:1/0")
+os.environ["ENVIRONMENT"] = "test"
+os.environ["JWT_SECRET"] = "test-secret-that-is-long-enough-1234567890"
+
+# Integration tests delete data. They must never do that in the database you work with,
+# so all tests use a separate database ("..._test") and a separate Redis area (15).
+MAIN_DATABASE_URL = make_url(os.environ["DATABASE_URL"])
+TEST_DATABASE_NAME = f"{MAIN_DATABASE_URL.database}_test"
+os.environ["DATABASE_URL"] = MAIN_DATABASE_URL.set(database=TEST_DATABASE_NAME).render_as_string(
+    hide_password=False
+)
+os.environ["REDIS_URL"] = os.environ["REDIS_URL"].rsplit("/", 1)[0] + "/15"
 
 from app.main import create_app  # noqa: E402
 

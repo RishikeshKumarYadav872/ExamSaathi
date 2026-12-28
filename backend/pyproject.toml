@@ -6,10 +6,13 @@ requires-python = ">=3.13,<3.14"
 # Only what the code uses today. AI libraries are added in the phase that needs them.
 dependencies = [
     "alembic>=1.20,<2",
+    "argon2-cffi>=25.1",
     "celery[redis]>=5.7,<6",
     "fastapi>=0.170,<0.171",
     "psycopg[binary]>=3.3,<4",
     "pydantic-settings>=2.16,<3",
+    "pydantic[email]>=2.14,<3",
+    "pyjwt>=2.15,<3",
     "redis>=8.2,<9",
     "sqlalchemy>=2.1,<2.2",
     "structlog>=26.1",
