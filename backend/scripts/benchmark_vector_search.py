@@ -18,6 +18,7 @@ from pathlib import Path
 import numpy as np
 import psycopg
 from pgvector.psycopg import register_vector
+from psycopg.types import TypeInfo
 from sqlalchemy import make_url
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -27,7 +28,7 @@ from app.providers import embeddings
 
 DATABASE = "vector_benchmark"
 TOTAL = 100_000
-REAL_TEXTS = 3_000
+REAL_TEXTS = 1_500
 QUESTIONS = 100
 TOP_K = 30
 # How many chunks a student owns. 300 is about one book chapter; 15,000 is 50 books of 300.
@@ -48,7 +49,7 @@ def collect_texts() -> tuple[list[str], list[str]]:
             for _, member in inspect.getmembers(module):
                 text = inspect.getdoc(member) if callable(member) else None
                 if text and len(text) > 150:
-                    texts[text[:600]] = None
+                    texts[text[:300]] = None
     everything = list(texts)
     random.Random(1).shuffle(everything)
     chosen = everything[: REAL_TEXTS + QUESTIONS]
@@ -116,8 +117,10 @@ def main() -> None:
 def fill(cur: psycopg.Cursor, vectors: np.ndarray, owners: np.ndarray) -> None:
     rng = random.Random(1)
     words = [f"{rng.getrandbits(28):x}" for _ in range(5000)]
+    vector_type = TypeInfo.fetch(cur.connection, "vector")
+    assert vector_type  # noqa: S101
     with cur.copy("COPY chunks (user_id, content, embedding) FROM STDIN (FORMAT BINARY)") as copy:
-        copy.set_types(["int4", "text", "vector"])
+        copy.set_types(["int4", "text", vector_type.oid])
         for vector, owner in zip(vectors, owners, strict=True):
             copy.write_row((int(owner), " ".join(rng.choices(words, k=180)), vector))
     cur.execute("CREATE INDEX ON chunks (user_id)")

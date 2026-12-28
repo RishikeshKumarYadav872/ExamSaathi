@@ -103,7 +103,7 @@ def test_known_questions_find_the_right_page(client: TestClient, session: Sessio
     places = []
     for question, book, page in QUESTIONS:
         found = [(r["document_name"], r["page_number"]) for r in student.results(question)]
-        places.append(found.index((book, page)) + 1)
+        places.append(found.index((f"{book}.pdf", page)) + 1)
     # Measured when this test was written: 9 of 12 first, all in the top 3. It must not get worse.
     assert max(places) <= 3, places
     assert places.count(1) >= 9, places
@@ -117,7 +117,7 @@ def test_a_result_has_everything_a_citation_needs(client: TestClient, session: S
     similarity = first.pop("similarity")
     assert first == {
         "document_id": ids["operating-systems.pdf"],
-        "document_name": "operating-systems",
+        "document_name": "operating-systems.pdf",
         "page_number": 1,
         "content": BOOKS["operating-systems.pdf"][0],
     }
@@ -173,7 +173,7 @@ def test_a_few_chunks_are_found_among_many_of_others(client: TestClient, session
     ravi = Student(client, "ravi@example.com")
     ravi.upload("notes.pdf", ["All about deadlocks and more."])
     _process_all(session)
-    other = session.scalars(select(Document).where(Document.display_name == "notes")).one()
+    other = session.scalars(select(Document).where(Document.display_name == "notes.pdf")).one()
     question = "What is a deadlock?"
     rng = np.random.default_rng(1)
     # 5,000 chunks that are all closer to the question than any chunk of our student.

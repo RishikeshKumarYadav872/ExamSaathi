@@ -150,7 +150,7 @@ jobs:
           # No shared words: this only works if the API and the worker use the real model.
           curl --fail-with-body -sS "$api/search" -H "$auth" -H 'Content-Type: application/json' \
             -d '{"question":"What if a bank transfer fails halfway?"}' \
-            | jq -e '.items | length == 2 and .[0].page_number == 2 and .[0].document_name == "study"'
+            | jq -e '.items | length == 2 and .[0].page_number == 2 and .[0].document_name == "study.pdf"'
 
           docker compose stop worker
           second=$(upload Second)

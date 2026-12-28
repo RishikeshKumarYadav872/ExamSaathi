@@ -15,7 +15,6 @@ from pathlib import Path
 
 REVISION = "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a"
 BASE_URL = f"https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/{REVISION}"
-DEFAULT_FOLDER = Path(__file__).parents[2] / "models" / "bge-small-en-v1.5"
 ATTEMPTS = 4
 
 FILES = {
@@ -70,4 +69,7 @@ def _fingerprint(path: Path) -> str:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_FOLDER)
+    if len(sys.argv) > 1:
+        main(Path(sys.argv[1]))
+    else:
+        main(Path(__file__).parents[2] / "models" / "bge-small-en-v1.5")
