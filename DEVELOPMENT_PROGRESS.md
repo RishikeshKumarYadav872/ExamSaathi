@@ -5,8 +5,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | Phase | Status |
 |---|---|
 | 0. Architecture and planning | Approved (2026-12-28) |
-| 1. Project initialization | **Waiting for approval:** built and tested in CI |
-| 2. Database and authentication | Not started |
+| 1. Project initialization | Approved (2026-12-28) |
+| 2. Database and authentication | **Waiting for approval:** built and tested in CI |
 | 3. Document management | Not started |
 | 4. PDF processing | Not started |
 | 5. Embeddings and vector database | Not started |
@@ -76,3 +76,33 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - Dark mode colours exist, but there is no switch until Phase 11.
 - With services down, `/ready` took about 4 seconds on Windows.
 - The full stack has not been run on your own PC yet, because Docker is not installed there.
+
+## Phase 2 (2026-12-28)
+
+### Built
+
+- Tables `users` and `refresh_tokens`, with migration `0002`. Other tables arrive with the feature that needs them.
+- Register, login, refresh, logout, view and change your own profile.
+- Argon2id password hashes, 15-minute access tokens, refresh tokens that work once, theft detection.
+- Rate limits in Redis, and a check that blocks cookie requests from other websites.
+- An admin check, ready for the evaluation pages. No endpoint uses it yet.
+
+### Tested
+
+[CI run 52354366846](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52354366846):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 60 passed |
+| Tests with real PostgreSQL and Redis | 34 passed |
+| Sign up, log in and open the profile in the Docker containers | Passed |
+| Migrations can be undone and applied again; models match the database | Passed |
+
+**Can the tests fail?** We broke 23 protections one at a time (for example: no lock, ignored signature, blocked users allowed). The tests caught all 23. This was a one-time experiment on a temporary branch.
+
+### Known limitations
+
+- No login page yet; use `/docs`. Pages come in Phase 11.
+- No password reset, email verification or common-password list.
+- There is no command to make someone an admin yet.
+- More details are in [security 5.1](docs/05-security.md).
