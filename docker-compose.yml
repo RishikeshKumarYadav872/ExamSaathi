@@ -23,6 +23,8 @@ x-backend: &backend
 services:
   db:
     image: pgvector/pgvector:1.0.0-pg17
+    # Normally PostgreSQL logs the whole row it rejects, which could be a student's text.
+    command: ["postgres", "-c", "log_error_verbosity=terse"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}

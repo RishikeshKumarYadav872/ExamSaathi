@@ -30,12 +30,16 @@ from tests.pdf_files import make_pdf
 pytestmark = pytest.mark.integration
 
 URL = "/api/v1/documents"
+STUDENT_TEXT = "private notes of a student"
 PAGES = [
     "Normalization reduces redundancy in tables.",
     "",
     "A trans-\naction is atomic, consistent, isolated and durable.",
 ]
-LONG_PDF = make_pdf(["\n".join(f"Line {n} explains joins and keys." for n in range(100))])
+# 40 lines fit on a page. Text below the page edge is ignored, as it should be.
+LONG_PDF = make_pdf(
+    ["\n".join(f"Line {n} on page {p} explains joins." for n in range(40)) for p in range(3)]
+)
 
 
 class Student:
@@ -90,7 +94,7 @@ def _break_once(monkeypatch: pytest.MonkeyPatch, times: int = 1) -> None:
         nonlocal calls
         calls += 1
         if calls <= times:
-            raise OSError("secret text of the student")
+            raise OSError(STUDENT_TEXT)
         return real(path)
 
     monkeypatch.setattr(pdf_reader, "extract_pages", flaky)
@@ -182,7 +186,7 @@ def test_temporary_error_is_retried(
     _break_once(monkeypatch)
     with capture_logs() as logs:
         processing.process(_job(session).id)
-    assert "secret text" not in str(logs)
+    assert STUDENT_TEXT not in str(logs)
     assert any(line["event"] == "processing_error" for line in logs)
 
     job = _job(session)
