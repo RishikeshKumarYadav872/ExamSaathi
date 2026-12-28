@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.api import health
 from app.api.v1.router import router as v1_router
+from app.core.body_limit import BodyLimitMiddleware
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
@@ -20,6 +21,12 @@ def create_app() -> FastAPI:
         version="0.1.0",
         description="Answers questions from your own documents, with page-level citations.",
     )
+    app.add_middleware(
+        BodyLimitMiddleware,
+        upload_path="/api/v1/documents/upload",
+        max_upload_bytes=settings.max_upload_bytes,
+    )
+    # Added last, so it runs first: refused requests also get a request ID and a log line.
     app.add_middleware(RequestContextMiddleware)
     register_error_handlers(app)
     app.include_router(health.router)

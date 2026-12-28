@@ -12,6 +12,11 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
     JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
     ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+    MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
+    MAX_PDF_PAGES: ${MAX_PDF_PAGES:-500}
+    MAX_DOCUMENTS_PER_USER: ${MAX_DOCUMENTS_PER_USER:-50}
+  # The API writes uploaded files here, and the worker will read them (Phase 4).
+  volumes: ["uploads:/data/storage"]
 
 services:
   db:
@@ -88,5 +93,6 @@ services:
       api: { condition: service_healthy }
 
 volumes:
+  uploads:
   db-data:
   redis-data:

@@ -1,6 +1,7 @@
 """Shared test setup. The environment is prepared before any app module is imported."""
 
 import os
+import tempfile
 from collections.abc import Iterator
 
 import pytest
@@ -23,6 +24,10 @@ os.environ["DATABASE_URL"] = MAIN_DATABASE_URL.set(database=TEST_DATABASE_NAME).
     hide_password=False
 )
 os.environ["REDIS_URL"] = os.environ["REDIS_URL"].rsplit("/", 1)[0] + "/15"
+
+# Uploaded files also go to a temporary folder, which Python deletes at the end.
+TEST_STORAGE = tempfile.TemporaryDirectory(prefix="examsaathi-tests-")
+os.environ["STORAGE_DIR"] = TEST_STORAGE.name
 
 from app.main import create_app  # noqa: E402
 

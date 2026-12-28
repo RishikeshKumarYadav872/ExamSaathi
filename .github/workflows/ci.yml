@@ -102,6 +102,20 @@ jobs:
           token=$(curl --fail-with-body -sS "$api/auth/login" -H "$json" \
             -d '{"email":"ci@example.com","password":"ci-password-123"}' | jq -r .access_token)
           curl --fail-with-body -sS "$api/users/me" -H "Authorization: Bearer $token" | jq -e '.email == "ci@example.com"'
+      - name: Upload a PDF, download it again and delete it
+        run: |
+          api=http://127.0.0.1:8000/api/v1
+          (cd backend && python3 -c "import sys; from tests.pdf_files import make_pdf; sys.stdout.buffer.write(make_pdf(['One', 'Two']))") > notes.pdf
+          token=$(curl --fail-with-body -sS "$api/auth/login" -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' | jq -r .access_token)
+          auth="Authorization: Bearer $token"
+          id=$(curl --fail-with-body -sS "$api/documents/upload" -H "$auth" -F file=@notes.pdf | jq -er 'select(.page_count == 2) | .id')
+          docker compose up --detach --force-recreate --no-deps api  # The file must survive a new container.
+          curl --fail -sS --retry 20 --retry-delay 2 --retry-all-errors "$api/documents/$id/file" -H "$auth" -o copy.pdf
+          cmp notes.pdf copy.pdf
+          docker compose exec -T worker sh -c 'find /data/storage -name "*.pdf" | grep .'  # The worker sees it too.
+          curl --fail-with-body -sS -X DELETE "$api/documents/$id" -H "$auth"
+          test -z "$(docker compose exec -T api find /data/storage -type f)"
       - name: Send a real job through the queue to the worker
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"

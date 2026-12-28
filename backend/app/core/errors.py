@@ -3,6 +3,8 @@
 Every error looks like:
     {"error": {"code": "...", "message": "...", "request_id": "..."}}
 
+Some errors add "details" that the frontend can use, such as the ID of a duplicate.
+
 The message is safe to show to users. Technical details go only to the logs, where
 request_id finds them.
 """
@@ -27,12 +29,14 @@ class AppError(Exception):
         message: str,
         status_code: int = 400,
         headers: dict[str, str] | None = None,
+        details: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status_code = status_code
         self.headers = headers
+        self.details = details
 
 
 def error_response(
@@ -41,9 +45,12 @@ def error_response(
     message: str,
     request_id: str | None,
     headers: dict[str, str] | None = None,
+    details: dict[str, str] | None = None,
 ) -> JSONResponse:
-    body = {"error": {"code": code, "message": message, "request_id": request_id}}
-    return JSONResponse(body, status_code=status_code, headers=headers)
+    error: dict[str, object] = {"code": code, "message": message, "request_id": request_id}
+    if details:
+        error["details"] = details
+    return JSONResponse({"error": error}, status_code=status_code, headers=headers)
 
 
 def _request_id(request: Request) -> str | None:
@@ -52,7 +59,9 @@ def _request_id(request: Request) -> str | None:
 
 def _handle_app_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)  # noqa: S101 - narrows the type for mypy
-    return error_response(exc.status_code, exc.code, exc.message, _request_id(request), exc.headers)
+    return error_response(
+        exc.status_code, exc.code, exc.message, _request_id(request), exc.headers, exc.details
+    )
 
 
 def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:

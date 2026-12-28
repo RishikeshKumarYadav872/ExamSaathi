@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 2, accounts and login (API only).** There are no study features or login pages yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 3, accounts and document upload (API only).** Uploaded PDFs are stored but not read yet, and there are no pages for students. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -33,7 +33,9 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 3. Open the app at <http://localhost:3000> and the API docs at <http://localhost:8000/docs>.
 
-To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database** too.
+To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
+
+Uploading a PDF needs a login: see "Try it" in the [API document](docs/04-api.md).
 
 ## Work on the code
 
@@ -54,7 +56,7 @@ cd backend
 uv run --env-file ../.env pytest -m integration
 ```
 
-These tests create their own database, `examsaathi_test`, and never touch the data in your normal one. Without `--env-file`, tests use addresses that never work.
+These tests use their own database, `examsaathi_test`, and a temporary folder for files. They never touch your normal data. Without `--env-file`, tests use addresses that never work.
 
 ## Design documents
 

@@ -1,0 +1,40 @@
+"""Database queries for documents.
+
+Every function needs a user_id. Forgetting it is an error in the code, not a data leak.
+"""
+
+import uuid
+from collections.abc import Sequence
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.models import Document
+
+
+def get(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Document | None:
+    query = select(Document).where(Document.id == document_id, Document.user_id == user_id)
+    return session.scalars(query).one_or_none()
+
+
+def get_by_hash(session: Session, user_id: uuid.UUID, sha256: str) -> Document | None:
+    query = select(Document).where(Document.user_id == user_id, Document.sha256 == sha256)
+    return session.scalars(query).one_or_none()
+
+
+def count(session: Session, user_id: uuid.UUID, status: str | None = None) -> int:
+    query = select(func.count()).select_from(Document).where(Document.user_id == user_id)
+    if status:
+        query = query.where(Document.status == status)
+    return session.scalar(query) or 0
+
+
+def list_page(
+    session: Session, user_id: uuid.UUID, *, status: str | None, limit: int, offset: int
+) -> Sequence[Document]:
+    query = select(Document).where(Document.user_id == user_id)
+    if status:
+        query = query.where(Document.status == status)
+    # The ID breaks ties, so no document appears on two pages.
+    query = query.order_by(Document.created_at.desc(), Document.id.desc())
+    return session.scalars(query.limit(limit).offset(offset)).all()
