@@ -10,8 +10,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 3. Document management | Approved (2026-12-28) |
 | 4. PDF processing | Approved (2026-12-29) |
 | 5. Embeddings and vector database | Approved (2026-12-29) |
-| 6. Basic RAG | **Waiting for approval:** built and tested in CI with a fake Gemini; not yet tried with the real one |
-| 7. Evidence verification and citations | Not started |
+| 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
+| 7. Evidence verification and citations | **Waiting for approval:** built and tested in CI with a fake Gemini; not yet tried with the real one |
 | 8. Hybrid retrieval | Not started |
 | 9. Reranking | Not started |
 | 10. Web search fallback | Not started |
@@ -255,3 +255,55 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - Every question is answered on its own, so "and its disadvantages?" does not work yet.
 - The answer arrives in one piece. Streaming comes with the chat page.
 - About 40 students (not measured; the default number of threads) can wait for an answer at the same moment; then the API gets slow for everybody. To be improved in Phase 14.
+
+## Phase 7 (2026-12-29)
+
+### Built
+
+- Every statement needs an exact quote. Code looks for the quote in the passage and removes the statement if it is not there.
+- A separate Gemini call checks whether the quotes support the statements, which parts of the question are answered, and whether documents disagree.
+- New results: `partial` names what is missing, and `conflict` shows both versions.
+- Citations with document, page and exact words, taken from our database.
+- Follow-up questions in a chat. The student sees how the question was understood.
+- Deleting a document also erases its quotes in old citations.
+- The evaluation has 21 questions, and 14 labelled statements that test only the checking call.
+
+### Tested
+
+[CI run 52381103414](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52381103414):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 289 passed (2 of them run only on Linux) |
+| Tests with real PostgreSQL and Redis | 176 passed |
+| In Docker: from PDF to an answer with the right page and quote, with a fake Gemini | Passed |
+
+**Can the tests fail?** We removed 49 protections one at a time. 46 were caught. For the other three the code was right, but no test proved it. We improved the tests and repeated these three: all caught.
+
+**Mistakes found on the way:** a passage that disagreed was not shown if the answer already cited it for something else; the new migration could not be loaded outside a migration run; and the first version kept quotes of deleted documents, against our own design.
+
+### Which required cases are proven
+
+| Case ([list](docs/06-testing-evaluation.md)) | State |
+|---|---|
+| Fake citation, invented quote, invented page | **Proven.** This is plain code, whatever Gemini replies |
+| Present, absent, partial, conflict | Our handling is proven. Whether the real Gemini judges correctly is **not measured** |
+| Irrelevant passages, malicious PDF | Same: the text stays data, but the judgement of the real Gemini is **not measured** |
+| Web safety | Phase 10. There is no web search yet |
+
+### Measured
+
+| What | Result |
+|---|---|
+| Search on the 21 questions, best 8 of 17 passages | All evidence found, and a useful passage always first. The set is too easy to compare search methods |
+| Backend Docker image | 2.58 GB (unchanged) |
+| API memory in Docker after a short test | 479 MB |
+
+### Known limitations
+
+- **Quality, speed and cost with the real Gemini are not measured.** Each question now needs three calls instead of one.
+- The checking call can be wrong, and it uses the same model as the writing call.
+- The planned comparison with a small local checking model is not done. It needs real Gemini results and another download.
+- An answer that Gemini supports only with a shortened or changed quote is removed, so some right answers will become "not found". The evaluation counts these.
+- "Not found in your documents" is always in English.
+- No streaming and no student page yet.
