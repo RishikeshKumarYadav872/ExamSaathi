@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile and document endpoints are built (Phases 1 to 3), except `retry`. The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile and document endpoints are built (Phases 1 to 4). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
@@ -31,13 +31,23 @@ Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 | `PATCH /documents/{id}` **+** | Rename | 200 |
 | `DELETE /documents/{id}` | Delete file, chunks and record | 204 |
 | `GET /documents/{id}/file` **+** | PDF for the viewer | 200 / 206 |
-| `POST /documents/{id}/retry` **+** | Process a failed document again (Phase 4) | 202 |
+| `POST /documents/{id}/retry` **+** | Process a failed document again | 202 |
+| `GET /documents/{id}/chunks` **+** | See the extracted text, piece by piece, with page numbers | 200 |
 
 **Why one file per request?** If one of five files is bad, the other four still succeed, and each gets its own progress and error.
 
 **Why 202 and not 201?** 202 means "accepted, work not finished", which is exactly the case.
 
-Until Phase 4, an uploaded document stays `pending`, because nothing processes it yet.
+After an upload, ask for the document again until `status` is `completed` or `failed`. If it failed, `error_message` tells the student why:
+
+| `error_code` | Meaning |
+|---|---|
+| `NO_TEXT_FOUND` | Probably a scanned PDF |
+| `TOO_MUCH_TEXT` | More than 5 million characters |
+| `PDF_UNREADABLE`, `PDF_PASSWORD_PROTECTED` | The file cannot be opened |
+| `PROCESSING_FAILED` | Our problem; use `retry` |
+
+Upload itself can fail with:
 
 | Upload error | Status | Meaning |
 |---|---|---|
