@@ -17,8 +17,8 @@ from pathlib import Path
 
 import numpy as np
 import psycopg
+from pgvector import Vector
 from pgvector.psycopg import register_vector
-from psycopg.types import TypeInfo
 from sqlalchemy import make_url
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
@@ -117,12 +117,11 @@ def main() -> None:
 def fill(cur: psycopg.Cursor, vectors: np.ndarray, owners: np.ndarray) -> None:
     rng = random.Random(1)
     words = [f"{rng.getrandbits(28):x}" for _ in range(5000)]
-    vector_type = TypeInfo.fetch(cur.connection, "vector")
-    assert vector_type  # noqa: S101
-    with cur.copy("COPY chunks (user_id, content, embedding) FROM STDIN (FORMAT BINARY)") as copy:
-        copy.set_types(["int4", "text", vector_type.oid])
+    with cur.copy("COPY chunks (user_id, content, embedding) FROM STDIN") as copy:
         for vector, owner in zip(vectors, owners, strict=True):
-            copy.write_row((int(owner), " ".join(rng.choices(words, k=180)), vector))
+            copy.write_row(
+                (int(owner), " ".join(rng.choices(words, k=180)), Vector(vector).to_text())
+            )
     cur.execute("CREATE INDEX ON chunks (user_id)")
     cur.execute("VACUUM ANALYZE chunks")
 

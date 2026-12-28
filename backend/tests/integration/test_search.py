@@ -194,9 +194,8 @@ def test_a_few_chunks_are_found_among_many_of_others(client: TestClient, session
             for index, vector in enumerate(near, start=10)
         ],
     )
+    session.execute(text("ANALYZE document_chunks"))  # So PostgreSQL plans with real numbers.
     session.commit()
-    with session.connection().execution_options(isolation_level="AUTOCOMMIT") as connection:
-        connection.execute(text("ANALYZE document_chunks"))
     results = student.results(question, limit=12)
     assert len(results) == 12  # All of this student's chunks.
     assert results[0]["page_number"] == 1
