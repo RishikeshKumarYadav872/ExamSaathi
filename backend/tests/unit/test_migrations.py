@@ -15,4 +15,6 @@ def test_there_is_exactly_one_latest_migration() -> None:
 
 def test_migrations_produce_sql_without_a_database(capsys: pytest.CaptureFixture[str]) -> None:
     command.upgrade(CONFIG, "head", sql=True)
-    assert "CREATE EXTENSION IF NOT EXISTS vector" in capsys.readouterr().out
+    sql = capsys.readouterr().out
+    assert "CREATE EXTENSION IF NOT EXISTS vector" in sql
+    assert "CREATE TABLE users" in sql

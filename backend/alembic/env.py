@@ -6,12 +6,13 @@ from alembic import context
 
 from app.core.config import get_settings
 from app.core.database import get_engine
+from app.models import Base
 
 if context.config.config_file_name is not None:
     fileConfig(context.config.config_file_name, disable_existing_loggers=False)
 
-# Phase 2 replaces this with the metadata of our SQLAlchemy models.
-target_metadata = None
+# Lets "alembic check" compare our models with the real database.
+target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:

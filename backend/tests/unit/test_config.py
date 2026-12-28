@@ -9,7 +9,7 @@ def _settings() -> Settings:
     return Settings(_env_file=None)
 
 
-@pytest.mark.parametrize("name", ["DATABASE_URL", "REDIS_URL"])
+@pytest.mark.parametrize("name", ["DATABASE_URL", "REDIS_URL", "JWT_SECRET"])
 def test_missing_required_setting_stops_startup(monkeypatch: pytest.MonkeyPatch, name: str) -> None:
     monkeypatch.delenv(name)
     with pytest.raises(ValidationError, match=name.lower()):
@@ -25,3 +25,18 @@ def test_unknown_environment_is_rejected(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_passwords_are_hidden_when_settings_are_printed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://user:s3cret-pw@db/x")
     assert "s3cret-pw" not in repr(_settings())
+
+
+def test_short_jwt_secret_is_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "too-short")
+    with pytest.raises(ValidationError, match="jwt_secret"):
+        _settings()
+
+
+def test_example_jwt_secret_is_rejected_only_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("JWT_SECRET", "change-this-example-value-before-you-deploy")
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    _settings()
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    with pytest.raises(ValidationError, match="example value"):
+        _settings()

@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: Phase 0 proposal. Implemented with Alembic in Phase 2.
+Status: `users` and `refresh_tokens` are built (Phase 2). Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -143,6 +143,7 @@ Code can have bugs. Database constraints still hold.
 | A chunk's owner always matches its document's owner | Composite foreign key `(document_id, user_id)` to `documents (id, user_id)` |
 | No duplicate chunks after a retry | `UNIQUE (document_id, chunk_index)` |
 | Only valid statuses | `CHECK` on `status`, `role`, `mode`, `answer_status`, `source_type` |
+| Emails differ only by upper or lower case | `CHECK (email = lower(email))` plus `UNIQUE (email)` |
 | Pages are real | `CHECK (page_number >= 1)` |
 | Citation types never mix | `CHECK`: document citations have a page and no URL; web citations have a URL and no page |
 | One active job per document | Partial unique index where status is `pending` or `processing` |
