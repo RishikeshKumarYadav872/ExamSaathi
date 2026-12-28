@@ -1,6 +1,7 @@
 """Uploading and managing documents, with real PostgreSQL, Redis and files."""
 
 import io
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,8 +18,10 @@ from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit
+from app.ingestion import pdf_check
 from app.models import Document, User
 from app.providers.storage import get_storage
+from app.repositories import documents as documents_repository
 from app.services import documents
 from tests.conftest import TEST_STORAGE
 from tests.integration.conftest import bearer, login, register
@@ -193,6 +196,16 @@ def test_same_file_twice_at_the_same_moment(client: TestClient, session: Session
 def test_document_limit_holds_for_uploads_at_the_same_moment(
     client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    real_count = documents_repository.count
+
+    def slow_count(*args: Any) -> int:
+        result = real_count(*args)
+        time.sleep(0.3)  # Time for the others to count too, unless the lock stops them.
+        return result
+
+    monkeypatch.setattr(documents_repository, "count", slow_count)
+    # The real check runs only two files at a time, so uploads would not really overlap.
+    monkeypatch.setattr(pdf_check, "count_pages", lambda _: 1)
     monkeypatch.setattr(get_settings(), "max_documents_per_user", 2)
     register(client)
     results = _upload_together(session, [make_pdf([f"File {i}"]) for i in range(5)])

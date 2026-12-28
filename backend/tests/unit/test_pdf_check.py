@@ -1,5 +1,7 @@
 """Runs the real inspection process on good, bad and harmful files."""
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -69,3 +71,15 @@ def test_the_inspection_process_cannot_see_secrets(
     )
     monkeypatch.setattr(pdf_check, "INSPECTOR", spy)
     assert pdf_check.count_pages(_write(tmp_path, b"")) == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows has no such limits")
+@pytest.mark.parametrize(("megabytes", "allowed"), [(100, True), (2048, False)])
+def test_memory_is_limited(megabytes: int, allowed: bool) -> None:
+    program = (
+        "from app.ingestion.inspect_pdf import limit_resources\n"
+        f"limit_resources(); bytearray({megabytes} * 1024 * 1024)"
+    )
+    process = subprocess.run([sys.executable, "-c", program], capture_output=True, text=True)  # noqa: S603
+    assert (process.returncode == 0) is allowed
+    assert ("MemoryError" in process.stderr) is not allowed

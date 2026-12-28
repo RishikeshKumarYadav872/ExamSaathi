@@ -7,13 +7,18 @@ import json
 import sys
 
 
-def main(path: str) -> None:
+def limit_resources() -> None:
+    """At most 1 GB of memory and 20 seconds of processor time for this process."""
     if sys.platform != "win32":  # Windows has no such limits; only the time limit applies.
         import resource
 
         gigabyte = 1024**3
         resource.setrlimit(resource.RLIMIT_AS, (gigabyte, gigabyte))
         resource.setrlimit(resource.RLIMIT_CPU, (20, 20))
+
+
+def main(path: str) -> None:
+    limit_resources()
 
     import pypdfium2 as pdfium
     import pypdfium2.raw as pdfium_c
