@@ -15,10 +15,11 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.names import file_name_to_title
-from app.ingestion import pdf_check
-from app.models import Document
+from app.ingestion import pdf_reader
+from app.models import Document, DocumentChunk, ProcessingJob
 from app.providers.storage import get_storage, new_storage_key
-from app.repositories import documents, users
+from app.repositories import chunks, documents, users
+from app.services import jobs
 
 logger = structlog.get_logger()
 
@@ -42,7 +43,7 @@ def upload(session: Session, user_id: uuid.UUID, file_name: str, source: BinaryI
             raise AppError("FILE_TOO_LARGE", f"The largest allowed file is {megabytes} MB.", 413)
         with path.open("rb") as file:
             # The content decides. A file name or a browser's Content-Type can say anything.
-            if not pdf_check.looks_like_pdf(file.read(1024)):
+            if not pdf_reader.looks_like_pdf(file.read(1024)):
                 raise AppError("NOT_A_PDF", "Only PDF files are supported.", 415)
             file.seek(0)
             sha256 = hashlib.file_digest(file, "sha256").hexdigest()
@@ -52,7 +53,7 @@ def upload(session: Session, user_id: uuid.UUID, file_name: str, source: BinaryI
         if existing:
             raise _duplicate(existing)
 
-        page_count = pdf_check.count_pages(path)
+        page_count = pdf_reader.count_pages(path)
         if page_count > settings.max_pdf_pages:
             raise AppError(
                 "TOO_MANY_PAGES",
@@ -74,16 +75,17 @@ def upload(session: Session, user_id: uuid.UUID, file_name: str, source: BinaryI
         get_storage().save(document.storage_key, path)
 
     try:
-        _insert(session, document)
+        job = _insert(session, document)
     except BaseException:
         session.rollback()
         _delete_file(document.storage_key)
         raise
     logger.info("document_uploaded", document_id=str(document.id), size_bytes=size)
+    jobs.submit(session, job)
     return document
 
 
-def _insert(session: Session, document: Document) -> None:
+def _insert(session: Session, document: Document) -> ProcessingJob:
     # One upload per user at a time from here on. Without this lock, two uploads could
     # both count 49 documents and both be added.
     users.get_locked(session, document.user_id)
@@ -96,6 +98,9 @@ def _insert(session: Session, document: Document) -> None:
         )
     session.add(document)
     try:
+        session.flush()  # Sends the document, so that it has an ID.
+        # In the same transaction: a document can never exist without its job.
+        job = jobs.create(session, document.id)
         session.commit()
     except IntegrityError as exc:
         session.rollback()
@@ -104,13 +109,36 @@ def _insert(session: Session, document: Document) -> None:
         if existing is None:
             raise
         raise _duplicate(existing) from exc
+    return job
+
+
+def retry(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Document:
+    """Process a failed document again."""
+    # Locked, so two clicks at the same moment cannot create two jobs.
+    document = documents.get(session, user_id, document_id, lock=True)
+    if document is None:
+        raise _not_found()
+    if document.status != "failed":
+        raise AppError("DOCUMENT_NOT_FAILED", "Only a failed document can be retried.", 409)
+    document.status = "pending"
+    document.error_code = None
+    job = jobs.create(session, document.id)
+    session.commit()
+    jobs.submit(session, job)
+    return document
+
+
+def list_chunks(
+    session: Session, user_id: uuid.UUID, document_id: uuid.UUID, *, limit: int, offset: int
+) -> tuple[Sequence[DocumentChunk], int]:
+    get(session, user_id, document_id)
+    return chunks.list_page(session, user_id, document_id, limit=limit, offset=offset)
 
 
 def get(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Document:
     document = documents.get(session, user_id, document_id)
     if document is None:
-        # The same answer for "does not exist" and "belongs to someone else".
-        raise AppError("DOCUMENT_NOT_FOUND", "This document does not exist.", 404)
+        raise _not_found()
     return document
 
 
@@ -148,6 +176,11 @@ def _delete_file(storage_key: str) -> None:
     except OSError as exc:
         # The document is already gone for the student. Keep a trace for cleaning up.
         logger.error("file_not_deleted", storage_key=storage_key, error_type=type(exc).__name__)
+
+
+def _not_found() -> AppError:
+    # The same answer for "does not exist" and "belongs to someone else".
+    return AppError("DOCUMENT_NOT_FOUND", "This document does not exist.", 404)
 
 
 def _duplicate(existing: Document) -> AppError:

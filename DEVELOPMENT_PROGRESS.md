@@ -7,8 +7,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 0. Architecture and planning | Approved (2026-12-28) |
 | 1. Project initialization | Approved (2026-12-28) |
 | 2. Database and authentication | Approved (2026-12-28) |
-| 3. Document management | **Waiting for approval:** built and tested in CI |
-| 4. PDF processing | Not started |
+| 3. Document management | Approved (2026-12-28) |
+| 4. PDF processing | **Waiting for approval:** built and tested in CI |
 | 5. Embeddings and vector database | Not started |
 | 6. Basic RAG | Not started |
 | 7. Evidence verification and citations | Not started |
@@ -135,3 +135,37 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - No page for uploading yet; use `/docs`.
 - A crash at the wrong moment can leave an unused file in storage.
 - No virus scan. More details are in [security 5.3](docs/05-security.md).
+
+## Phase 4 (2026-12-29)
+
+### Built
+
+- Tables `document_chunks` and `processing_jobs`, with migration `0004`. Documents uploaded before it get a job automatically.
+- The worker extracts text page by page, cleans it and splits it into chunks of at most 350 tokens. A chunk never crosses a page.
+- Status goes from pending to processing, then completed or failed, with a reason the student can understand.
+- Safe repeats: at most 3 attempts, no duplicate chunks, and an old attempt cannot overwrite a newer one.
+- A timer queues lost jobs again every minute.
+- New endpoints: retry a failed document, and see its chunks.
+
+### Tested
+
+[CI run 52361826792](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52361826792):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 139 passed (2 of them run only on Linux) |
+| Tests with real PostgreSQL and Redis | 99 passed |
+| Real worker in Docker: upload to correct chunks | Passed |
+| Real worker in Docker: worker stopped, queue wiped, job still finished | Passed |
+
+**Can the tests fail?** We removed 30 protections one at a time on a temporary branch. The first valid round caught 25. The other 5 protections worked, but no test proved it, so we improved the tests and repeated those cases. All 30 are now caught.
+
+**Speed, measured once on the development PC** with a generated 500-page PDF (1.5 million characters, 1,000 chunks): extract 1.0 s, clean 0.3 s, split 1.7 s. Real books and a small server will differ.
+
+### Known limitations
+
+- **Tested only with PDFs we generated.** Real notes with columns, tables or formulas may give text in a strange order. Try some of your own and look at the chunks.
+- Scanned PDFs fail with a clear message, because they need text recognition (OCR).
+- English only: the embedding model and its tokenizer do not suit Hindi.
+- A header that also contains a page number, such as "DBMS Notes 7", stays in the text.
+- Chunks have no embeddings yet, so nothing can be searched.

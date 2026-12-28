@@ -116,6 +116,37 @@ jobs:
           docker compose exec -T worker sh -c 'find /data/storage -name "*.pdf" | grep .'  # The worker sees it too.
           curl --fail-with-body -sS -X DELETE "$api/documents/$id" -H "$auth"
           test -z "$(docker compose exec -T api find /data/storage -type f)"
+      - name: Process a PDF with the real worker, and another one after the queue was lost
+        run: |
+          api=http://127.0.0.1:8000/api/v1
+          token=$(curl --fail-with-body -sS "$api/auth/login" -H 'Content-Type: application/json' \
+            -d '{"email":"ci@example.com","password":"ci-password-123"}' | jq -r .access_token)
+          auth="Authorization: Bearer $token"
+          upload() {
+            (cd backend && python3 -c "import sys; from tests.pdf_files import make_pdf; sys.stdout.buffer.write(make_pdf(['$1 explains normalization.', 'A trans-\naction is atomic and durable.']))") > study.pdf
+            curl --fail-with-body -sS "$api/documents/upload" -H "$auth" -F file=@study.pdf | jq -er .id
+          }
+          wait_until_completed() {
+            for _ in $(seq 120); do
+              status=$(curl --fail-with-body -sS "$api/documents/$1" -H "$auth" | jq -r .status)
+              if [ "$status" = completed ]; then return 0; fi
+              if [ "$status" = failed ]; then return 1; fi
+              sleep 1
+            done
+            return 1
+          }
+          first=$(upload First)
+          wait_until_completed "$first"
+          curl --fail-with-body -sS "$api/documents/$first/chunks" -H "$auth" \
+            | jq -e '[.items[] | [.page_number, .content]] == [[1, "First explains normalization."], [2, "A transaction is atomic and durable."]]'
+
+          docker compose stop worker
+          second=$(upload Second)
+          docker compose exec -T redis redis-cli FLUSHALL
+          # Do not wait 10 minutes for the job to become overdue.
+          docker compose exec -T db psql -U examsaathi -d examsaathi -c "UPDATE processing_jobs SET next_check_at = now() WHERE status = 'pending'"
+          docker compose start worker
+          wait_until_completed "$second"
       - name: Send a real job through the queue to the worker
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"

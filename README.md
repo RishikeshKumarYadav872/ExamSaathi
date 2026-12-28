@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 3, accounts and document upload (API only).** Uploaded PDFs are stored but not read yet, and there are no pages for students. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 4, uploaded PDFs are split into text pieces with page numbers (API only).** There is no search, question answering or student page yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 

@@ -117,6 +117,7 @@ It hides behind a `KeywordRetriever` interface. In Phase 8 we test its scores ag
 |---|---|
 | **Synchronous SQLAlchemy**, not async | Simpler, and the API and worker share the same code. FastAPI runs normal `def` endpoints in a thread pool, so one slow request does not block others. *Trade-off:* each running request uses a thread, so a database connection must never be held while waiting for Gemini |
 | **TypeScript 6.0**, not 7 | The Next.js lint tools need a version below 6.1 |
+| **`tokenizers` below 0.24**, not 1.0 (Phase 4) | The `transformers` library, needed in Phase 5, does not accept 1.0 yet |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |

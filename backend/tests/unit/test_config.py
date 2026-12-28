@@ -40,3 +40,13 @@ def test_example_jwt_secret_is_rejected_only_in_production(monkeypatch: pytest.M
     monkeypatch.setenv("ENVIRONMENT", "production")
     with pytest.raises(ValidationError, match="example value"):
         _settings()
+
+
+@pytest.mark.parametrize(("size", "overlap"), [("600", "60"), ("100", "100")])
+def test_chunk_sizes_that_cannot_work_are_rejected(
+    monkeypatch: pytest.MonkeyPatch, size: str, overlap: str
+) -> None:
+    monkeypatch.setenv("CHUNK_TOKENS", size)
+    monkeypatch.setenv("CHUNK_OVERLAP_TOKENS", overlap)
+    with pytest.raises(ValidationError, match="chunk_"):
+        _settings()

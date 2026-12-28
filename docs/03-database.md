@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) and `documents` (Phase 3) are built. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. The embedding column comes in Phase 5 and the keyword search columns in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -45,7 +45,9 @@ erDiagram
         int size_bytes
         text mime_type
         int page_count
+        int pages_with_text
         text status
+        text error_code
         timestamptz created_at
     }
     document_chunks {
@@ -60,7 +62,6 @@ erDiagram
         text embedding_model
         tsvector search_vector
         int lexeme_count
-        jsonb metadata
     }
     processing_jobs {
         uuid id PK
@@ -68,6 +69,7 @@ erDiagram
         text status
         int attempts
         text error_code
+        timestamptz next_check_at
         timestamptz started_at
         timestamptz finished_at
     }
@@ -145,11 +147,17 @@ Code can have bugs. Database constraints still hold.
 | No duplicate chunks after a retry | `UNIQUE (document_id, chunk_index)` |
 | Only valid statuses | `CHECK` on `status`, `role`, `mode`, `answer_status`, `source_type` |
 | Emails differ only by upper or lower case | `CHECK (email = lower(email))` plus `UNIQUE (email)` |
+| A failed document always has a reason | `CHECK ((status = 'failed') = (error_code IS NOT NULL))` |
+| A chunk fits the embedding model | `CHECK (token_count BETWEEN 1 AND 510)` |
 | Pages are real | `CHECK (page_number >= 1)` |
 | Citation types never mix | `CHECK`: document citations have a page and no URL; web citations have a URL and no page |
 | One active job per document | Partial unique index where status is `pending` or `processing` |
 
 **Why store `user_id` on chunks as well?** It repeats data, which normalisation usually avoids. But chunk search is our most frequent and most sensitive query, so filtering directly is faster and safer. The composite key stops the copies from disagreeing. This is *controlled denormalisation*.
+
+**Why is the status on both `documents` and `processing_jobs`?** `documents` holds the current state, so the list needs no join. `processing_jobs` keeps the history: one row for each time processing was requested. Both change in the same transaction.
+
+**Deadlocks.** Code that changes a job always locks its document first. If one transaction locked the job first and another the document first, each could wait for the other forever.
 
 **What happens on delete?**
 
@@ -163,6 +171,7 @@ An index is like the index of a book: faster to find, but it uses space and slow
 | Index | For |
 |---|---|
 | B-tree `documents (user_id, created_at)` | "My documents, newest first" without sorting |
+| B-tree `processing_jobs (next_check_at)`, unfinished jobs only | Finding lost jobs every minute. A partial index stays tiny |
 | B-tree `document_chunks (user_id, document_id)` | Limiting search to selected documents |
 | HNSW `document_chunks (embedding vector_cosine_ops)` | Fast approximate vector search |
 | GIN `document_chunks (search_vector)` | Finding chunks that contain given words |

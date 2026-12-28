@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=500, gt=0)
     max_documents_per_user: int = Field(default=50, gt=0)
 
+    # Chunk sizes, counted in the embedding model's own tokens. It reads at most 512, and
+    # adds 2 of its own.
+    chunk_tokens: int = Field(default=350, ge=50, le=510)
+    chunk_overlap_tokens: int = Field(default=60, ge=0)
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
@@ -51,6 +56,12 @@ class Settings(BaseSettings):
     def _reject_example_secret(self) -> Self:
         if self.is_production and self.jwt_secret.get_secret_value().startswith("change"):
             raise ValueError("jwt_secret is still the example value")
+        return self
+
+    @model_validator(mode="after")
+    def _check_overlap(self) -> Self:
+        if self.chunk_overlap_tokens >= self.chunk_tokens:
+            raise ValueError("chunk_overlap_tokens must be smaller than chunk_tokens")
         return self
 
 

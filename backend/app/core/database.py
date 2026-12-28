@@ -19,6 +19,8 @@ def get_engine() -> Engine:
     return create_engine(
         get_settings().database_url.get_secret_value(),
         pool_pre_ping=True,  # Replace connections that died, e.g. after a database restart.
+        # Database errors would otherwise repeat values, such as document text, in our logs.
+        hide_parameters=True,
         connect_args={"connect_timeout": 3},
     )
 

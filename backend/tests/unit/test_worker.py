@@ -1,3 +1,5 @@
+from app.services.processing import WORK_PATIENCE
+from app.worker import queue
 from app.worker.celery_app import celery_app, ping
 
 
@@ -12,3 +14,14 @@ def test_settings_that_protect_jobs_and_logs() -> None:
     assert celery_app.conf.accept_content == ["json"]
     assert celery_app.conf.worker_redirect_stdouts is False
     assert celery_app.conf.task_soft_time_limit < celery_app.conf.task_time_limit
+
+
+def test_queue_names_and_timer_match_real_tasks() -> None:
+    celery_app.loader.import_default_modules()  # What a worker does when it starts.
+    assert {queue.PROCESS_DOCUMENT, queue.REQUEUE_OVERDUE} <= set(celery_app.tasks)
+    scheduled = {entry["task"] for entry in celery_app.conf.beat_schedule.values()}
+    assert scheduled == {queue.REQUEUE_OVERDUE}
+
+
+def test_a_running_job_is_never_seen_as_dead() -> None:
+    assert WORK_PATIENCE.total_seconds() > celery_app.conf.task_time_limit

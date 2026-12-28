@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: Phase 0 proposal. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 is built up to the chunks (Phase 4); embeddings come in Phase 5. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -30,7 +30,7 @@ flowchart TD
 **Chunks never cross a page.** Each chunk then has exactly one page number, so its citation is always exact.
 *Trade-off:* a sentence that continues on the next page is cut in two. We handle this when building context, by also fetching the neighbouring chunk.
 
-**Chunk size: about 350 tokens, with 60 overlapping.** The embedding model ignores everything after 512 tokens, so a bigger chunk would be *silently* cut. We count with the model's own tokenizer, not characters.
+**Chunk size: about 350 tokens, with 60 overlapping.** The embedding model ignores everything after 512 tokens, so a bigger chunk would be *silently* cut. We count with the model's own tokenizer, not characters. Its file is kept in the project at a fixed version, so a build never depends on a download.
 
 - Too small: the chunk loses its meaning.
 - Too big: one vector must represent many topics, and search gets worse.
@@ -41,9 +41,33 @@ flowchart TD
 
 **Safe retries (idempotency).** Celery may run the same job twice, for example after a crash. Deleting and inserting in *one transaction*, plus a unique `(document_id, chunk_index)`, means a repeated job gives the same result and not duplicates.
 
-**Lost jobs.** The database row could be saved while Redis is down, leaving a document `pending` forever. A periodic task finds stuck jobs and queues them again.
+**Three things can still go wrong with "run it twice":**
 
-**Not supported at first:** scanned PDFs (these need OCR), tables, formulas and images. We detect empty text and tell the user, instead of pretending it worked.
+| Problem | Solution |
+|---|---|
+| A slow worker finishes *after* another one took over | Each start gets an attempt number. Only the newest attempt may save (this is called a *fencing token*) |
+| A PDF kills the worker every time, so the job returns forever | The attempt is counted *before* the work. After 3 attempts we give up |
+| The student deletes the document during the work | The result is thrown away |
+
+**Lost jobs.** The database is the truth about what must be done; Redis only makes it start quickly. Every job has a time, `next_check_at`, by which it should have moved on. A timer looks every minute for jobs past that time and queues them again. This one rule covers Redis being down, a lost message, a dead worker, and the waiting time between retries (1 minute, then 5).
+
+**Which errors are retried?** Only problems that can go away, such as a lost connection. A scanned or damaged PDF fails at once with a clear reason, because trying again changes nothing.
+
+### Cleaning the text
+
+A PDF stores letters at positions, not sentences.
+
+| Problem | What we do |
+|---|---|
+| "exam-" at a line end, "ple" on the next | Join to "example". "well-known" keeps its hyphen if the document writes it that way elsewhere |
+| One symbol for "fi", as in "deﬁnition" | Replace with two letters, or search would miss the word |
+| `x²` | Keep it. The usual clean-up (NFKC) would make it `x2`, a different formula |
+| Same header on more than half of the pages | Keep it once, because on slides it is often the topic |
+| Page numbers | Remove, but only if the line is nothing except a page number |
+
+**When unsure, keep the line.** My first version also removed "Question 3" style lines, because their number grows with the page. A test caught it. Some clutter is better than losing a student's notes.
+
+**Not supported at first:** scanned PDFs (these need OCR), tables, formulas and images. We detect empty text and tell the user, instead of pretending it worked. If only some pages are pictures, the document completes, and `pages_with_text` shows how many pages we could read.
 
 ## 2.2 Question answering
 
