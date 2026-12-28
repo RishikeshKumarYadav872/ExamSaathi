@@ -30,7 +30,7 @@ def upgrade() -> None:
     )
     op.add_column("document_chunks", sa.Column("embedding", Vector(384), nullable=False))
     # PostgreSQL normally moves big values out of the row, and then every comparison has to
-    # fetch the vector from another place. Inside the row, search was 2 to 6 times faster
+    # fetch the vector from another place. Inside the row, search was 2 to 7 times faster
     # (scripts/benchmark_vector_search.py).
     op.execute("ALTER TABLE document_chunks ALTER COLUMN embedding SET STORAGE PLAIN")
     op.add_column("document_chunks", sa.Column("embedding_model", sa.String(), nullable=False))

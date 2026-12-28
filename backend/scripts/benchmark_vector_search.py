@@ -77,10 +77,12 @@ def run(cur: psycopg.Cursor, questions: np.ndarray, student: int) -> tuple[list[
     results, times = [], []
     for question in questions:
         started = time.perf_counter()
-        cur.execute(query, (student, question, TOP_K))
+        # prepare=False: otherwise PostgreSQL may reuse an older plan, and we would measure
+        # exact search while believing that it is HNSW.
+        cur.execute(query, (student, question, TOP_K), prepare=False)
         results.append([row[0] for row in cur.fetchall()])
         times.append((time.perf_counter() - started) * 1000)
-    cur.execute("EXPLAIN " + query, (student, questions[0], TOP_K))
+    cur.execute("EXPLAIN " + query, (student, questions[0], TOP_K), prepare=False)
     plan = "\n".join(row[0] for row in cur.fetchall())
     kind = "HNSW" if "hnsw" in plan else "exact"
     p50, p95 = np.percentile(times, [50, 95])
@@ -175,6 +177,7 @@ def measure(
         print(
             f"HNSW exists, PostgreSQL chooses  | {count:6} chunks | {line}"
             f" | recall {recall(found, exact[student]):.3f}"
+            f" | results {np.mean([len(f) for f in found]):.1f}"
         )
     cur.execute("SHOW hnsw.iterative_scan")
     default = cur.fetchone()
