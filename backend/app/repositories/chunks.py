@@ -97,8 +97,8 @@ def count_words(
     document_ids: Sequence[uuid.UUID] | None,
 ) -> list[WordMatch]:
     """Every chunk that contains one of these words, and how often."""
-    # One row for each word of the question, not for each word of every chunk: that would be
-    # many times slower (scripts/benchmark_keyword_search.py).
+    # Splitting every chunk into one row per word and counting those was about 1.6 times slower
+    # (scripts/benchmark_keyword_search.py).
     word = func.unnest(cast(list(words), ARRAY(Text))).column_valued("word")
     times = func.cardinality(func.array_positions(DocumentChunk.words, word))
     query = select(DocumentChunk.id, DocumentChunk.token_count, word, times).where(

@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7; the keyword search columns come in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -60,8 +60,7 @@ erDiagram
         int token_count
         vector384 embedding
         text embedding_model
-        tsvector search_vector
-        int lexeme_count
+        text_array words
     }
     processing_jobs {
         uuid id PK
@@ -181,7 +180,6 @@ An index is like the index of a book: faster to find, but it uses space and slow
 | B-tree `documents (user_id, created_at)` | "My documents, newest first" without sorting |
 | B-tree `processing_jobs (next_check_at)`, unfinished jobs only | Finding lost jobs every minute. A partial index stays tiny |
 | B-tree `document_chunks (user_id, document_id)` | Every vector search: finds one student's chunks, which are then compared exactly |
-| GIN `document_chunks (search_vector)` | Finding chunks that contain given words |
 | B-tree `conversations (user_id, updated_at)` | Chat list, last used first |
 | Unique B-tree `messages (conversation_id, position)` | Opening a chat, in the right order |
 
@@ -217,16 +215,30 @@ We measured this before deciding: 100,000 chunks in total, best 30 results, 100 
 
 ## 3.4 BM25 from PostgreSQL
 
-BM25 needs four values, and PostgreSQL can supply all of them for the selected documents only:
+Each chunk stores its words in an array, `words`, in order and with repetitions. The app splits the text, not PostgreSQL, so that "CS-204" and "C++" survive ([why](02-rag-pipeline.md)). BM25 needs four values, always for the selected documents only:
 
 | Value | Source |
 |---|---|
-| How often a word is in a chunk | Word positions in `search_vector` |
-| Chunk length | `lexeme_count` |
+| How often a word is in a chunk | Its positions in `words` |
+| Chunk length | `token_count` |
 | Average length and number of chunks | Aggregate over the selected chunks |
-| How many chunks contain the word | Count using the GIN index |
+| How many chunks contain the word | Counted from the matching chunks |
 
 A word in 2 of 3,000 chunks scores far more than one in 2,000 of them. A very long chunk is penalised so that it does not win just by being long.
+
+**No extra index.** We planned a GIN index on the words and measured it first: 100,000 chunks in total, 100 questions, on a GitHub server.
+
+| Student owns | Without GIN: median | With GIN: median |
+|---|---|---|
+| 300 chunks | 10 ms | 10 ms |
+| 3,000 chunks | 94 ms | 93 ms |
+| 15,000 chunks | 539 ms | 527 ms |
+
+The index finds matching chunks among *all* students, but the B-tree has already reduced the work to one student. What takes time is reading and counting the words of that student's chunks, and no index avoids that. It would only cost 29 MB and make saving slower.
+
+**Limits of this measurement:** the texts are documentation of Python libraries, where the questions' words are very common. The slowest 5% of the questions needed more than 1.3 seconds with 15,000 chunks. If that becomes a problem, a separate table with one row per word and chunk would be faster, but much bigger. Repeat the test with `scripts/benchmark_keyword_search.py`.
+
+**Old documents** do not have to be processed again: migration 0008 calculates the words from the stored text.
 
 ## 3.5 Changing the embedding model later
 

@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 7 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 8 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -105,9 +105,9 @@ Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are 
 | `rank-bm25` library | Rebuilds an index in memory from all of a user's chunks. Good as a **test reference** |
 | `pg_textsearch` extension | Real BM25, permissive licence, but needs a server-level setting and is not on Render's extension list |
 | ParadeDB `pg_search` | Powerful, but AGPL and also not on Render's list |
-| **Recommended:** PostgreSQL finds matching chunks with a GIN index; we apply the BM25 formula | Real BM25, works on any PostgreSQL, statistics stay inside one user's documents |
+| **Chosen:** PostgreSQL counts the words; we apply the BM25 formula | Real BM25, works on any PostgreSQL, statistics stay inside one user's documents |
 
-It hides behind a `KeywordRetriever` interface. In Phase 8 we test its scores against `rank-bm25`.
+Built in Phase 8. A test compares our scores with `rank-bm25`, which is installed only for tests. We dropped the planned `KeywordRetriever` interface: there is one method and no second one planned, and it is a single function that is easy to replace.
 
 **File storage: an interface with two versions.** Local folder in development (built in Phase 3), S3-compatible storage in production (Phase 16). On Render a disk can be used by **only one service**, so the API and worker could not share a folder there.
 

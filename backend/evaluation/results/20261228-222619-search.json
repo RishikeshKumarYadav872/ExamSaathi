@@ -1,5 +1,5 @@
 {
-  "time": "2026-12-28T22:11:12+00:00",
+  "time": "2026-12-28T22:26:19+00:00",
   "settings": {
     "embedding_model": "bge-small-en-v1.5",
     "chunk_tokens": 350,
@@ -7,33 +7,33 @@
     "search_candidates": 30,
     "rrf_constant": 60
   },
-  "extra_files": 150,
-  "chunks": 1115,
+  "extra_files": 0,
+  "chunks": 77,
   "summary": {
     "all": {
       "vector": {
-        "recall@1": 0.755,
-        "recall@3": 0.925,
-        "recall@8": 0.943,
-        "recall@20": 0.962,
-        "precision@8": 0.137,
-        "reciprocal_rank": 0.876
-      },
-      "keywords": {
-        "recall@1": 0.717,
-        "recall@3": 0.811,
-        "recall@8": 0.811,
-        "recall@20": 0.849,
-        "precision@8": 0.138,
-        "reciprocal_rank": 0.802
-      },
-      "hybrid": {
-        "recall@1": 0.736,
-        "recall@3": 0.887,
+        "recall@1": 0.774,
+        "recall@3": 0.962,
         "recall@8": 0.981,
         "recall@20": 0.981,
         "precision@8": 0.142,
-        "reciprocal_rank": 0.867
+        "reciprocal_rank": 0.907
+      },
+      "keywords": {
+        "recall@1": 0.679,
+        "recall@3": 0.849,
+        "recall@8": 0.906,
+        "recall@20": 0.906,
+        "precision@8": 0.209,
+        "reciprocal_rank": 0.804
+      },
+      "hybrid": {
+        "recall@1": 0.755,
+        "recall@3": 0.906,
+        "recall@8": 0.981,
+        "recall@20": 0.981,
+        "precision@8": 0.142,
+        "reciprocal_rank": 0.881
       }
     },
     "exact": {
@@ -43,49 +43,49 @@
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.847
+        "reciprocal_rank": 0.875
       },
       "keywords": {
-        "recall@1": 1.0,
+        "recall@1": 0.917,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.198,
-        "reciprocal_rank": 1.0
+        "precision@8": 0.245,
+        "reciprocal_rank": 0.958
       },
       "hybrid": {
-        "recall@1": 1.0,
+        "recall@1": 0.917,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 1.0
+        "reciprocal_rank": 0.958
       }
     },
     "reworded": {
       "vector": {
         "recall@1": 0.583,
-        "recall@3": 0.75,
-        "recall@8": 0.75,
-        "recall@20": 0.833,
-        "precision@8": 0.094,
-        "reciprocal_rank": 0.667
-      },
-      "keywords": {
-        "recall@1": 0.083,
-        "recall@3": 0.167,
-        "recall@8": 0.167,
-        "recall@20": 0.333,
-        "precision@8": 0.021,
-        "reciprocal_rank": 0.125
-      },
-      "hybrid": {
-        "recall@1": 0.167,
-        "recall@3": 0.5,
+        "recall@3": 0.833,
         "recall@8": 0.917,
         "recall@20": 0.917,
         "precision@8": 0.115,
-        "reciprocal_rank": 0.411
+        "reciprocal_rank": 0.715
+      },
+      "keywords": {
+        "recall@1": 0.083,
+        "recall@3": 0.333,
+        "recall@8": 0.583,
+        "recall@20": 0.583,
+        "precision@8": 0.108,
+        "reciprocal_rank": 0.217
+      },
+      "hybrid": {
+        "recall@1": 0.333,
+        "recall@3": 0.583,
+        "recall@8": 0.917,
+        "recall@20": 0.917,
+        "precision@8": 0.115,
+        "reciprocal_rank": 0.515
       }
     },
     "plain": {
@@ -98,12 +98,12 @@
         "reciprocal_rank": 1.0
       },
       "keywords": {
-        "recall@1": 0.958,
+        "recall@1": 0.875,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.135,
-        "reciprocal_rank": 1.0
+        "precision@8": 0.222,
+        "reciprocal_rank": 0.958
       },
       "hybrid": {
         "recall@1": 0.958,
@@ -116,19 +116,19 @@
     },
     "earlier": {
       "vector": {
-        "recall@1": 0.735,
-        "recall@3": 0.941,
+        "recall@1": 0.794,
+        "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.176,
-        "reciprocal_rank": 0.956
+        "reciprocal_rank": 1.0
       },
       "keywords": {
         "recall@1": 0.794,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.181,
+        "precision@8": 0.248,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -143,39 +143,39 @@
   },
   "comparisons": {
     "hybrid against vector, reciprocal_rank": {
-      "better": 7,
+      "better": 5,
       "worse": 7,
-      "difference": -0.009,
+      "difference": -0.027,
       "interval_95": [
-        -0.093,
-        0.075
+        -0.109,
+        0.055
       ]
     },
     "hybrid against vector, recall@8": {
-      "better": 2,
+      "better": 0,
       "worse": 0,
-      "difference": 0.038,
+      "difference": 0.0,
       "interval_95": [
         0.0,
-        0.094
+        0.0
       ]
     },
     "hybrid against keywords, reciprocal_rank": {
-      "better": 9,
-      "worse": 1,
-      "difference": 0.065,
+      "better": 11,
+      "worse": 0,
+      "difference": 0.077,
       "interval_95": [
-        0.016,
-        0.119
+        0.032,
+        0.131
       ]
     },
     "hybrid against keywords, recall@8": {
-      "better": 9,
+      "better": 4,
       "worse": 0,
-      "difference": 0.17,
+      "difference": 0.075,
       "interval_95": [
-        0.075,
-        0.283
+        0.019,
+        0.151
       ]
     }
   },
@@ -308,7 +308,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.14285714285714285,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -329,14 +329,14 @@
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.3333333333333333
+        "reciprocal_rank": 0.5
       },
       "keywords": {
         "recall@1": 1.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.14285714285714285,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -385,23 +385,23 @@
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.3333333333333333
+        "reciprocal_rank": 0.5
       },
       "keywords": {
-        "recall@1": 1.0,
+        "recall@1": 0.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
-        "reciprocal_rank": 1.0
+        "precision@8": 0.5,
+        "reciprocal_rank": 0.5
       },
       "hybrid": {
-        "recall@1": 1.0,
+        "recall@1": 0.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 1.0
+        "reciprocal_rank": 0.5
       }
     },
     {
@@ -420,7 +420,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.2,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -476,7 +476,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.2,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -522,26 +522,26 @@
       "vector": {
         "recall@1": 0.0,
         "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 0.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.25
       },
       "keywords": {
         "recall@1": 0.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.5,
         "reciprocal_rank": 0.5
       },
       "hybrid": {
-        "recall@1": 0.0,
-        "recall@3": 0.0,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.2
+        "reciprocal_rank": 1.0
       }
     },
     {
@@ -558,10 +558,10 @@
       "keywords": {
         "recall@1": 0.0,
         "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 0.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.16666666666666666
       },
       "hybrid": {
         "recall@1": 0.0,
@@ -621,11 +621,11 @@
       },
       "hybrid": {
         "recall@1": 0.0,
-        "recall@3": 1.0,
+        "recall@3": 0.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.5
+        "reciprocal_rank": 0.14285714285714285
       }
     },
     {
@@ -641,11 +641,11 @@
       },
       "keywords": {
         "recall@1": 0.0,
-        "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 0.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
+        "recall@3": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.16666666666666666,
+        "reciprocal_rank": 0.3333333333333333
       },
       "hybrid": {
         "recall@1": 1.0,
@@ -737,7 +737,7 @@
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.16666666666666666
+        "reciprocal_rank": 0.2
       }
     },
     {
@@ -753,39 +753,11 @@
       },
       "keywords": {
         "recall@1": 0.0,
-        "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 0.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
-      },
-      "hybrid": {
-        "recall@1": 0.0,
-        "recall@3": 0.0,
+        "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.2
-      }
-    },
-    {
-      "id": "reworded-10",
-      "question": "How do I look something up quickly in an ordered directory?",
-      "vector": {
-        "recall@1": 0.0,
-        "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 1.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
-      },
-      "keywords": {
-        "recall@1": 0.0,
-        "recall@3": 0.0,
-        "recall@8": 0.0,
-        "recall@20": 1.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
+        "reciprocal_rank": 0.3333333333333333
       },
       "hybrid": {
         "recall@1": 0.0,
@@ -794,6 +766,34 @@
         "recall@20": 1.0,
         "precision@8": 0.125,
         "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-10",
+      "question": "How do I look something up quickly in an ordered directory?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.3333333333333333
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.125
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
       }
     },
     {
@@ -821,7 +821,7 @@
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.2
+        "reciprocal_rank": 0.16666666666666666
       }
     },
     {
@@ -838,10 +838,10 @@
       "keywords": {
         "recall@1": 0.0,
         "recall@3": 0.0,
-        "recall@8": 0.0,
+        "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.0,
-        "reciprocal_rank": 0.0
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.14285714285714285
       },
       "hybrid": {
         "recall@1": 0.0,
@@ -868,7 +868,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.3333333333333333,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -896,7 +896,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.25,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -920,12 +920,12 @@
         "reciprocal_rank": 1.0
       },
       "keywords": {
-        "recall@1": 1.0,
+        "recall@1": 0.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
-        "reciprocal_rank": 1.0
+        "precision@8": 0.16666666666666666,
+        "reciprocal_rank": 0.5
       },
       "hybrid": {
         "recall@1": 1.0,
@@ -952,7 +952,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.3333333333333333,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -1064,7 +1064,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.5,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -1176,7 +1176,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.2,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -1192,19 +1192,19 @@
       "id": "one-1",
       "question": "What is an update anomaly?",
       "vector": {
-        "recall@1": 0.0,
-        "recall@3": 0.0,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
         "precision@8": 0.125,
-        "reciprocal_rank": 0.25
+        "reciprocal_rank": 1.0
       },
       "keywords": {
         "recall@1": 1.0,
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 1.0,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -1512,7 +1512,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.125,
+        "precision@8": 0.25,
         "reciprocal_rank": 1.0
       },
       "hybrid": {
@@ -1540,7 +1540,7 @@
         "recall@3": 1.0,
         "recall@8": 1.0,
         "recall@20": 1.0,
-        "precision@8": 0.2,
+        "precision@8": 0.3333333333333333,
         "reciprocal_rank": 1.0
       },
       "hybrid": {

@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: Phase 0 proposal. **There are no results yet.** Results will appear only after real runs.
+Status: the tests of Phases 1 to 8 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -49,12 +49,13 @@ Each question stores the expected answer, status and **supporting page plus quot
 
 **20 development questions, 30 test questions.** We tune settings on the first group and report only the second. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
 
-### What exists today (Phase 7)
+### What exists today (Phase 8)
 
-Two sets about six short documents that we wrote ourselves, in `backend/evaluation/`:
+Three sets about 14 short documents (77 pages) that we wrote ourselves, in `backend/evaluation/`:
 
 - **21 questions** (`questions.json`): two conflicts, one case where documents agree, three missing answers, two partial ones, three follow-up questions, invented facts that no model can know, and a page with an instruction for AI systems.
 - **14 labelled statements** (`statements.json`): these test only the checking call. All quotes are real, but 8 of them do not support their statement.
+- **36 search questions** (`search_questions.json`): these only measure search. 12 ask for an exact name, code or number, 12 avoid the words of the text on purpose, and 12 are ordinary.
 
 ```powershell
 cd backend
@@ -106,6 +107,42 @@ A system that always refuses would score perfectly on the first, so one number a
 | D | yes | yes | yes | yes |
 
 Everything else stays the same: chunks, questions, K and model. Only then can we say what caused a difference.
+
+### Results for A, B and C (Phase 8)
+
+53 questions: the 36 search questions and the 17 earlier ones that have an answer in the documents. The new questions were written and committed **before** the first measurement. Gemini reads the best 8 passages, so "found" means: among the best 8.
+
+**Small library:** our 77 passages.
+
+| | Meaning only (A) | Words only (B) | Both (C) |
+|---|---|---|---|
+| Evidence found (Recall@8) | 98.1% | 90.6% | 98.1% |
+| MRR | 0.907 | 0.804 | 0.881 |
+
+**Larger library:** the same questions with about 1,000 passages from the Next.js guides added. We added this test after seeing the first result, because 8 of 77 passages is too easy.
+
+| | Meaning only (A) | Words only (B) | Both (C) |
+|---|---|---|---|
+| Evidence found (Recall@8) | 94.3% | 81.1% | **98.1%** |
+| MRR, all questions | **0.876** | 0.802 | 0.868 |
+| MRR, exact names and codes (12) | 0.847 | 1.000 | **1.000** |
+| MRR, reworded questions (12) | **0.667** | 0.125 | 0.418 |
+
+**What this shows**
+
+- With both methods, 2 more questions of 53 had their evidence among the 8 passages, and none lost it. The 95% interval for this gain goes from 0 to 9 points, so it **may still be luck**.
+- The *order* did not improve. In the larger library, 7 questions got a better first position and 7 a worse one.
+- Exact codes improve and reworded questions get worse, as expected.
+
+**Decision:** we use both, because Gemini reads all 8 passages, so finding the evidence matters more than its position. The order is the job of the reranker (setup D, Phase 9). If D does not help, we should think again about C.
+
+**Limits:** we wrote the documents and the questions ourselves. We did not tune any setting on these questions, but we chose the rule for ties after a first measurement; it changed the overall MRR by 0.001. We have not split them into development and test questions yet; that comes in Phase 13.
+
+```powershell
+cd backend
+uv run python scripts/compare_search.py
+uv run python scripts/compare_search.py --extra ../frontend/node_modules/next/dist/docs
+```
 
 **Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics run first on A and the best setup, then on the rest if the budget allows. One full answering pass is about 50 × 3 = 150 LLM calls, before RAGAS.
 

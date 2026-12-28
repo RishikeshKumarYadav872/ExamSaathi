@@ -12,8 +12,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 5. Embeddings and vector database | Approved (2026-12-29) |
 | 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
 | 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
-| First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | **Waiting for approval:** built and tested; not yet tried by hand with the real API |
-| 8. Hybrid retrieval | Not started |
+| First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); not yet tried by hand with the real API |
+| 8. Hybrid retrieval | **Waiting for approval:** built, tested and measured |
 | 9. Reranking | Not started |
 | 10. Web search fallback | Not started |
 | 11. Frontend and chat | Not started |
@@ -341,3 +341,54 @@ No new packages were added.
 - A reload starts a new chat. Old chats are saved, but the page to open them comes in Phase 11, together with streaming, stopping an answer, choosing documents, highlighting the quote in the PDF, and the dark theme.
 - All users of the page share the limits per IP. This must be solved before hosting ([security 5.1](docs/05-security.md)).
 - A file over 25 MB is always refused. The page says why, but a program that calls the page's server directly can get a wrong reason (503 or a closed connection).
+
+## Phase 8 (2026-12-29)
+
+### Built
+
+- Keyword search with our own BM25. All statistics come only from the student's own, selected documents.
+- Reciprocal Rank Fusion combines it with the search by meaning. Both `/search` and the chat use it.
+- Exact names work however they are written: "CS-204", "CS204", "C++", "RFC 5905", "Section 4.2".
+- Three settings: `KEYWORD_SEARCH`, `SEARCH_CANDIDATES`, `RRF_CONSTANT`.
+- Nine new sample documents and 36 search questions, a script that compares the methods, and a speed benchmark.
+
+One new package, only for tests: `rank-bm25`.
+
+### Tested
+
+[CI run 52398978557](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52398978557):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 323 passed |
+| Tests with real PostgreSQL and Redis | 181 passed |
+| Our BM25 gives the same scores as `rank-bm25` on 200 random texts (with our rarity formula in both) | Passed |
+| Old chunks get their words from the migration | Passed |
+| The whole system in Docker, with a fake Gemini | Passed |
+
+**Can the tests fail?** We broke the code in 37 ways, one at a time: 23 in the calculations, 14 in the database part. 36 were caught. The last one was a condition that made no difference, so we removed it.
+
+**Mistakes found on the way:**
+
+- Two passages often get exactly the same combined score, and then a random ID decided. Now the search by meaning decides.
+- The first version of the query was slower: about 0.9 instead of 0.5 seconds for a student with 15,000 chunks.
+- An older test failed, because combining moved one right page from place 3 to place 4. This is a real disadvantage, not a bug. The test now checks both methods with their own measured values.
+
+### Measured
+
+Details and limits: [6.4](docs/06-testing-evaluation.md) and [3.4](docs/03-database.md).
+
+| What | Meaning only | Words only | Both |
+|---|---|---|---|
+| Evidence among the best 8, small library (77 passages) | 98.1% | 90.6% | 98.1% |
+| Evidence among the best 8, larger library (about 1,100) | 94.3% | 81.1% | 98.1% |
+| MRR, larger library | 0.876 | 0.802 | 0.868 |
+
+### Known limitations
+
+- **The gain is small and not proven.** It is 2 questions of 53, which may be luck. The order of the results did not get better.
+- Reworded questions get a worse *order* than with meaning alone. The reranker of Phase 9 should repair this.
+- With 15,000 chunks, keyword search needs about half a second, and sometimes more than one. Typical libraries are far smaller.
+- Word endings and ignored words are for English only. Hindi words are split wrongly, because vowel signs are not letters for our rule.
+- We wrote the documents and questions ourselves.
+- Still not tried with the real Gemini.

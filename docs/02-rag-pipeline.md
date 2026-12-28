@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6) and their checks (Phase 7) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7) and hybrid search (Phase 8) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -144,6 +144,18 @@ flowchart LR
 `score = sum of 1 / (60 + position)`
 
 Position 1 in one list and position 3 in the other gives `1/61 + 1/63 = 0.0323`. Chunks that both methods like rise to the top.
+
+**Ties are common:** first and third gives exactly as much as third and first. Then the order of the vector search decides, because alone it was the better method.
+
+**What counts as a word?** Questions and documents go through the same code, [words.py](../backend/app/ingestion/words.py):
+
+- "CS-204", "CS204" and "cs 204" become the same two words, `cs` and `204`. "C++", "C#" and "4.2" stay whole.
+- Plural endings are removed, so "queries" finds "query".
+- Words such as "what" and "the" are ignored. They are rare in lecture notes, so BM25 would think they are important.
+
+We do not use PostgreSQL's own word splitter. It reads "CS-204" as `cs` and the negative number `-204`, and "TCP/IP" as a file path.
+
+**The weakness of RRF:** it does not know *how good* a position is. If the only shared word is "data", the first keyword result is almost worthless, but it counts as much as a perfect match. So combining helps with codes and hurts with reworded questions ([measured in 6.4](06-testing-evaluation.md)). Reranking in Phase 9 should repair the order, because it reads the text again.
 
 **Bi-encoder and cross-encoder.** The embedding model reads the question and chunk *separately*, so chunk vectors can be prepared in advance: fast. The cross-encoder reads both together: accurate, but nothing can be prepared. That is why we retrieve with one and rerank with the other.
 
