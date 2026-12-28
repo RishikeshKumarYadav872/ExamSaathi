@@ -36,7 +36,7 @@ def _without_ending(word: str) -> str:
 
     This handles plurals only. Search by meaning takes care of the other forms.
     """
-    if len(word) <= 3 or not word.isalpha():
+    if len(word) <= 3:
         return word
     if word.endswith("s") and not word.endswith(("ss", "us", "is")):
         word = word[:-1]
