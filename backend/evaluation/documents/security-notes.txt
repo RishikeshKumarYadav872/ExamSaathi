@@ -1,0 +1,22 @@
+Passwords must never be stored as plain text. The server stores a hash that was calculated with a
+random addition, the salt. Because of the salt, two people with the same password have different
+hashes. Slow functions such as Argon2 make guessing expensive.
+=== page ===
+SQL injection happens when text from a visitor becomes part of a database command. The attacker can
+then read or delete everything. The cure is to send the command and the values separately, with
+parameterised queries.
+=== page ===
+Cross-site scripting, or XSS, means that an attacker brings his own script into a page that other
+people open. The script runs with their login. The page must show foreign text as text, never as
+code.
+=== page ===
+Cross-site request forgery, or CSRF, abuses that a browser sends cookies automatically. A foreign
+page makes the browser send a request, and the server believes that the user wanted it. Cookies with
+the attribute SameSite prevent most of it.
+=== page ===
+Symmetric encryption uses the same key for locking and unlocking, for example AES. It is fast, but
+both sides need the key first. Asymmetric encryption, for example RSA, uses a public and a private
+key. It is slow, so it is used only to exchange the symmetric key.
+=== page ===
+Phishing messages pretend to come from a bank or a colleague and create time pressure. The best
+protection is a second factor that works only on the real address, such as a passkey.

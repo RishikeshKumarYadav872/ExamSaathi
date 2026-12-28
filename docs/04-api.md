@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 7). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 8). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -61,14 +61,14 @@ Upload itself can fail with:
 
 ### Search **+**
 
-`POST /search` finds the passages closest in meaning to a question. It writes no answer; that is `POST /chat`.
+`POST /search` finds the passages that fit a question best, by meaning and by exact words. It writes no answer; that is `POST /chat`.
 
 ```json
 { "question": "How do I avoid duplicate data?", "document_ids": ["uuid"], "limit": 10 }
 ```
 
 - Leave out `document_ids` to search all your documents.
-- Each result has the document, page, text and `similarity`.
+- Each result has the document, page, text and `similarity`. The best result comes first, but `similarity` is only about meaning, so the results are not sorted by it.
 - A selected document that is not processed gives 409 `DOCUMENT_NOT_READY`. Otherwise "nothing found" could really mean "we did not look there".
 - **Why POST for reading?** With GET the question would be in the address, and addresses end up in logs and browser history.
 

@@ -1,0 +1,22 @@
+Manual for the hardware laboratory. Every measuring station has an oscilloscope of the type HX-200
+and a power supply of the type PS-35. If a device shows an error code, look it up in this manual
+before you call the supervisor.
+=== page ===
+Error E-12: the probe is not connected. Push the plug in until it clicks. Error E-17: the input
+voltage is above 30 volts. Remove the probe at once, wait ten seconds and choose a higher range.
+Error E-21: the internal clock has lost its time. Set the date again in the menu.
+=== page ===
+Error E-61: the fan does not turn. Switch the device off and call the supervisor. Error E-67: the
+memory card is full. Copy your measurements to the lab server and format the card. Error E-71: the
+calibration is older than one year. You may continue, but write a note in your report.
+=== page ===
+The power supply PS-35 delivers up to 35 volts and 5 amperes. Turn the current limit to zero before
+you connect your circuit, and raise it slowly. If the red lamp lights up, the current limit is
+active and the voltage falls.
+=== page ===
+The oscilloscope HX-200 shows voltage over time. Use the trigger to make a repeating signal stand
+still on the screen. The older type HX-100 has no memory card, so you must photograph its screen.
+=== page ===
+Safety in the laboratory. Never work alone. Keep drinks away from the tables. If somebody receives
+an electric shock, press the red button next to the door first, because touching the person is
+dangerous while the electricity is on. Then call for help.

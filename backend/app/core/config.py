@@ -56,6 +56,13 @@ class Settings(BaseSettings):
     # Only for tests: the address of a fake Gemini. Empty means the real one.
     gemini_base_url: str = ""
 
+    # Search by meaning always runs. Keyword search adds exact names and codes.
+    keyword_search: bool = True
+    # How many passages each of the two searches passes on. Not less than one search may return.
+    search_candidates: int = Field(default=30, ge=30, le=200)
+    # Reciprocal Rank Fusion: a higher value makes the first positions less important.
+    rrf_constant: int = Field(default=60, ge=1)
+
     # How many passages Gemini gets to read for one question.
     answer_passages: int = Field(default=8, ge=1, le=30)
 

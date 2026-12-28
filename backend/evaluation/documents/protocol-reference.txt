@@ -1,0 +1,21 @@
+A port number tells the operating system which program should receive the data. Numbers below 1024
+are reserved for well known services. The standards of the Internet are published as numbered
+documents called RFC.
+=== page ===
+SSH: secure login on another computer. Port 22 over TCP. Described in RFC 4253. It replaced Telnet,
+which used port 23 and sent the password in plain text.
+=== page ===
+SMTP: sending e-mail from server to server. Port 25 over TCP. Described in RFC 5321. IMAP on port 143
+is for reading a mailbox, and leaves the messages on the server.
+=== page ===
+FTP: copying files. Port 21 over TCP for commands and port 20 for the data. Described in RFC 959. It
+does not encrypt anything, so SFTP is used today.
+=== page ===
+DHCP: gives a computer its IP address when it joins a network. Ports 67 and 68 over UDP. Described in
+RFC 2131. The address is only lent for a certain time.
+=== page ===
+NTP: keeps the clocks of computers equal. Port 123 over UDP. Described in RFC 5905. The computer
+measures how long the reply travels and corrects its clock by that.
+=== page ===
+ICMP: carries error messages and the test messages of the ping command. It uses no ports. Described
+in RFC 792. The tool traceroute uses it to show the way of a packet.

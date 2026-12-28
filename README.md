@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 7, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 8, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
