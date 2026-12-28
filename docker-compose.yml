@@ -15,7 +15,9 @@ x-backend: &backend
     MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-26214400}
     MAX_PDF_PAGES: ${MAX_PDF_PAGES:-500}
     MAX_DOCUMENTS_PER_USER: ${MAX_DOCUMENTS_PER_USER:-50}
-  # The API writes uploaded files here, and the worker will read them (Phase 4).
+    CHUNK_TOKENS: ${CHUNK_TOKENS:-350}
+    CHUNK_OVERLAP_TOKENS: ${CHUNK_OVERLAP_TOKENS:-60}
+  # The API writes uploaded files here, and the worker reads them.
   volumes: ["uploads:/data/storage"]
 
 services:
@@ -70,7 +72,8 @@ services:
 
   worker:
     <<: *backend
-    command: ["celery", "--app", "app.worker.celery_app", "worker", "--loglevel", "INFO", "--concurrency", "1"]
+    # --beat also runs the timer that queues lost jobs again.
+    command: ["celery", "--app", "app.worker.celery_app", "worker", "--loglevel", "INFO", "--concurrency", "1", "--beat", "--schedule", "/tmp/celerybeat-schedule"]
     restart: unless-stopped
     depends_on:
       migrate: { condition: service_completed_successfully }

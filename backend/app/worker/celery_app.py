@@ -1,4 +1,4 @@
-"""Celery application for background jobs. PDF processing tasks arrive in Phase 4."""
+"""Celery application for background jobs. The tasks are in tasks.py."""
 
 import structlog
 from celery import Celery
@@ -10,9 +10,11 @@ settings = get_settings()
 configure_logging(settings)
 logger = structlog.get_logger()
 
-celery_app = Celery("examsaathi", broker=settings.redis_url.get_secret_value())
+celery_app = Celery(
+    "examsaathi", broker=settings.redis_url.get_secret_value(), include=["app.worker.tasks"]
+)
 celery_app.conf.update(
-    # Job status will live in PostgreSQL (processing_jobs), so Celery stores no results.
+    # Job status lives in PostgreSQL (processing_jobs), so Celery stores no results.
     task_ignore_result=True,
     # Only JSON. Python's pickle format can run code when it is loaded.
     task_serializer="json",
@@ -26,6 +28,15 @@ celery_app.conf.update(
     task_soft_time_limit=600,
     task_time_limit=660,
     broker_connection_retry_on_startup=True,
+    broker_connection_timeout=3,
+    beat_schedule={
+        "requeue-overdue": {
+            "task": "documents.requeue_overdue",
+            "schedule": 60.0,
+            # While the worker is busy with a long PDF, old copies must not pile up.
+            "options": {"expires": 50},
+        }
+    },
     # Celery would wrap our log lines in its own text, and they would stop being valid JSON.
     worker_redirect_stdouts=False,
 )

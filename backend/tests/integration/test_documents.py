@@ -18,7 +18,7 @@ from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit
-from app.ingestion import pdf_check
+from app.ingestion import pdf_reader
 from app.models import Document, User
 from app.providers.storage import get_storage
 from app.repositories import documents as documents_repository
@@ -68,6 +68,9 @@ def test_upload_and_view(client: TestClient) -> None:
         "mime_type",
         "page_count",
         "status",
+        "error_code",
+        "error_message",
+        "pages_with_text",
         "created_at",
     }
     assert created["display_name"] == "notes.pdf"
@@ -205,7 +208,7 @@ def test_document_limit_holds_for_uploads_at_the_same_moment(
 
     monkeypatch.setattr(documents_repository, "count", slow_count)
     # The real check runs only two files at a time, so uploads would not really overlap.
-    monkeypatch.setattr(pdf_check, "count_pages", lambda _: 1)
+    monkeypatch.setattr(pdf_reader, "count_pages", lambda _: 1)
     monkeypatch.setattr(get_settings(), "max_documents_per_user", 2)
     register(client)
     results = _upload_together(session, [make_pdf([f"File {i}"]) for i in range(5)])
@@ -236,6 +239,8 @@ def test_failed_database_write_removes_the_file(
     [
         ("GET", "", None),
         ("GET", "/file", None),
+        ("GET", "/chunks", None),
+        ("POST", "/retry", None),
         ("PATCH", "", {"display_name": "Stolen"}),
         ("DELETE", "", None),
     ],
@@ -275,6 +280,8 @@ def test_list_shows_only_your_own(client: TestClient) -> None:
         ("POST", "/upload"),
         ("GET", f"/{uuid.uuid4()}"),
         ("GET", f"/{uuid.uuid4()}/file"),
+        ("GET", f"/{uuid.uuid4()}/chunks"),
+        ("POST", f"/{uuid.uuid4()}/retry"),
         ("PATCH", f"/{uuid.uuid4()}"),
         ("DELETE", f"/{uuid.uuid4()}"),
     ],

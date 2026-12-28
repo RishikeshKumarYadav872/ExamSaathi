@@ -12,8 +12,12 @@ from sqlalchemy.orm import Session
 from app.models import Document
 
 
-def get(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Document | None:
+def get(
+    session: Session, user_id: uuid.UUID, document_id: uuid.UUID, *, lock: bool = False
+) -> Document | None:
     query = select(Document).where(Document.id == document_id, Document.user_id == user_id)
+    if lock:
+        query = query.with_for_update(key_share=True).execution_options(populate_existing=True)
     return session.scalars(query).one_or_none()
 
 

@@ -1,5 +1,7 @@
 # Same line endings on Windows and Linux. Scripts with Windows endings break in Docker.
 * text=auto eol=lf
 *.pdf binary
+# An exact copy of a published file
+*.tokenizer.json -text -diff
 *.ico binary
 *.png binary

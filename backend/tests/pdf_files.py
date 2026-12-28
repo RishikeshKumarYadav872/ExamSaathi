@@ -2,7 +2,7 @@
 
 
 def make_pdf(pages: list[str], *, encrypted: bool = False) -> bytes:
-    """One page per text. ASCII only."""
+    """One page per text. A new line in the text is a new line on the page. ASCII only."""
     count = len(pages)
     kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(count))
     objects = [
@@ -12,7 +12,8 @@ def make_pdf(pages: list[str], *, encrypted: bool = False) -> bytes:
     ]
     for index, page_text in enumerate(pages):
         escaped = page_text.replace("\\", r"\\").replace("(", r"\(").replace(")", r"\)")
-        stream = f"BT /F1 12 Tf 72 720 Td ({escaped}) Tj ET"
+        lines = " T* ".join(f"({line}) Tj" for line in escaped.split("\n"))
+        stream = f"BT /F1 12 Tf 14 TL 72 720 Td {lines} ET"
         objects.append(
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792]"
             f" /Resources << /Font << /F1 3 0 R >> >> /Contents {5 + 2 * index} 0 R >>"

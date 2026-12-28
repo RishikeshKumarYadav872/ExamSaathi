@@ -13,6 +13,8 @@ from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.models import Document
 from app.schemas.documents import (
+    ChunkListResponse,
+    ChunkResponse,
     DocumentListResponse,
     DocumentResponse,
     DocumentStatus,
@@ -91,6 +93,31 @@ def rename_document(
 @router.delete("/{document_id}", status_code=204, summary="Delete a document and its file")
 def delete_document(document_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> None:
     documents.delete(session, user.id, document_id)
+
+
+@router.post(
+    "/{document_id}/retry",
+    status_code=202,
+    response_model=DocumentResponse,
+    summary="Process a failed document again",
+)
+def retry_document(document_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> Document:
+    enforce(UPLOAD_PER_USER, str(user.id))  # It costs as much work as an upload.
+    return documents.retry(session, user.id, document_id)
+
+
+@router.get("/{document_id}/chunks", summary="See the text we extracted, piece by piece")
+def list_chunks(
+    document_id: uuid.UUID,
+    user: CurrentUser,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
+) -> ChunkListResponse:
+    items, total = documents.list_chunks(session, user.id, document_id, limit=limit, offset=offset)
+    return ChunkListResponse(
+        items=[ChunkResponse.model_validate(item) for item in items], total=total
+    )
 
 
 @router.get("/{document_id}/file", response_class=FileResponse, summary="Get the PDF itself")
