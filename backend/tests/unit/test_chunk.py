@@ -41,7 +41,9 @@ def test_a_chunk_never_crosses_a_page() -> None:
     ]
 
 
-@pytest.mark.parametrize("text", ["a" * 9000, "x1-" * 3000, "नमस्ते" * 500])
+@pytest.mark.parametrize(
+    "text", ["a" * 9000, "Two words " + "a" * 9000 + " and more", "x1-" * 3000, "नमस्ते" * 500]
+)
 def test_text_without_spaces_still_gives_small_chunks(text: str) -> None:
     chunks = split_pages([text])
     assert all(chunk.token_count <= get_settings().chunk_tokens for chunk in chunks)

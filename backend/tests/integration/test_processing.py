@@ -4,6 +4,7 @@ The tests call the same function as the worker, so they can stop it at exact mom
 also runs a real worker in Docker.
 """
 
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -20,6 +21,7 @@ from structlog.testing import capture_logs
 
 from app.core.redis import get_redis
 from app.ingestion import pdf_reader
+from app.ingestion.types import Chunk
 from app.models import Document, DocumentChunk, ProcessingJob
 from app.repositories import chunks as chunks_repository
 from app.services import jobs, processing
@@ -168,9 +170,18 @@ def test_only_a_failed_document_can_be_retried(client: TestClient, session: Sess
     assert student.retry().status_code == 409  # Already waiting.
 
 
-def test_two_retry_clicks_create_one_job(client: TestClient, session: Session) -> None:
+def test_two_retry_clicks_create_one_job(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
     student = Student(client, make_pdf([""]))
     processing.process(_job(session).id)
+    real_create = jobs.create
+
+    def slow_create(*args: Any) -> ProcessingJob:
+        time.sleep(0.3)  # Time for the other clicks to pass the check too, without the lock.
+        return real_create(*args)
+
+    monkeypatch.setattr(jobs, "create", slow_create)
     with ThreadPoolExecutor(4) as pool:
         codes = sorted(pool.map(lambda _: student.retry().status_code, range(4)))
     assert codes == [202, 409, 409, 409]
@@ -279,6 +290,41 @@ def test_a_slow_old_attempt_cannot_overwrite_the_new_one(
     processing.process(job_id)
     assert [c["page_number"] for c in student.chunks()["items"]] == [1, 3]
     assert _job(session).attempts == 2
+
+
+def test_an_old_attempt_cannot_write_while_the_new_one_is_still_working(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    student = Student(client, make_pdf(PAGES))
+    job_id = _job(session).id
+
+    def slow(_: Path) -> list[str]:
+        assert processing._claim(job_id)  # Another worker has just started on it.
+        return ["Old and wrong text that must not be saved."]
+
+    monkeypatch.setattr(pdf_reader, "extract_pages", slow)
+    processing.process(job_id)
+    assert _count_chunks(session) == 0
+    assert student.get()["status"] == "processing"  # The new attempt is not disturbed.
+
+
+def test_saving_again_replaces_the_old_chunks(client: TestClient, session: Session) -> None:
+    Student(client, make_pdf(PAGES))
+    processing.process(_job(session).id)
+    session.rollback()
+    document = session.scalars(select(Document)).one()
+    chunks_repository.replace(session, document, [Chunk(2, "Only this one.", 4)])
+    session.commit()
+    assert session.scalars(select(DocumentChunk.content)).all() == ["Only this one."]
+
+
+def test_the_chunk_query_itself_checks_the_owner(client: TestClient, session: Session) -> None:
+    student = Student(client, make_pdf(PAGES))
+    processing.process(_job(session).id)
+    document_id = uuid.UUID(student.document_id)
+    stranger = uuid.uuid4()
+    found = chunks_repository.list_page(session, stranger, document_id, limit=10, offset=0)
+    assert found == ([], 0)
 
 
 def test_saving_is_all_or_nothing(
