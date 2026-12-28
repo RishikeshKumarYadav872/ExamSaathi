@@ -27,8 +27,8 @@ BATCH_SIZE = 8
 
 Vectors = NDArray[np.float32]
 
-# The tokenizer inside the model fails if two threads use it at once, and the API has many.
-_lock = threading.Lock()
+# Without it, several first requests at the same moment would each load their own copy.
+_load_lock = threading.Lock()
 
 
 def embed_passages(texts: Sequence[str]) -> Vectors:
@@ -47,15 +47,13 @@ def load() -> None:
 
 
 def _embed(texts: Sequence[str]) -> Vectors:
-    with _lock:
-        # Normalized: every vector has length 1, so only its direction (the meaning) counts.
-        vectors = _model().encode(
-            list(texts),
-            batch_size=BATCH_SIZE,
-            normalize_embeddings=True,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+    with _load_lock:
+        model = _model()
+    # The model also normalizes: every vector has length 1, so only its direction (the
+    # meaning) counts.
+    vectors = model.encode(
+        list(texts), batch_size=BATCH_SIZE, convert_to_numpy=True, show_progress_bar=False
+    )
     return np.asarray(vectors, dtype=np.float32)
 
 

@@ -1,7 +1,9 @@
 """Uses the real model. Download it once with: uv run python scripts/download_model.py"""
 
 import hashlib
+import time
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 
 import numpy as np
@@ -46,6 +48,25 @@ def test_many_threads_can_search_at_once() -> None:
     with ThreadPoolExecutor(8) as pool:
         results = list(pool.map(embeddings.embed_query, questions))
     np.testing.assert_allclose(results, expected, atol=1e-4)
+
+
+def test_first_requests_at_the_same_moment_load_one_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    loaded = 0
+
+    class SlowModel:
+        def __init__(self, *_: object, **__: object) -> None:
+            nonlocal loaded
+            loaded += 1
+            time.sleep(0.2)
+
+        def encode(self, texts: list[str], **_: object) -> embeddings.Vectors:
+            return np.zeros((len(texts), embeddings.DIMENSIONS), dtype=np.float32)
+
+    monkeypatch.setattr("sentence_transformers.SentenceTransformer", SlowModel)
+    monkeypatch.setattr(embeddings, "_model", lru_cache(embeddings._model.__wrapped__))
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(embeddings.embed_query, ["question"] * 8))
+    assert loaded == 1
 
 
 def test_chunks_are_counted_with_the_tokenizer_of_this_model() -> None:

@@ -119,9 +119,8 @@ def fill(cur: psycopg.Cursor, vectors: np.ndarray, owners: np.ndarray) -> None:
     words = [f"{rng.getrandbits(28):x}" for _ in range(5000)]
     with cur.copy("COPY chunks (user_id, content, embedding) FROM STDIN") as copy:
         for vector, owner in zip(vectors, owners, strict=True):
-            copy.write_row(
-                (int(owner), " ".join(rng.choices(words, k=180)), Vector(vector).to_text())
-            )
+            content = " ".join(rng.choices(words, k=180))
+            copy.write_row((int(owner), content, Vector(vector).to_text()))
     cur.execute("CREATE INDEX ON chunks (user_id)")
     cur.execute("VACUUM ANALYZE chunks")
 
@@ -129,9 +128,9 @@ def fill(cur: psycopg.Cursor, vectors: np.ndarray, owners: np.ndarray) -> None:
 def measure(
     connection: psycopg.Connection, vectors: np.ndarray, owners: np.ndarray, asked: np.ndarray
 ) -> None:
-    cur = connection.cursor()
-    cur.execute("CREATE EXTENSION vector")
+    connection.execute("CREATE EXTENSION vector")
     register_vector(connection)
+    cur = connection.cursor()  # After registering: a cursor copies the known types.
     cur.execute("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
     version = cur.fetchone()
     print(f"pgvector {version and version[0]}, {TOTAL} chunks, top {TOP_K}\n")
@@ -161,6 +160,8 @@ def measure(
     before = insert_time()
     started = time.perf_counter()
     cur.execute("SET maintenance_work_mem = '1GB'")
+    # Several processes would need more shared memory than Docker allows by default.
+    cur.execute("SET max_parallel_maintenance_workers = 0")
     cur.execute("CREATE INDEX chunks_hnsw ON chunks USING hnsw (embedding vector_cosine_ops)")
     print(f"\nHNSW index built in {time.perf_counter() - started:.0f} s", end="")
     cur.execute("SELECT pg_size_pretty(pg_relation_size('chunks_hnsw'))")
