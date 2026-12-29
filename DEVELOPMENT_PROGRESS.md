@@ -676,23 +676,33 @@ We went through the whole [security document](docs/05-security.md), looked for g
 
 | At the same moment | Before | After |
 |---|---|---|
-| 1 search | 0.44 s | 0.27 to 0.28 s (another machine, see below) |
-| 4 searches | 1.6 s | 0.9 s (another machine) |
+| 1 search | 0.44 s | 0.27 to 0.28 s (probably a faster machine, see below) |
+| 4 searches | 1.6 s | 0.9 s (probably a faster machine) |
 | 16 searches | 6.4 s | 2.3 s |
 | 40 searches | **16.7 s** | **2.8 to 3.1 s** |
 | 40 questions | 24.3 s | 13.1 to 13.8 s |
 | 80 questions | **No reply after 2 minutes** | 60 answers in about 14 s, 20 students are told to try again |
 | Opening a page while 80 wait | Not measured, the test stopped | 9 to 20 ms, the slowest 5% about 0.34 s |
 
-- **One search did not become faster by our work.** GitHub gives us a different machine each time. On another run of the new version, one search took 0.46 s, like before. The big differences with 16 and more are real: they were similar in all four runs with the new limits.
+- **We do not claim that one search became faster.** GitHub can give us a different machine each time. On an earlier run of the new version, one search took 0.46 s, like before. The big differences with 16 and more are real: they were similar in all four runs with the new limits.
 - The faster searches have a price: when many search at once, some results come without the reranker, in a slightly less exact order.
 - Nearly all of the search time is the reranker. We tried a version of the model with smaller numbers (int8). It was only 25 to 35% faster and changed the order of the results, so we did not use it.
 
 ### Tested
 
-@@CI@@
+[CI run 52498281865](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52498281865):
 
-**Can the tests fail?** @@BREAK@@
+| Check | Result |
+|---|---|
+| Backend unit tests | 569 passed |
+| Tests with real PostgreSQL and Redis | 374 passed |
+| Page tests | 135 passed |
+| Package checks | No known problem that has a fix |
+| The whole system in Docker, with a fake Gemini | Passed. New: script rules, changing the password, and what a break-in into a container could reach |
+
+We also tried the page by hand in a real browser, with a stand-in API: an injected script does not run, all pages still work with the strict rules, and changing the password shows the right messages.
+
+**Can the tests fail?** We broke the new code in 104 ways, one at a time. At first 13 were not noticed; after better tests, all are caught. The most important gap: with more than 1,000 files, a small mistake in the hourly cleaning would have deleted real PDFs of students, and no test noticed.
 
 **Mistakes found on the way**
 
