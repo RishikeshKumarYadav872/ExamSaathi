@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 11.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. Not tried with the real Gemini or the real web search yet. Summaries and quizzes come in Phase 12. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 12.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -35,7 +35,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 4. Optional: to allow web searches, put a free [Tavily API key](https://app.tavily.com) after `TAVILY_API_KEY=` in `.env`. Tavily gets the question, never text from a PDF, and **may use questions to improve its products**.
 
-5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page, with the quote marked.
+5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page, with the quote marked. **Learn** makes summaries, quizzes and flashcards.
 
 More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 

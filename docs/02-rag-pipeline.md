@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9), web search (Phase 10) and live progress (Phase 11) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9), web search (Phase 10), live progress (Phase 11) and study material (Phase 12) are built. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -283,12 +283,73 @@ The provider sits behind `WebSearchProvider.search(query)`, so it can be replace
 - We read about five pages, and only the pieces that Tavily picked from them.
 - After a partial answer, the web is asked the whole question again, not only the missing part.
 
-## 2.6 Failure handling
+## 2.6 Study material: summaries, quizzes and flashcards
+
+A chat answer needs the 8 best passages. A summary must cover **everything**, so it does not search. It reads.
+
+```mermaid
+flowchart TD
+    A["Student chooses a kind,<br/>document and pages"] --> B["Plan: divide the text into<br/>parts of 20 passages"]
+    B --> C["Gemini writes from one part,<br/>with an exact quote for each fact"]
+    C --> D{"Code: is the quote<br/>really in the passage?"}
+    D -->|No| X["Fact deleted"]
+    D -->|Yes| E{"Second call: does the<br/>quote support the fact?"}
+    E -->|No| X
+    E -->|Yes| F["Save this step"]
+    F --> G{"More parts?"}
+    G -->|Yes| C
+    G -->|No| H["Show it with page numbers"]
+```
+
+| Kind | How it reads |
+|---|---|
+| Summary | All parts. If there are several, a last call chooses the 12 most important facts. It returns **only numbers**, so it cannot change a fact |
+| Chapter summaries, revision notes | All parts, sorted by chapter |
+| Quiz, short questions, important questions, flashcards | Only as many parts as needed, spread over the document. Chance decides which, so the next quiz is different |
+| Comparison | Searches the topic in **each document separately**. One search in all of them could return only the longest one |
+
+### Where chapters come from
+
+1. **Bookmarks** of the PDF. If the highest level is only the book title, we use the next one.
+2. Otherwise **headings** such as "Unit 3: Deadlocks" at the top of a page. A page with more than two of them is a list of contents.
+3. Otherwise there are none, and the material is divided by pages.
+
+We find them while processing the upload. Documents from before Phase 12 have none until they are uploaded again. A chapter begins with a page: if two begin on the same page, they become one.
+
+### How a quiz question is checked
+
+A wrong answer key is worse than no question, because the student learns something false. So:
+
+1. The question needs an exact quote, one correct and three wrong options, all different.
+2. **A second call solves the quiz without the key.** We keep a question only if it finds exactly the option that was marked as correct. If it finds two correct options, or none, the question is gone.
+3. **Code mixes the options**, because language models like to put the correct one first. "All of the above" makes no sense after mixing, so such questions are deleted.
+
+*Interview line: "I test the quiz like a teacher would: somebody else has to solve it, and if they do not get my answer, the question is bad."*
+
+### How a comparison stays fair
+
+- A quote from one document can never prove what another one says. Code checks this.
+- "Nothing found" means only: not in the passages that we compared. The page says so.
+- A separate call says whether two documents agree, differ or contradict each other.
+
+### If it is interrupted
+
+Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 minutes. After four failures without any progress we stop and tell the student, who can continue later from the same step.
+
+### Limits
+
+- **The checks need Gemini too.** The quote is proved by code, but "does it support the fact?" is a judgement and can be wrong. The page tells the student to look at the source.
+- **We do not know yet how good the material is.** That needs the real Gemini.
+- One summary can cover 500 passages. For longer documents, the student chooses pages.
+- If nothing passes the checks, we say so instead of showing weak material.
+
+## 2.7 Failure handling
 
 | Failure | Behaviour |
 |---|---|
 | Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
-| Gemini has no key | Everything except answering works |
+| Gemini has no key | Everything except answers and study material works |
+| Gemini is busy during a summary | The finished steps are kept. It continues after a short wait |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
 | Web search fails or has no credits left | A clear error, never "nothing found on the web". The answer from the documents stays |
 | Reranker fails | Use the order of the search, log it, and still run Gates 2 and 3 |

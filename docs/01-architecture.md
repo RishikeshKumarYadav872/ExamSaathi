@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 11 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 12 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -22,9 +22,10 @@ flowchart TB
         UI["Next.js UI<br/>chat, library, PDF viewer"]
     end
 
-    subgraph Backend["Backend: one codebase, two processes"]
+    subgraph Backend["Backend: one codebase, three processes"]
         API["FastAPI API<br/>auth, documents, chat"]
         WORKER["Celery worker<br/>extract, chunk, embed"]
+        STUDY["Study worker<br/>summaries, quizzes"]
     end
 
     subgraph Data
@@ -43,6 +44,9 @@ flowchart TB
     API --> REDIS
     API --> FILES
     REDIS -->|"jobs"| WORKER
+    REDIS -->|"jobs"| STUDY
+    STUDY --> PG
+    STUDY --> GEMINI
     WORKER --> PG
     WORKER --> FILES
     API --> GEMINI
@@ -51,10 +55,11 @@ flowchart TB
 
 ### Why this shape?
 
-It is a **modular monolith**: one backend codebase with clear internal modules, run as two processes.
+It is a **modular monolith**: one backend codebase with clear internal modules, run as three processes.
 
 - **Why not microservices?** They solve problems of large teams and independent scaling. Here they would add network failures and deployment work with no benefit.
 - **Why a separate worker?** Embedding a 300-page PDF on a CPU is slow. If the API did it, the upload would hang and other users would wait. The API saves the file, queues a job and replies immediately.
+- **Why a second worker for study material (Phase 12)?** Two reasons. A summary waits for Gemini for minutes, and must not hold up uploads. And the worker that opens PDFs from strangers is the most likely one to be attacked, so it has no Gemini key. The study worker has the key, but never opens a PDF.
 
 ## 1.3 Backend layers
 
@@ -127,6 +132,8 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **Progress and Stop use one mechanism** (Phase 11) | The functions that write an answer are Python generators: they report a step before each slow part. If nobody asks for the next step, the rest never happens. So Stop needs no extra table, queue or endpoint |
 | **PDF.js in our own page**, not the browser's PDF viewer (Phase 11) | Only then can we mark the quote. We use its viewer part, which draws only the pages that are visible, and about 100 lines of its 6,500 lines of CSS |
 | **Our own search for the quote in the PDF**, not the one in PDF.js (Phase 11) | Theirs searches the whole document and could jump to a different page than the cited one. Ours looks only at the cited page, and says so if it finds nothing |
+| **Study material is its own job, saved step by step** (Phase 12) | A long summary needs about 50 calls. If Gemini is busy after part 17, the next attempt continues with part 18, and no call is paid twice |
+| **A long document is read in parts of 20 passages** (Phase 12) | Language models skip the middle of long texts. In small parts, every page gets attention, and quotes stay easy to check |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |

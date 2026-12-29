@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 11). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search, chat and learning endpoints are built (Phases 1 to 12). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -174,17 +174,49 @@ An answer takes several seconds. A client that sends the header `Accept: text/ev
 
 **Why SSE and not WebSockets?** Data flows only from server to browser. SSE is normal HTTP and simpler. The browser's built-in `EventSource` supports only GET, so we read the stream with `fetch`, which also gives us the Stop button through `AbortController`.
 
-## 4.4 Learning (Phase 12)
+## 4.4 Learning
 
 | Method and path | Purpose |
 |---|---|
-| `POST /learning/summary` | Whole document, chapter, or revision notes |
-| `POST /learning/quiz` | MCQ or short-answer questions |
-| `POST /learning/flashcards` | Flashcards |
-| `POST /learning/compare` **+** | Compare documents |
-| `GET /learning/{id}` **+** | Status and result |
+| `POST /learning/summary` | `style`: `overview`, `chapters` or `notes` |
+| `POST /learning/quiz` | `type`: `multiple_choice`, `short_answer` or `important_questions`; `count` up to 15 |
+| `POST /learning/flashcards` | `count` up to 30 |
+| `POST /learning/compare` **+** | 2 to 4 `document_ids` and a `topic` |
+| `GET /learning` **+** | Your material, newest first; `document_id` filters |
+| `GET /learning/{id}` **+** | Status, progress and content |
+| `POST /learning/{id}/retry` **+** | Continue failed material where it stopped |
+| `DELETE /learning/{id}` **+** | Delete it, or stop making it |
+| `GET /documents/{id}/chapters` **+** | The chapters found in a document, to choose pages |
 
-These return 202, because a long PDF needs many LLM calls.
+```json
+{ "document_id": "uuid", "type": "multiple_choice", "count": 10, "first_page": 12, "last_page": 30 }
+```
+
+- The `POST` requests return **202**, because a long PDF needs many calls to Gemini. Ask `GET /learning/{id}` until `status` is `completed` or `failed`. `steps_done` and `steps_total` show the progress.
+- Leave out both pages to use the whole document.
+- **`count` is a maximum.** Questions that fail the checks are left out, and we do not fill the gap with weak ones.
+- Every fact has `sources` with document, page and exact quote.
+- Content appears only when everything is finished, because the last step of a summary can still remove facts.
+- **Why polling and not Server-Sent Events as in the chat?** It takes minutes, and the student can leave the page. A question every few seconds survives that, and a lost connection too.
+
+| Error | Status | Meaning |
+|---|---|---|
+| `DOCUMENT_NOT_READY` | 409 | A document is not processed |
+| `TOO_MANY_RUNNING` | 409 | Three are being made already |
+| `MATERIAL_LIMIT_REACHED` | 409 | You have 200 materials |
+| `MATERIAL_NOT_FAILED` | 409 | Only failed material can be tried again |
+| `NO_TEXT_ON_PAGES` | 422 | We cannot read any text on these pages |
+| `TOO_LONG` | 422 | Too much text for one summary. The message says how much is possible |
+| `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
+| `TOO_MANY_REQUESTS` | 429 | More than 5 in a minute, or 20 in a day |
+
+If the work itself fails, `error_code` says why, and `error_message` says it in words for the student:
+
+| `error_code` | Meaning |
+|---|---|
+| `MODEL_UNAVAILABLE` | Gemini was busy four times in a row, or the daily limit is used up |
+| `NOTHING_SUPPORTED` | Nothing passed the checks |
+| `STUDY_FAILED` | Our problem |
 
 ## 4.5 Evaluation (admin only)
 
