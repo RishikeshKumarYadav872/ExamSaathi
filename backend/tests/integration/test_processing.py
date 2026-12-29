@@ -22,6 +22,7 @@ from structlog.testing import capture_logs
 
 from app.core.redis import get_redis
 from app.ingestion import pdf_reader
+from app.ingestion.failures import UnusableDocument
 from app.ingestion.types import Chunk
 from app.models import Document, DocumentChunk, ProcessingJob
 from app.providers import embeddings
@@ -362,6 +363,41 @@ def test_document_deleted_during_processing(
     processing.process(job_id)
     assert _count_chunks(session) == 0
     processing.process(job_id)  # And a late message for it is harmless.
+
+
+@pytest.mark.parametrize("error", [OSError(), UnusableDocument("PDF_UNREADABLE")])
+def test_a_problem_with_a_deleted_document_is_ignored(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    student = Student(client, make_pdf(PAGES))
+
+    def delete_and_fail(path: Path) -> list[str]:
+        student.delete()
+        raise error
+
+    monkeypatch.setattr(pdf_reader, "extract_pages", delete_and_fail)
+    job_id = _job(session).id
+    with capture_logs() as logs:
+        processing.process(job_id)
+    assert logs[-1]["event"] == "result_discarded"
+    assert _queue_length() == 1  # Only the first message. Nobody tries it again.
+
+
+def test_the_result_of_a_deleted_document_is_thrown_away(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    student = Student(client, make_pdf(PAGES))
+
+    def delete_at_the_end(texts: list[str]) -> embeddings.Vectors:
+        student.delete()
+        return np.ones((len(texts), embeddings.DIMENSIONS), dtype=np.float32)
+
+    monkeypatch.setattr(embeddings, "embed_passages", delete_at_the_end)
+    with capture_logs() as logs:
+        processing.process(_job(session).id)
+    assert logs[-1]["event"] == "result_discarded"
+    assert not any(line["log_level"] == "error" for line in logs)
+    assert _count_chunks(session) == 0
 
 
 def test_work_stops_when_the_document_is_deleted_during_embedding(

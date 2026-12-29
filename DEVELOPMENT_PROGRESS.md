@@ -12,15 +12,15 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 5. Embeddings and vector database | Approved (2026-12-29) |
 | 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
 | 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
-| First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); not yet tried by hand with the real API |
+| First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); replaced by the pages of Phase 11 |
 | 8. Hybrid retrieval | Approved (2026-12-29) |
 | 9. Reranking | Approved (2026-12-29) |
 | 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
-| 11. Frontend and chat | Approved (2026-12-29); not yet used in a browser with the real API |
+| 11. Frontend and chat | Approved (2026-12-29); tested in a browser with the real API since Phase 15 |
 | 12. Learning features | Approved (2026-12-29); not yet tried with the real Gemini |
 | 13. Evaluation | Approved (2026-12-29); search is measured, answers are not, because there is no Gemini key |
-| 14. Security and performance | **Waiting for approval** |
-| 15. Testing | Not started |
+| 14. Security and performance | Approved (2026-12-29) |
+| 15. Testing | **Waiting for approval** |
 | 16. Docker and deployment | Not started |
 | 17. Final audit and documentation | Not started |
 
@@ -336,7 +336,7 @@ No new packages were added.
 
 ### Known limitations
 
-- **Nobody has used this page together with the real API in a browser yet.** CI sends the same requests, but without a browser. Automatic browser tests come in Phase 15.
+- Nobody had used this page together with the real API in a browser. *Solved in Phase 15.*
 - Real Gemini answers are still not tried.
 - A reload starts a new chat. Old chats are saved, but the page to open them comes in Phase 11, together with streaming, stopping an answer, choosing documents, highlighting the quote in the PDF, and the dark theme.
 - All users of the page share the limits per IP. This must be solved before hosting ([security 5.1](docs/05-security.md)).
@@ -527,7 +527,7 @@ We also tried the finished build by hand in a real browser, at desktop and phone
 
 ### Known limitations
 
-- **Nobody has used these pages together with the real API in a browser yet**, because Docker is not installed on the PC. CI sends the same requests, but without a browser. Automatic browser tests come in Phase 15.
+- Nobody had used these pages together with the real API in a browser. *Solved in Phase 15.*
 - Real Gemini answers are still not tried. We do not know how long each step takes with it.
 - **Marking a quote is tested only with simple PDFs.** Pages with several columns, tables or formulas can fail. Then the right page opens without a mark.
 - A call to Gemini that is already running cannot be stopped. Its tokens still count.
@@ -721,3 +721,47 @@ We also tried the page by hand in a real browser, with a stand-in API: an inject
 - The limits for answers and for the reranker count per server process. We run one.
 - The lines about waiting work are only in the log. Nobody gets an alarm.
 - Pillow has one known problem without a fix, in a function that we never use. `langchain-community`, which RAGAS needs, is no longer maintained.
+
+## Phase 15 (2026-12-29)
+
+We compared the test list of the project brief with our tests. All 19 subjects and all 6 document-only cases already had backend tests. The gap was the whole app in a real browser, and what a student sees when something breaks.
+
+### Built
+
+- **33 tests in a real browser**, on every push, against the whole system in Docker: [list and rules](docs/06-testing-evaluation.md#tests-in-a-real-browser). 24 do what students do on a computer, one does it on a phone, and 8 stop a part of the system.
+- **A fake Gemini that can play every result.** Words in the question decide it, such as "not found", "partial" and "conflict".
+- **A report with pictures** of every failed browser test, kept on GitHub for 7 days.
+- **One number for the coverage** of all backend tests. CI fails if it falls below 97%.
+- **More backend tests** for rare moments, for example a document that is deleted right before each step of the work.
+
+### Tested
+
+[CI run 52522316929](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52522316929):
+
+| Check | Result |
+|---|---|
+| Tests in a real browser | 33 passed |
+| Backend unit tests | 570 passed |
+| Tests with real PostgreSQL and Redis | 386 passed |
+| Page tests | 139 passed |
+| Code that the backend tests run | 98.7% of the lines |
+| The whole system in Docker, and the package checks | Passed |
+
+**Can the tests fail?** We broke the page in 32 ways and the API and the worker in 13 ways, one at a time.
+
+- **API and worker:** all 13 are caught. At first 6 were not: when a document was deleted during the work, a broken check crashed the job, and our net for unknown errors hid it. The tests now also demand that no such error happens.
+- **Page:** 31 of 32 are caught. The other one removes a second signal for drawing the marker in the PDF. The marker was right without it, so we kept the signal only as a safety.
+
+### Mistakes found
+
+- **Stop sent the question again.** The work ended, but the same click also pressed "Ask", because React had turned one button into the other. The student saw a new answer being written, and the tokens were paid twice. In the app since Phase 11; our own tests with a fake API had not noticed it.
+- **After a login, study material and the evaluation page did not open again.** The student landed on the dashboard, because our list of allowed pages was from Phase 11.
+- One browser test failed only sometimes. It chose a file on the dashboard while the next page was opening. The window for choosing files makes this impossible for a person, so we corrected the test.
+
+### Known limitations
+
+- **Real Gemini and real Tavily: still not tried.** The browser tests show that the app works, not that the answers are good.
+- Only Google Chrome is tested. Firefox and Safari are not.
+- The browser tests compare no pictures. A page that works but looks wrong would pass.
+- 97% coverage means that a test runs the line, not that it checks the result. That is why we also break the code on purpose.
+- If Gemini cannot be reached at all, we do not try again by ourselves. The student sees an error at once and can press Ask again; the question is still there.

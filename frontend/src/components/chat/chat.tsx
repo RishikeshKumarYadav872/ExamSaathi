@@ -357,8 +357,11 @@ export function Chat() {
                   ))}
                 </fieldset>
               </div>
+              {/* The keys make them two buttons. As one, a click on Stop became a click on Ask
+                  before the browser had finished it, and the question was sent again. */}
               {work ? (
                 <Button
+                  key="stop"
                   size="icon"
                   aria-label="Stop"
                   title="Stop"
@@ -367,7 +370,14 @@ export function Chat() {
                   <Square aria-hidden className="size-3.5 fill-current" />
                 </Button>
               ) : (
-                <Button type="submit" size="icon" aria-label="Ask" title="Ask" disabled={!canAsk}>
+                <Button
+                  key="ask"
+                  type="submit"
+                  size="icon"
+                  aria-label="Ask"
+                  title="Ask"
+                  disabled={!canAsk}
+                >
                   <ArrowUp aria-hidden className="size-4" />
                 </Button>
               )}

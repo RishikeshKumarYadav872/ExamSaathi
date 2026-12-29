@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 14.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 15.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI, also in a real browser. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -69,6 +69,22 @@ cd backend
 uv run --env-file ../.env pytest -m integration
 ```
 
+These tests use their own database, `examsaathi_test`, and a temporary folder for files. They never touch your normal data. Without `--env-file`, tests use addresses that never work.
+
+**Tests in a real browser** need Google Chrome and the whole system with a fake Gemini. The project name gives them their own empty database, so your data stays as it is. Stop the normal app first, because both use the same ports:
+
+```powershell
+docker compose down
+$env:COMPOSE_FILE = "docker-compose.yml;.github/docker-compose.ci.yml"
+$env:COMPOSE_PROJECT_NAME = "examsaathi-test"
+docker compose up --build --detach
+cd frontend
+npm run e2e
+npm run e2e:outages
+```
+
+`e2e` does what students do. `e2e:outages` stops one part of the system at a time and checks what they see. To see a failure step by step, run `npx playwright show-report`. Afterwards, `docker compose down -v` in the same window deletes the test database. **Close that window before you start the normal app again.**
+
 To see how the app behaves with up to 80 students at once, start it with the fake Gemini and run `load_test.py`. It makes its own accounts and deletes them again:
 
 ```powershell
@@ -76,8 +92,6 @@ $env:COMPOSE_FILE = "docker-compose.yml;.github/docker-compose.ci.yml"
 docker compose up --build --detach
 Get-Content backend/scripts/load_test.py | docker compose exec -T api python -
 ```
-
-These tests use their own database, `examsaathi_test`, and a temporary folder for files. They never touch your normal data. Without `--env-file`, tests use addresses that never work.
 
 ## Design documents
 

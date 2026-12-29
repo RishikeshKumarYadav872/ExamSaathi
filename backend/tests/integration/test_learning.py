@@ -628,6 +628,47 @@ def test_deleting_stops_the_work(
     assert _count(session, StudyItem) == 0
 
 
+@pytest.mark.parametrize(
+    ("moment", "calls"),
+    [
+        ("_start", 0),
+        ("_save_step", 2),
+        ("_keep_best", 6),  # After three parts with two calls each.
+        ("choose_best", 7),
+        ("_complete", 7),
+        ("_wait_or_give_up", 1),
+    ],
+)
+def test_deleting_is_safe_at_every_moment(
+    asha: Learner,
+    book: str,
+    writer: FakeWriter,
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    moment: str,
+    calls: int,
+) -> None:
+    """Deletes the material right before one step of the work."""
+    monkeypatch.setattr(study_work, "POINTS_IN_OVERVIEW", 2)
+    material_id = asha.ask_for("overview", book).json()["id"]
+    step = getattr(study_work, moment)
+
+    def delete_first(*arguments: Any) -> Any:
+        assert asha.call("DELETE", f"/{material_id}").status_code == 204
+        return step(*arguments)
+
+    monkeypatch.setattr(study_work, moment, delete_first)
+    if moment == "_wait_or_give_up":
+        writer.before_reply = _busy_from(1)
+    with capture_logs() as logs:
+        study_work.make(uuid.UUID(material_id))
+    assert len(writer.calls) == calls
+    assert logs[-1]["event"] == "study_discarded"
+    # A broken check would crash, and the net for unknown errors would hide it.
+    assert not any(line["event"] == "study_error" for line in logs)
+    assert (_count(session, StudyMaterial), _count(session, StudyItem)) == (0, 0)
+
+
 def test_a_document_cannot_disappear_while_a_request_is_saved(
     client: TestClient, asha: Learner, book: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

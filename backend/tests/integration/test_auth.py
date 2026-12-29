@@ -3,6 +3,7 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from threading import Barrier
 from typing import Any
 
 import pytest
@@ -329,6 +330,12 @@ def test_expired_refresh_token_is_rejected_and_later_deleted(
     assert session.scalar(select(func.count()).select_from(RefreshToken)) == 1
 
 
+def test_a_visitor_without_a_cookie_is_not_logged_in(client: TestClient) -> None:
+    response = client.post("/api/v1/auth/refresh")
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "SESSION_EXPIRED"
+
+
 @pytest.mark.parametrize("token", ["unknown", ""])
 def test_unknown_refresh_token_is_rejected(client: TestClient, token: str) -> None:
     assert _refresh_with(client, token) == 401
@@ -439,6 +446,32 @@ def test_an_easy_password_cannot_be_registered(client: TestClient) -> None:
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "PASSWORD_TOO_EASY"
     assert "Password2026" not in response.text
+
+
+def test_two_password_changes_at_the_same_moment(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only one can win, and the other one hears that its password was not saved."""
+    register(client)
+    token = login(client)
+    both_checked = Barrier(2, timeout=10)
+    verify = security.verify_password
+
+    def together(password: str, password_hash: str | None) -> bool:
+        result: bool = verify(password, password_hash)
+        both_checked.wait()
+        return result
+
+    monkeypatch.setattr(security, "verify_password", together)
+    wanted = ["seven purple kettles", "nine green ladders"]
+    with ThreadPoolExecutor() as pool:
+        results = list(pool.map(lambda new: _change(client, token, PASSWORD, new), wanted))
+    monkeypatch.undo()
+    assert sorted(result.status_code for result in results) == [200, 403]
+    for new, result in zip(wanted, results, strict=True):
+        body = {"email": "asha@example.com", "password": new}
+        expected = 200 if result.status_code == 200 else 401
+        assert client.post("/api/v1/auth/login", json=body).status_code == expected
 
 
 def test_a_login_with_the_old_password_loses_against_a_change(

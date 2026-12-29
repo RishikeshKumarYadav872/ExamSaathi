@@ -65,7 +65,8 @@ jobs:
         run: uv run --locked --no-dev --isolated celery --app app.worker.celery_app report
       - run: uv run alembic upgrade head
       - name: Integration tests
-        run: uv run pytest -m integration --cov=app --cov-report=term-missing
+        # The coverage counts both kinds of tests together, and may not fall below the limit.
+        run: uv run pytest -m integration --cov=app --cov-append --cov-report=term-missing:skip-covered --cov-fail-under=97
 
   frontend:
     runs-on: ubuntu-latest
@@ -108,6 +109,50 @@ jobs:
         if: always()
         working-directory: frontend
         run: npm audit
+
+  browser:
+    # Uses the whole system like a student does, in a real Chrome.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/docker-compose.ci.yml
+      COMPOSE_PROJECT_NAME: examsaathi-test # Like in the README: with its own, empty database.
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cp .env.example .env
+      - run: npm ci
+        working-directory: frontend
+      - run: docker compose up --build --detach
+      - name: Wait until everything is ready
+        run: |
+          curl --fail -sS --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/ready
+          curl --fail -sS --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/status | grep "All services are ready" > /dev/null
+      - name: What students do
+        working-directory: frontend
+        run: npm run e2e
+      - name: What students see when a part of the system is down
+        if: success() || failure()
+        working-directory: frontend
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-outages
+        run: npm run e2e:outages
+      - name: Keep the report with pictures of every failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-report
+          path: frontend/playwright-report*
+          retention-days: 7
+      - name: Show logs if something failed
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail 200 api worker study-worker frontend
 
   full-stack:
     # Builds the real images and starts everything together.

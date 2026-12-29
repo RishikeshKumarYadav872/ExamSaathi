@@ -2,7 +2,16 @@ import { expect, test } from "vitest";
 
 import { safeNextPath } from "./next-path";
 
-test.each(["/chat?id=1", "/documents/abc", "/settings", "/dashboard"])("%s is ours", (path) => {
+test.each([
+  "/chat?id=1",
+  "/documents/abc",
+  "/learn/abc",
+  "/learn?document=1",
+  "/history",
+  "/settings",
+  "/evaluation/abc",
+  "/dashboard",
+])("%s is ours", (path) => {
   expect(safeNextPath(path)).toBe(path);
 });
 

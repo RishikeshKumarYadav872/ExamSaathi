@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 14 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 15 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -192,6 +192,7 @@ ExamSaathi/
 │   ├── scripts/                # measurements and downloads, run by hand
 │   └── tests/                  # unit, integration, fixtures
 └── frontend/
+    ├── e2e/                    # tests in a real browser
     └── src/                    # app (pages), components, features, lib
 ```
 
