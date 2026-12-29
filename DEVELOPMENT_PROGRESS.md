@@ -30,9 +30,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 **No application code was written in this phase.**
 
-**Needed before Phase 1** (details in [roadmap 7.1](docs/07-roadmap-and-risks.md)):
+**Needed before Phase 1:**
 
-- [ ] Decide what to do with the Git repository in the home folder
 - [x] Move the project out of OneDrive
 - [ ] Install WSL and Docker Desktop
 - [x] Four questions in [roadmap 7.5](docs/07-roadmap-and-risks.md): defaults used, because no other preference was given
