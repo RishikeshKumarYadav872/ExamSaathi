@@ -68,7 +68,8 @@ If Redis is down, login is **refused**. Allowing it would mean unlimited guesses
 - Registration says when an email already exists. Hiding this needs email verification, which is not built.
 - There is no password reset by email and no email verification. A student who forgets the password cannot get back in.
 - The list of easy passwords is short. A large list of stolen passwords would find more.
-- **The API sees every user of the web page with the same IP address**, the one of the page's server. So the limits per IP count all of them together, and someone who guesses a student's password 10 times also blocks that student's login for up to 15 minutes. On your own PC this does not matter. It **must be solved before hosting** (Phase 16), when we know which server in front of the app reports the real address. Until then we do not pass on `X-Forwarded-For`, because anyone can write any address into it.
+- **Without the production setup, the API sees every user of the web page with the same IP address**, the one of the page's server. On your own PC this does not matter. On a public server, `docker-compose.prod.yml` passes on the real address ([how, and why nobody can fake it](08-deployment.md#81-what-runs-on-the-server)).
+- Somebody with 5 or more addresses can still use up the 50 attempts per email and block one student's login for up to 15 minutes. Without this limit, they could guess passwords from many addresses without an end.
 
 ### How the web page logs in
 

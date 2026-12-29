@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 15.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI, also in a real browser. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 16.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI, also in a real browser. It is ready for a public server, but not online yet. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -93,6 +93,17 @@ docker compose up --build --detach
 Get-Content backend/scripts/load_test.py | docker compose exec -T api python -
 ```
 
+## Put it online
+
+One small Linux server with Docker is enough. [The deployment guide](docs/08-deployment.md) compares providers and explains every step. In short:
+
+```bash
+deploy/create-env.sh study.example.com   # settings with random secrets, once
+deploy/deploy.sh                         # build, back up, update the database, start
+deploy/backup.sh                         # save the database and all PDFs
+deploy/restore.sh backups/<time>         # put a backup back
+```
+
 ## Design documents
 
 1. [Architecture and technology choices](docs/01-architecture.md)
@@ -102,3 +113,4 @@ Get-Content backend/scripts/load_test.py | docker compose exec -T api python -
 5. [Security](docs/05-security.md)
 6. [Testing and evaluation](docs/06-testing-evaluation.md)
 7. [Roadmap, risks and open questions](docs/07-roadmap-and-risks.md)
+8. [Deployment: hosting, updates, backups and logs](docs/08-deployment.md)

@@ -20,8 +20,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 12. Learning features | Approved (2026-12-29); not yet tried with the real Gemini |
 | 13. Evaluation | Approved (2026-12-29); search is measured, answers are not, because there is no Gemini key |
 | 14. Security and performance | Approved (2026-12-29) |
-| 15. Testing | **Waiting for approval** |
-| 16. Docker and deployment | Not started |
+| 15. Testing | Approved (2026-12-29) |
+| 16. Docker and deployment | **Waiting for approval**; tested on GitHub, not online yet |
 | 17. Final audit and documentation | Not started |
 
 ## Phase 0 (2026-12-28)
@@ -339,7 +339,7 @@ No new packages were added.
 - Nobody had used this page together with the real API in a browser. *Solved in Phase 15.*
 - Real Gemini answers are still not tried.
 - A reload starts a new chat. Old chats are saved, but the page to open them comes in Phase 11, together with streaming, stopping an answer, choosing documents, highlighting the quote in the PDF, and the dark theme.
-- All users of the page share the limits per IP. This must be solved before hosting ([security 5.1](docs/05-security.md)).
+- All users of the page share the limits per IP. *Solved in Phase 16.*
 - A file over 25 MB is always refused. The page says why, but a program that calls the page's server directly can get a wrong reason (503 or a closed connection).
 
 ## Phase 8 (2026-12-29)
@@ -717,7 +717,7 @@ We also tried the page by hand in a real browser, with a stand-in API: an inject
 - Row-Level Security protects against our own mistakes. Somebody who can run any SQL they like could switch it off. The login and the workers do not use it.
 - After a password change, an access token that was already given out works for up to 15 minutes.
 - No password reset by email, because the app cannot send emails.
-- All users of the page still share one IP address for the login limits. **This must be solved before hosting** (Phase 16).
+- All users of the page still share one IP address for the login limits. *Solved in Phase 16.*
 - The limits for answers and for the reranker count per server process. We run one.
 - The lines about waiting work are only in the log. Nobody gets an alarm.
 - Pillow has one known problem without a fix, in a function that we never use. `langchain-community`, which RAGAS needs, is no longer maintained.

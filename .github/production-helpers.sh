@@ -10,6 +10,7 @@ student='{"email":"student@example.com","password":"seven purple kettles"}'
 # The certificate that Caddy made for itself. curl then checks it like a real one.
 get_certificate() {
   docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt root.crt
+  chmod a+r root.crt  # Also for the curl inside a container.
 }
 ask() { curl --fail-with-body -sS --cacert root.crt "$@"; }
 is_online() { ask "$site/status" | grep "All services are ready" > /dev/null; }

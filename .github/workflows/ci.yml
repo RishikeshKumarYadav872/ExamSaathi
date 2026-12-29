@@ -450,6 +450,10 @@ jobs:
           if docker compose exec -T caddy wget -q -T 3 -O /dev/null http://api:8000/health; then exit 1; fi
           docker compose exec -T caddy sh -c '! touch /x && ! touch /etc/caddy/x && grep -E "^CapPrm:\s+0+400$" /proc/1/status && grep -E "^NoNewPrivs:\s+1$" /proc/1/status'
           docker compose exec -T api sh -c 'test "$ENVIRONMENT" = production'
+          # No service may use up all memory, or fill the disk with logs.
+          docker inspect --format '{{.Name}} {{gt .HostConfig.Memory 0}} {{.HostConfig.LogConfig.Type}}' \
+            $(docker compose ps --quiet caddy frontend api worker study-worker db redis) | tee limits.txt
+          test "$(grep -c ' true local$' limits.txt)" = 7
       - name: Somebody who guesses a password must not lock out the student
         run: |
           source .github/production-helpers.sh
@@ -551,6 +555,10 @@ jobs:
           backup=$(find backups -mindepth 1 -maxdepth 1 | sort | tail -1)  # Made right before the update.
           docker compose ps --format '{{.Image}}' api | grep -x "examsaathi-backend:${new::7}"
 
+          # A backup from before the update also works with the new version.
+          deploy/restore.sh "$backup" --yes
+          test "$(sql 'SELECT version_num FROM alembic_version')" = 9999
+
           # The old version cannot use the new database. It must notice before anything is changed.
           if deploy/deploy.sh "$old"; then exit 1; fi
           test "$(git rev-parse HEAD)" = "$new"
@@ -577,7 +585,7 @@ jobs:
         run: |
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
           docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
-          du -sh backups
+          du -sh backups || true
           df -h /
           docker compose logs caddy | tail -20
       - name: Show logs if something failed

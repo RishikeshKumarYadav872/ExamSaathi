@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 15 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 16 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -115,7 +115,7 @@ Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are 
 
 Built in Phase 8. A test compares our scores with `rank-bm25`, which is installed only for tests. We dropped the planned `KeywordRetriever` interface: there is one method and no second one planned, and it is a single function that is easy to replace.
 
-**File storage: an interface with two versions.** Local folder in development (built in Phase 3), S3-compatible storage in production (Phase 16). On Render a disk can be used by **only one service**, so the API and worker could not share a folder there.
+**File storage: an interface, today with one version.** Files are in a folder (built in Phase 3), which the API and the worker share. That is enough on one server, so Phase 16 did not add the planned S3 version. It would be needed for several servers, or on Render, where a disk can be used by **only one service**.
 
 ### Decisions made in Phase 1
 
@@ -170,7 +170,9 @@ ExamSaathi/
 ├── README.md
 ├── DEVELOPMENT_PROGRESS.md
 ├── docker-compose.yml
+├── docker-compose.prod.yml     # what is different on a public server
 ├── .env.example                # names only, never real keys
+├── deploy/                     # put online, back up, restore
 ├── docs/
 ├── backend/
 │   ├── pyproject.toml
@@ -209,7 +211,7 @@ PyTorch and both models do not fit safely into the 512 MB of a free Render servi
 | **Total** | before frontend and file storage | **$56 to $69** |
 
 Render's free PostgreSQL also **expires after 30 days**, so it is unsuitable for a link on your resume.
-**Suggestion:** decide in Phase 16. One small virtual machine running Docker Compose is likely to be cheaper.
+**Decision in Phase 16:** one small virtual machine that runs Docker Compose. It costs less than half, and the API and the workers can share a folder. The comparison of providers is in [Deployment 8.2](08-deployment.md#82-where-to-host-it).
 
 ## Sources
 
