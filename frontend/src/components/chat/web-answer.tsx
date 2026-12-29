@@ -19,10 +19,12 @@ export function WebAnswer({ answer }: { answer: Message }) {
   return (
     <section
       aria-label="Answer from the web"
-      className="space-y-3 rounded-lg border border-dashed bg-muted/40 p-3"
+      className="space-y-3 rounded-xl border border-dashed border-web/60 p-4"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <Badge>Web-Sourced</Badge>
+        <Badge variant="outline" className="border-web text-web">
+          Web-Sourced
+        </Badge>
         {label && <Badge variant="outline">{label}</Badge>}
         <span className="text-sm text-muted-foreground">Not from your documents</span>
       </div>
@@ -34,7 +36,7 @@ export function WebAnswer({ answer }: { answer: Message }) {
             {line.positions.map((position) => (
               <span
                 key={position}
-                className="ml-1 rounded bg-muted px-1.5 align-text-top text-xs font-medium"
+                className="ml-1 rounded border border-web/60 px-1.5 align-text-top text-xs font-medium text-web"
               >
                 {position}
               </span>

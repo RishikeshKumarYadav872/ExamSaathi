@@ -12,12 +12,16 @@ back later, and the check needs the whole answer.
 """
 
 import json
-from collections.abc import Iterator
+from collections.abc import Generator
+from typing import Any
 
+import anyio
 import structlog
 from fastapi import Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from starlette.types import Receive, Scope, Send
 
 from app.core.errors import AppError, error_body
 from app.services.steps import Step, Steps, run
@@ -32,6 +36,23 @@ HEADERS = {
 }
 
 
+class EventStream(StreamingResponse):
+    """Ends the work as soon as the reply ends, also if the browser went away."""
+
+    def __init__(self, events: Generator[str], steps: Steps[Any]) -> None:
+        super().__init__(events, media_type=EVENT_STREAM, headers=HEADERS)
+        self._steps = steps
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            # Python would close them too, but only when its garbage collector runs. After a
+            # disconnect this task is cancelled, so the last part needs protection.
+            with anyio.CancelScope(shield=True):
+                await run_in_threadpool(self._steps.close)
+
+
 def reply[T: BaseModel](request: Request, steps: Steps[T]) -> T | StreamingResponse:
     if EVENT_STREAM not in request.headers.get("accept", ""):
         return run(steps)
@@ -43,12 +64,10 @@ def reply[T: BaseModel](request: Request, steps: Steps[T]) -> T | StreamingRespo
         result: T = done.value
         return result
     request_id: str = request.state.request_id
-    return StreamingResponse(
-        _events(first, steps, request_id), media_type=EVENT_STREAM, headers=HEADERS
-    )
+    return EventStream(_events(first, steps, request_id), steps)
 
 
-def _events[T: BaseModel](first: Step, steps: Steps[T], request_id: str) -> Iterator[str]:
+def _events[T: BaseModel](first: Step, steps: Steps[T], request_id: str) -> Generator[str]:
     """If the browser disconnects, the server stops asking for events, and so the work ends."""
     step = first
     try:
@@ -66,8 +85,6 @@ def _events[T: BaseModel](first: Step, steps: Steps[T], request_id: str) -> Iter
         logger.exception("stream_failed")
         message = "Something went wrong. Please try again."
         yield _event("error", json.dumps(error_body("INTERNAL_ERROR", message, request_id)))
-    finally:
-        steps.close()
 
 
 def _event(name: str, data: str) -> str:

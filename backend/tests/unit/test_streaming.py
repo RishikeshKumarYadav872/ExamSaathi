@@ -1,7 +1,9 @@
 """Progress events, and what happens when the browser goes away."""
 
 import asyncio
+import gc
 import json
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -114,13 +116,19 @@ def test_a_later_mistake_is_the_last_event(problem: Exception, code: str, messag
     assert any(log["event"] == "stream_failed" for log in logs) is (code == "INTERNAL_ERROR")
 
 
-def test_no_more_work_after_the_browser_is_gone() -> None:
+@pytest.mark.parametrize("busy", [False, True], ids=["while sending", "while working"])
+def test_no_more_work_after_the_browser_is_gone(busy: bool) -> None:
     log: list[str] = []
+    loop: asyncio.AbstractEventLoop
+    gone: asyncio.Event
 
     def work() -> Steps[Result]:
         try:
             for number in range(5):
                 log.append(f"work {number}")
+                if busy and number == 1:  # Like a call to Gemini, which cannot be stopped.
+                    loop.call_soon_threadsafe(gone.set)
+                    time.sleep(0.3)
                 yield Step("writing")
         except GeneratorExit:
             log.append("stopped")
@@ -128,7 +136,8 @@ def test_no_more_work_after_the_browser_is_gone() -> None:
         return Result()
 
     async def visit() -> None:
-        gone = asyncio.Event()
+        nonlocal loop, gone
+        loop, gone = asyncio.get_running_loop(), asyncio.Event()
 
         async def receive() -> dict[str, Any]:
             if not log:
@@ -137,7 +146,7 @@ def test_no_more_work_after_the_browser_is_gone() -> None:
             return {"type": "http.disconnect"}
 
         async def send(message: Any) -> None:
-            if b"status" in message.get("body", b"") and len(log) == 2:
+            if not busy and b"status" in message.get("body", b"") and len(log) == 2:
                 gone.set()
                 await asyncio.sleep(5)  # Cancelled at once if the server notices.
 
@@ -157,7 +166,13 @@ def test_no_more_work_after_the_browser_is_gone() -> None:
         }
         await asyncio.wait_for(_app(work)(scope, receive, send), timeout=4)
 
-    asyncio.run(visit())
+    # Python's garbage collector also ends unfinished work, but only at some later time. Then
+    # nobody knows for minutes what the stopped question has cost.
+    gc.disable()
+    try:
+        asyncio.run(visit())
+    finally:
+        gc.enable()
     assert log == ["work 0", "work 1", "stopped"]
 
 

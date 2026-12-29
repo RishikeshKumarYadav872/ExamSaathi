@@ -1,23 +1,13 @@
 import { Button } from "@/components/ui/button";
 
-export type WebStep = "ask" | "searching" | "declined";
-
-type Props = { step: WebStep; disabled: boolean; onAllow: () => void; onDecline: () => void };
+type Props = { disabled: boolean; onAllow: () => void; onDecline: () => void };
 
 /** Asks before anything is sent to the search service. */
-export function WebSearchQuestion({ step, disabled, onAllow, onDecline }: Props) {
-  if (step === "declined") return null;
-  if (step === "searching") {
-    return (
-      <p className="animate-pulse text-muted-foreground">
-        Searching the web and checking the answer…
-      </p>
-    );
-  }
+export function WebSearchQuestion({ disabled, onAllow, onDecline }: Props) {
   return (
-    <div className="space-y-2 rounded-lg border p-3">
+    <div className="space-y-2 rounded-xl border border-dashed border-web/50 p-3 text-sm">
       <p className="font-medium">Search the web for this question?</p>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-muted-foreground">
         The search service Tavily gets only what you asked, never text from your documents. It may
         use questions to improve its products.
       </p>

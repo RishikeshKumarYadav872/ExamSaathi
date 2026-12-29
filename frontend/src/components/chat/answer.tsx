@@ -14,7 +14,7 @@ type Props = {
   answer: Message;
   /** False after the student deleted the document. */
   isAvailable: (citation: DocumentCitation) => boolean;
-  onOpen: (documentId: string, page: number) => void;
+  onOpen: (citation: DocumentCitation) => void;
 };
 
 /** An answer from the documents. Answers from the web have their own component.
@@ -24,10 +24,6 @@ type Props = {
 export function Answer({ answer, isAvailable, onOpen }: Props) {
   const sources = answer.citations.filter((citation) => citation.source_type === "documents");
   const citations = new Map(sources.map((citation) => [citation.position, citation]));
-
-  function open({ document_id: id, page_number: page }: DocumentCitation) {
-    if (id) onOpen(id, page);
-  }
 
   return (
     <div className="space-y-3">
@@ -47,9 +43,9 @@ export function Answer({ answer, isAvailable, onOpen }: Props) {
                   key={position}
                   type="button"
                   disabled={!isAvailable(citation)}
-                  onClick={() => open(citation)}
+                  onClick={() => onOpen(citation)}
                   aria-label={`Source ${position}: ${citation.document_name}, page ${citation.page_number}`}
-                  className="ml-1 cursor-pointer rounded bg-muted px-1.5 align-text-top text-xs font-medium hover:bg-primary hover:text-primary-foreground disabled:pointer-events-none"
+                  className="ml-1 cursor-pointer rounded bg-marker px-1.5 align-text-top text-xs font-semibold text-marker-foreground hover:brightness-95 disabled:pointer-events-none disabled:opacity-50"
                 >
                   {position}
                 </button>
@@ -68,13 +64,13 @@ export function Answer({ answer, isAvailable, onOpen }: Props) {
                   <>
                     <button
                       type="button"
-                      onClick={() => open(citation)}
+                      onClick={() => onOpen(citation)}
                       className="cursor-pointer text-left font-medium break-words underline-offset-4 hover:underline"
                     >
                       {citation.document_name}, page {citation.page_number}
                     </button>
-                    <blockquote className="break-words text-muted-foreground">
-                      “{citation.excerpt}”
+                    <blockquote className="mt-0.5 break-words">
+                      <span className="marked">{citation.excerpt}</span>
                     </blockquote>
                   </>
                 ) : (
