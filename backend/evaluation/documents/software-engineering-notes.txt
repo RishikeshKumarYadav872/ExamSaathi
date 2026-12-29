@@ -1,0 +1,29 @@
+Requirements say what a program should do. A functional requirement describes a behaviour, for
+example "a student can reset the password". A non-functional requirement describes a quality, for
+example "the page opens within one second". The second kind is often forgotten, and is expensive to
+add at the end.
+=== page ===
+Version control remembers every state of the code. A commit is one saved step. A branch is a separate
+line of work, and a merge brings it back. If two branches changed the same line, there is a merge
+conflict, and a human has to decide. The longer a branch lives, the more conflicts it causes, so in
+our project course a branch may live for four days at most.
+=== page ===
+A unit test checks one small part alone and runs in milliseconds. An integration test checks that
+several parts work together, for example the program and its database. An end-to-end test uses the
+program like a person would. It finds the most, but it is slow and breaks easily. So a healthy project
+has many unit tests, fewer integration tests and only a few end-to-end tests.
+=== page ===
+Coupling says how strongly two modules depend on each other. Cohesion says how well the things inside
+one module belong together. Good design has low coupling and high cohesion. Technical debt is the
+extra work that you will have later because you chose a quick solution today. Like a loan, it costs
+interest: every new feature takes longer until the debt is paid back.
+=== page ===
+In the waterfall model every phase is finished before the next one begins, so a mistake in the
+requirements is noticed very late. Scrum works in sprints of one to four weeks, and each sprint ends
+with a program that runs. In the daily meeting, which takes at most 15 minutes, everybody says what
+blocks them. At the end of a sprint, the retrospective asks what the team can do better.
+=== page ===
+Continuous integration means that a server builds the program and runs all tests after every change.
+If something is broken, repairing it comes before all other work. In a code review, another person
+reads the change before it is merged. In our project course, one review by another student is needed,
+and a change may have at most 400 lines.

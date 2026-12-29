@@ -29,16 +29,19 @@ def library() -> Library:
 
 
 def test_the_set_covers_every_kind_of_question() -> None:
-    assert len(BY_ID) == len(DATASET.questions) == 21
-    assert Counter(question.type for question in DATASET.questions) == {
-        "one_chunk": 5,
-        "several_chunks": 2,
-        "several_documents": 2,
-        "conflict": 2,
-        "absent": 3,
+    assert len(BY_ID) == len(DATASET.questions) == 51
+    assert Counter(question.split for question in DATASET.questions) == {
+        "development": 21,
+        "test": 30,
+    }
+    assert Counter(q.type for q in DATASET.questions if q.split == "test") == {
+        "one_chunk": 8,
+        "several_chunks": 5,
+        "several_documents": 5,
+        "conflict": 3,
+        "absent": 5,
         "partial": 2,
         "agreement": 1,
-        "follow_up": 3,
         "malicious": 1,
     }
 

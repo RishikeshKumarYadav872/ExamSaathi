@@ -23,12 +23,20 @@ from pathlib import Path
 from typing import Any, Literal
 
 import numpy as np
-from pydantic import BaseModel, ConfigDict
 
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
 from app.core.errors import AppError  # noqa: E402
+from app.evaluation.dataset import (  # noqa: E402
+    FOLDER,
+    Dataset,
+    Evidence,
+    Question,
+    Strict,
+    load_dataset,
+    load_documents,
+)
 from app.ingestion.chunk import split_pages  # noqa: E402
 from app.ingestion.clean import clean_pages  # noqa: E402
 from app.ingestion.words import split_words  # noqa: E402
@@ -41,52 +49,11 @@ from app.services.ranking import best_first, bm25, fuse  # noqa: E402
 from app.services.search import rerank  # noqa: E402
 from app.services.sources import DOCUMENTS  # noqa: E402
 from app.services.steps import run  # noqa: E402
-from app.services.understanding import ChatLine, understand  # noqa: E402
+from app.services.understanding import understand  # noqa: E402
 from app.services.verification import Statement, check, locate  # noqa: E402
-
-FOLDER = Path(__file__).parents[1] / "evaluation"
 
 # "+": with the reranker.
 Method = Literal["vector", "keywords", "hybrid", "vector+", "hybrid+"]
-
-
-class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class Evidence(Strict):
-    document: str
-    page: int
-    quote: str
-
-
-class Question(Strict):
-    id: str
-    type: Literal[
-        "one_chunk",
-        "several_chunks",
-        "several_documents",
-        "conflict",
-        "absent",
-        "partial",
-        "agreement",
-        "follow_up",
-        "malicious",
-    ]
-    history: list[ChatLine] = []
-    question: str
-    standalone: str | None = None
-    expected: str
-    status: AnswerStatus
-    must_include: list[list[str]] = []
-    must_not_include: list[str] = []
-    evidence: list[Evidence]
-
-
-class Dataset(Strict):
-    version: str
-    note: str
-    questions: list[Question]
 
 
 class Case(Strict):
@@ -109,18 +76,6 @@ class Cases(Strict):
 
 def load_cases() -> list[Case]:
     return Cases.model_validate_json((FOLDER / "statements.json").read_text("utf-8")).cases
-
-
-def load_dataset() -> Dataset:
-    return Dataset.model_validate_json((FOLDER / "questions.json").read_text("utf-8"))
-
-
-def load_documents() -> dict[str, list[str]]:
-    """The pages of each document."""
-    return {
-        path.stem: path.read_text("utf-8").split("=== page ===\n")
-        for path in sorted((FOLDER / "documents").glob("*.txt"))
-    }
 
 
 class Library:
