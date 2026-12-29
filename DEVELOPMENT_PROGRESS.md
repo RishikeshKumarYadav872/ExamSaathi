@@ -15,8 +15,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); not yet tried by hand with the real API |
 | 8. Hybrid retrieval | Approved (2026-12-29) |
 | 9. Reranking | Approved (2026-12-29) |
-| 10. Web search fallback | **Waiting for approval:** built and tested; not yet tried with the real Tavily and Gemini |
-| 11. Frontend and chat | Not started |
+| 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
+| 11. Frontend and chat | **Waiting for approval:** built and tested; not yet used in a browser with the real API |
 | 12. Learning features | Not started |
 | 13. Evaluation | Not started |
 | 14. Security and performance | Not started |
@@ -489,3 +489,48 @@ We also tried the page in a real browser, at desktop and phone size, with a stan
 - After a partial answer, the web is asked the whole question again.
 - A web answer needs three more calls to Gemini.
 - After a reload the page starts with an empty chat. Old chats, also with web answers, come with Phase 11.
+
+## Phase 11 (2026-12-29)
+
+### Built
+
+- **Pages:** landing page, registration, login, dashboard, documents, PDF viewer, chat, chat history and settings, with a light and a dark theme, for computers and phones.
+- **Live progress:** the student sees what happens, for example "Reading os.pdf…". The answer appears after its check, in one piece.
+- **Stop:** ends the work on the server too. Nothing is saved, and the question goes back into the box.
+- **PDF viewer** next to the chat: a click on a source opens the cited page and marks the exact quote. If the quote cannot be found there, the page says so.
+- **Chat:** choose the documents to search in, upload PDFs, open, rename and delete old chats. An answer continues while the student looks at another page.
+- **Documents:** drag and drop, rename, size, date, and "Ask about this".
+
+One new package: `pdfjs-dist` (PDF.js, Apache-2.0). It adds 5 MB of files to the page's server, and a browser loads them only when a PDF is opened.
+
+The pages for learning tools and quizzes come with Phase 12, and the evaluation dashboard with Phase 13. Until then there are no empty pages for them.
+
+### Tested
+
+[CI run 52464578275](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52464578275):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 393 passed |
+| Tests with real PostgreSQL and Redis | 224 passed |
+| Page tests | 92 passed |
+| The whole system in Docker, with a fake Gemini and a fake Tavily | Passed. New: live progress and Stop through the page's server |
+
+We also tried the finished build by hand in a real browser, at desktop and phone size, in both themes, with a stand-in API and small PDFs that we made ourselves.
+
+**Can the tests fail?** We broke the code in 59 ways, one at a time. At first 55 were caught. We improved the tests for the other four, and they are caught now.
+
+**Mistakes found on the way**
+
+- Stop ended the work, but the used tokens were logged only when Python's garbage collector ran. The unit test had passed by luck; the Docker test found it.
+- Links inside a PDF would have worked in our viewer, so a harmful PDF could have led students to another website. They are switched off.
+
+### Known limitations
+
+- **Nobody has used these pages together with the real API in a browser yet**, because Docker is not installed on the PC. CI sends the same requests, but without a browser. Automatic browser tests come in Phase 15.
+- Real Gemini answers are still not tried. We do not know how long each step takes with it.
+- **Marking a quote is tested only with simple PDFs.** Pages with several columns, tables or formulas can fail. Then the right page opens without a mark.
+- A call to Gemini that is already running cannot be stopped. Its tokens still count.
+- The choice of documents and the mode are not saved with a chat. An old chat opens with "All documents" and "Documents only".
+- The history has no search yet.
+- The whole PDF is loaded before the first page appears, up to 25 MB.
