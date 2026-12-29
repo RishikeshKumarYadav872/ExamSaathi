@@ -63,9 +63,11 @@ services:
     <<: *backend
     environment:
       <<: *backend-env
-      # Only the API talks to Gemini, so the worker does not get the key.
+      # Only the API talks to Gemini and Tavily, so the worker does not get the keys.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      WEB_SEARCH_RESULTS: ${WEB_SEARCH_RESULTS:-5}
       ANSWER_PASSAGES: ${ANSWER_PASSAGES:-8}
       KEYWORD_SEARCH: ${KEYWORD_SEARCH:-true}
       SEARCH_CANDIDATES: ${SEARCH_CANDIDATES:-30}

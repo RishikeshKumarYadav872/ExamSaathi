@@ -4,7 +4,7 @@ import textwrap
 import time
 import uuid
 from collections.abc import Sequence
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import structlog
 from sqlalchemy import func
@@ -19,12 +19,14 @@ from app.repositories import chunks, conversations, documents
 from app.services import search
 from app.services.answering import Answer, write_answer
 from app.services.model_calls import Usage
+from app.services.sources import DOCUMENTS, DOCUMENTS_BEFORE_WEB, AnswerMode, Citation, SourceType
 from app.services.understanding import ChatLine, Understood, understand
 
 logger = structlog.get_logger()
 
 MAX_TITLE_LENGTH = 100
-# Keeps one chat small enough to load at once. Each question adds two messages.
+# Keeps one chat small enough to load at once. Each question adds two messages, and sometimes
+# a third one with an answer from the web.
 MAX_MESSAGES = 200
 # What the model sees of the chat to understand a follow-up question: three questions with
 # their answers. Long answers are cut, because their beginning is enough for that.
@@ -46,14 +48,17 @@ def ask(
     *,
     conversation_id: uuid.UUID | None,
     document_ids: Sequence[uuid.UUID] | None,
+    mode: AnswerMode,
 ) -> Exchange:
     """Understand the question, search, write and check the answer, then save both messages.
+
+    This never searches the web, in no mode. See web_answers.py.
 
     If anything fails, nothing is saved, so a chat never contains a question without an answer.
     """
     if conversation_id is not None:
         get(session, user_id, conversation_id)
-        _check_space(session, user_id, conversation_id)
+        check_space(session, user_id, conversation_id, needed=2)
     # Before the first call to the model, because every call costs money.
     if document_ids is not None:
         search.check_selection(session, user_id, set(document_ids))
@@ -64,28 +69,14 @@ def ask(
     usage = Usage()
     try:
         understood, answer, timings = _answer(
-            session, llm, usage, user_id, question, history, document_ids
+            session, llm, usage, user_id, question, history, document_ids, mode
         )
     except LlmUnavailable as exc:
-        logger.error(
-            "answer_failed", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
-        )
-        # Not "answer not found": we could not check, and that is a different fact.
-        raise AppError(
-            "ANSWER_UNAVAILABLE",
-            "The answer could not be written right now. Please try again in a minute.",
-            503,
-        ) from exc
-    logger.info(
-        "question_answered",
-        status=answer.status,
-        model=usage.model,
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        citations=len(answer.citations),
-        **{f"{name}_ms": value for name, value in timings.items()},
+        raise answer_unavailable(usage) from exc
+    log_answer("documents", answer, usage, timings)
+    return _save(
+        session, user_id, conversation_id, question, mode, understood, answer, usage, timings
     )
-    return _save(session, user_id, conversation_id, question, understood, answer, usage, timings)
 
 
 def _answer(
@@ -96,7 +87,8 @@ def _answer(
     question: str,
     history: Sequence[ChatLine],
     document_ids: Sequence[uuid.UUID] | None,
-) -> tuple[Understood, Answer, dict[str, int]]:
+    mode: AnswerMode,
+) -> tuple[Understood, Answer[Citation], dict[str, int]]:
     # The model takes seconds. Give the database connection back before every call, or a few
     # waiting students would use up all of them.
     session.commit()
@@ -116,7 +108,13 @@ def _answer(
         raise _no_documents()  # Deleted a moment ago.
     session.commit()
     searched = time.monotonic()
-    answer = write_answer(llm, usage, understood, passages)
+    answer = write_answer(
+        llm,
+        usage,
+        understood,
+        passages,
+        DOCUMENTS if mode == "document_only" else DOCUMENTS_BEFORE_WEB,
+    )
     timings = {
         "understand": round((ready - started) * 1000),
         "search": round((searched - ready) * 1000),
@@ -130,7 +128,9 @@ def _history(
 ) -> list[ChatLine]:
     if conversation_id is None:
         return []
-    messages = conversations.last_messages(
+    # Without the answers from the web. Otherwise a fact from the web could slip into the full
+    # version of this question, and from there into an answer from the documents.
+    messages = conversations.last_document_messages(
         session, user_id, conversation_id, limit=HISTORY_MESSAGES
     )
     return [
@@ -151,8 +151,9 @@ def _save(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID | None,
     question: str,
+    mode: AnswerMode,
     understood: Understood,
-    answer: Answer,
+    answer: Answer[Citation],
     usage: Usage,
     timings: dict[str, int],
 ) -> Exchange:
@@ -165,25 +166,21 @@ def _save(
         # Locked, so two questions at the same moment get different positions. The chat can
         # also have been deleted while the answer was written.
         conversation = get(session, user_id, conversation_id, lock=True)
-        position = _check_space(session, user_id, conversation_id)
+        position = check_space(session, user_id, conversation_id, needed=2)
         conversation.updated_at = func.now()
     asked = Message(
         conversation_id=conversation.id,
         position=position + 1,
         role="user",
         content=question,
+        mode=mode,
         understood_as=None if understood.question == question else understood.question,
     )
     answered = Message(
         conversation_id=conversation.id,
         position=position + 2,
-        role="assistant",
-        content=answer.text,
-        answer_status=answer.status,
-        model=usage.model,
-        input_tokens=usage.input_tokens,
-        output_tokens=usage.output_tokens,
-        timings_ms=timings,
+        source_type="documents",
+        **answer_fields(answer, usage, timings),
         citations=_citations(session, user_id, answer),
     )
     session.add_all([asked, answered])
@@ -193,7 +190,9 @@ def _save(
     return Exchange(conversation, asked, answered)
 
 
-def _citations(session: Session, user_id: uuid.UUID, answer: Answer) -> list[MessageCitation]:
+def _citations(
+    session: Session, user_id: uuid.UUID, answer: Answer[Citation]
+) -> list[MessageCitation]:
     # A document can be deleted while the answer is written. Then only its name and page are
     # kept. The lock makes a deletion at this very moment wait for us.
     existing = documents.lock_existing(session, user_id, {c.document_id for c in answer.citations})
@@ -209,10 +208,53 @@ def _citations(session: Session, user_id: uuid.UUID, answer: Answer) -> list[Mes
     ]
 
 
-def _check_space(session: Session, user_id: uuid.UUID, conversation_id: uuid.UUID) -> int:
-    """Return how many messages there are, or refuse if there is no room for two more."""
+def answer_fields(answer: Answer[Any], usage: Usage, timings: dict[str, int]) -> dict[str, Any]:
+    """The columns that answers from documents and from the web fill in the same way."""
+    return {
+        "role": "assistant",
+        "content": answer.text,
+        "answer_status": answer.status,
+        "model": usage.model,
+        "input_tokens": usage.input_tokens,
+        "output_tokens": usage.output_tokens,
+        "timings_ms": timings,
+    }
+
+
+def log_answer(
+    source_type: SourceType, answer: Answer[Any], usage: Usage, timings: dict[str, int]
+) -> None:
+    """Only numbers, never any text."""
+    logger.info(
+        "question_answered",
+        source_type=source_type,
+        status=answer.status,
+        model=usage.model,
+        input_tokens=usage.input_tokens,
+        output_tokens=usage.output_tokens,
+        citations=len(answer.citations),
+        **{f"{name}_ms": value for name, value in timings.items()},
+    )
+
+
+def answer_unavailable(usage: Usage) -> AppError:
+    logger.error(
+        "answer_failed", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
+    )
+    # Not "answer not found": we could not check, and that is a different fact.
+    return AppError(
+        "ANSWER_UNAVAILABLE",
+        "The answer could not be written right now. Please try again in a minute.",
+        503,
+    )
+
+
+def check_space(
+    session: Session, user_id: uuid.UUID, conversation_id: uuid.UUID, *, needed: int
+) -> int:
+    """Return how many messages there are, or refuse if there is no room for the new ones."""
     count = conversations.count_messages(session, user_id, conversation_id)
-    if count + 2 > MAX_MESSAGES:
+    if count + needed > MAX_MESSAGES:
         raise AppError("CONVERSATION_FULL", "This chat is full. Please start a new one.", 409)
     return count
 

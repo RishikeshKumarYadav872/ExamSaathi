@@ -39,6 +39,7 @@ from app.services.answering import AnswerStatus, write_answer  # noqa: E402
 from app.services.model_calls import Usage  # noqa: E402
 from app.services.ranking import best_first, bm25, fuse  # noqa: E402
 from app.services.search import rerank  # noqa: E402
+from app.services.sources import DOCUMENTS  # noqa: E402
 from app.services.understanding import ChatLine, understand  # noqa: E402
 from app.services.verification import Statement, check, locate  # noqa: E402
 
@@ -241,7 +242,7 @@ def run_cases(llm: LanguageModel, library: Library, limit: int, pause: float) ->
         passages = library.search(case.part, limit)
         statement = prepare(case, passages)
         try:
-            checked = check(llm, Usage(), [case.part], [statement], passages)
+            checked = check(llm, Usage(), [case.part], [statement], passages, DOCUMENTS)
         except LlmUnavailable:
             rows.append({"id": case.id, "result": "no reply from the service"})
             continue
@@ -287,7 +288,7 @@ def main() -> None:
             try:
                 understood = understand(llm, usage, question.question, question.history)
                 passages = library.search(understood.question, limit)
-                answer = write_answer(llm, usage, understood, passages)
+                answer = write_answer(llm, usage, understood, passages, DOCUMENTS)
             except LlmUnavailable:
                 row["problems"] = ["no answer from the service"]
             else:

@@ -14,8 +14,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
 | First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); not yet tried by hand with the real API |
 | 8. Hybrid retrieval | Approved (2026-12-29) |
-| 9. Reranking | **Waiting for approval:** built, tested and measured |
-| 10. Web search fallback | Not started |
+| 9. Reranking | Approved (2026-12-29) |
+| 10. Web search fallback | **Waiting for approval:** built and tested; not yet tried with the real Tavily and Gemini |
 | 11. Frontend and chat | Not started |
 | 12. Learning features | Not started |
 | 13. Evaluation | Not started |
@@ -290,7 +290,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | Fake citation, invented quote, invented page | **Proven.** This is plain code, whatever Gemini replies |
 | Present, absent, partial, conflict | Our handling is proven. Whether the real Gemini judges correctly is **not measured** |
 | Irrelevant passages, malicious PDF | Same: the text stays data, but the judgement of the real Gemini is **not measured** |
-| Web safety | Phase 10. There is no web search yet |
+| Web safety | **Proven** in Phase 10: in Document Only mode the search service is called zero times |
 
 ### Measured
 
@@ -447,3 +447,45 @@ Details and limits: [6.4](docs/06-testing-evaluation.md).
 - Many questions at the same moment share the processor and will wait longer. Not measured yet (Phase 14).
 - English only.
 - Still not tried with the real Gemini.
+
+## Phase 10 (2026-12-29)
+
+### Built
+
+- A second mode, "Documents, then web". Document Only stays the default.
+- The documents always come first. Only if they give no full answer, the page asks: "Search the web for this question?" A setting allows it without asking each time.
+- Tavily behind an interface, with a time limit, a size limit and one repeat after a server error.
+- Web answers are separate messages with a "Web-Sourced" label, the address of every website, an exact quote, and "Searched for: …".
+- The same quote and support checks as for documents. Only the wording of the rules differs.
+- The database refuses a web answer that cites a document, or the reverse.
+- Two settings: `TAVILY_API_KEY` and `WEB_SEARCH_RESULTS`. Limits: 5 searches per minute and 20 per day for each student.
+
+No new package: `httpx2` was already installed for Gemini.
+
+### Tested
+
+[CI run 52458827293](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52458827293):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 384 passed |
+| Tests with real PostgreSQL and Redis | 210 passed |
+| Page tests | 53 passed |
+| The whole system in Docker, with a fake Gemini and a fake Tavily | Passed |
+
+We also tried the page in a real browser, at desktop and phone size, with a stand-in API: permission, "No", the setting, a failed search, and harmful links and HTML from a web page.
+
+**Can the tests fail?** We broke the code in 48 ways, one at a time. At first 44 were caught. We improved the tests for the other four, and they are caught now.
+
+**Mistakes found on the way:** the design said "only the question is sent". But the full version of a follow-up question can contain words from a private PDF. So for the web, the question is now completed from the student's own questions alone.
+
+### Known limitations
+
+- **Never tried with the real Tavily or the real Gemini.** Both need a key. Quality, speed and cost are not measured.
+- Tavily's terms allow using questions to improve its products. The page says so before the student agrees.
+- We prove that a web page says something, not that it is true or that the website is reliable.
+- 1,000 free searches a month are shared by all students. When they are used up, the page shows an error.
+- A follow-up question cannot refer to something that only a web answer mentioned.
+- After a partial answer, the web is asked the whole question again.
+- A web answer needs three more calls to Gemini.
+- After a reload the page starts with an empty chat. Old chats, also with web answers, come with Phase 11.

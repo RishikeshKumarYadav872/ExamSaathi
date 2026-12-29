@@ -451,6 +451,7 @@ dependencies = [
     { name = "celery", extra = ["redis"] },
     { name = "fastapi" },
     { name = "google-genai" },
+    { name = "httpx2" },
     { name = "langchain-text-splitters" },
     { name = "numpy" },
     { name = "pgvector" },
@@ -472,7 +473,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "httpx2" },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -487,6 +487,7 @@ requires-dist = [
     { name = "celery", extras = ["redis"], specifier = ">=5.7,<6" },
     { name = "fastapi", specifier = ">=0.170,<0.171" },
     { name = "google-genai", specifier = ">=3.12,<4" },
+    { name = "httpx2", specifier = ">=2.18,<3" },
     { name = "langchain-text-splitters", specifier = ">=1.2,<2" },
     { name = "numpy", specifier = ">=2.5,<3" },
     { name = "pgvector", specifier = ">=0.5.1,<0.6" },
@@ -507,7 +508,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "httpx2", specifier = ">=2.18" },
     { name = "mypy", specifier = ">=2.5" },
     { name = "pytest", specifier = ">=9.2" },
     { name = "pytest-cov", specifier = ">=7.1" },

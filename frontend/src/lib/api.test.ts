@@ -134,10 +134,33 @@ test("a downloaded file is always treated as a PDF", async () => {
 
 test("only follow-up questions name their chat", async () => {
   fetchMock.mockImplementation(async () => Response.json({}));
-  await api.ask("What?", null);
-  await api.ask("And why?", "chat-1");
+  await api.ask("What?", null, "document_only");
+  await api.ask("And why?", "chat-1", "document_web");
   expect(fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))).toEqual([
-    { question: "What?" },
-    { question: "And why?", conversation_id: "chat-1" },
+    { question: "What?", mode: "document_only" },
+    { question: "And why?", mode: "document_web", conversation_id: "chat-1" },
+  ]);
+});
+
+test("a web search says whether the student clicked", async () => {
+  fetchMock.mockImplementation(async () => Response.json({}));
+  await api.searchWeb("answer-1", false);
+  await api.searchWeb("answer-1", true);
+  const calls = fetchMock.mock.calls.map(([url, init]) => [url, JSON.parse(String(init?.body))]);
+  expect(calls).toEqual([
+    ["/api/v1/chat/answer-1/web-search", { permission: false }],
+    ["/api/v1/chat/answer-1/web-search", { permission: true }],
+  ]);
+});
+
+test("the setting is changed without touching the rest of the profile", async () => {
+  fetchMock.mockImplementation(async () => Response.json({ allow_web_search: true }));
+  expect(await api.loadAllowWebSearch()).toBe(true);
+  await api.saveAllowWebSearch(false);
+  const [url, init] = fetchMock.mock.calls[1];
+  expect([url, init?.method, init?.body]).toEqual([
+    "/api/v1/users/me",
+    "PATCH",
+    '{"allow_web_search":false}',
   ]);
 });

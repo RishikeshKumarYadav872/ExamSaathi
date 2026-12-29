@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8) and reranking (Phase 9) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9) and web search (Phase 10) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -165,7 +165,7 @@ We do not use PostgreSQL's own word splitter. It reads "CS-204" as `cs` and the 
 
 ### Chat history is never evidence
 
-History is used **only** to rewrite the question. In Document Only mode, earlier web-sourced answers are removed first. Otherwise a web fact from message 3 could quietly appear in a "document only" answer at message 5.
+History is used **only** to rewrite the question. Web-sourced answers are always left out, in both modes. Otherwise a web fact from message 3 could quietly appear in an answer "from your documents" at message 5. *Trade-off:* a follow-up question cannot refer to something that only a web answer mentioned.
 
 ## 2.3 Evidence verification
 
@@ -254,13 +254,34 @@ When the documents contain nothing useful, the student first sees "Answer not fo
 
 How we guarantee the two never mix:
 
-- **Permission is checked on the server.** The web module refuses to run without a `document_web` mode *and* consent. Hiding a button is not security.
+- **Permission is checked on the server.** The search refuses to run unless the question was asked in the `document_web` mode, the documents gave no full answer, *and* the student gave permission. Hiding a button is not security.
+- **Two requests, not one.** `POST /chat` cannot search the web at all, in any mode. The search is a second request, so the student always sees the result from the documents first, and a broken web search never costs them that result.
 - **Separate messages.** Web answers are a different message with a different `source_type`, and the prompt for one never contains text from the other.
-- **Database rule.** A document citation must have a page; a web citation must have a URL.
-- **Only the question goes to the search provider**, never PDF text.
-- **Web pages are untrusted**, the same as PDFs.
+- **Database rule.** A document citation must have a page; a web citation must have a URL. A citation must also have the same type as its message.
+- **Web pages are untrusted**, the same as PDFs. The same code checks every quote, and the same second call checks the support.
 
-The provider sits behind `WebSearchProvider.search(query)`. Tavily is one candidate; we compare options in Phase 10.
+### How we keep PDF text away from the search service
+
+"Only the question is sent" is harder than it sounds. For a follow-up question, Gemini first writes a complete version, and it uses the chat for that. "Who discovered it?" can become "Who discovered *processes that wait in a circle*?", and those words came from a private PDF.
+
+So for the web, the question is completed **again, from the student's own questions alone**. The search service and the web prompts never see an answer or a document name. The page shows what was sent as "Searched for: …".
+
+### What we chose, and the alternatives
+
+The provider sits behind `WebSearchProvider.search(query)`, so it can be replaced. We compared (2026-12-29):
+
+| Service | Free | Why (not) |
+|---|---|---|
+| **Tavily** (chosen) | 1,000 searches a month, no card | Exact pieces of page text in one request. **Its terms allow using questions to improve its products** |
+| Exa | $10 credit a month, no card | Similar privacy terms, and stricter rules about copying results. We save quotes |
+| Brave Search | $5 credit a month, card needed | Best privacy, but saving results needs a special contract |
+| Google Search inside Gemini | Not on the free tier for Gemini 3 | Its terms limit saving results, so our own quote checks and history would not fit |
+
+### Limits
+
+- **We cannot judge whether a website is reliable.** The checks prove that a page says something, not that it is true. So the page shows the address of every website and tells the student to open it.
+- We read about five pages, and only the pieces that Tavily picked from them.
+- After a partial answer, the web is asked the whole question again, not only the missing part.
 
 ## 2.6 Failure handling
 
@@ -269,6 +290,7 @@ The provider sits behind `WebSearchProvider.search(query)`. Tavily is one candid
 | Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
 | Gemini has no key | Everything except answering works |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
+| Web search fails or has no credits left | A clear error, never "nothing found on the web". The answer from the documents stays |
 | Reranker fails | Use the order of the search, log it, and still run Gates 2 and 3 |
 | User presses Stop | Browser cancels, server stops work, message saved as `stopped` |
 | Document deleted mid-chat | Its chunks are gone, so it cannot be cited in new answers |

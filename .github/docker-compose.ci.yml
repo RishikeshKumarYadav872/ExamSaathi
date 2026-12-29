@@ -1,4 +1,4 @@
-# Only for CI: replaces Gemini with a small fake server.
+# Only for CI: replaces Gemini and Tavily with small fake servers.
 # Paths start at the project folder, because docker-compose.yml is the first file.
 services:
   fake-gemini:
@@ -7,7 +7,15 @@ services:
     init: true  # Lets "docker compose stop" end it at once.
     volumes: ["./backend/tests/fake_gemini.py:/fake_gemini.py:ro"]
 
+  fake-tavily:
+    image: python:3.13-slim
+    command: ["python", "/fake_tavily.py"]
+    init: true
+    volumes: ["./backend/tests/fake_tavily.py:/fake_tavily.py:ro"]
+
   api:
     environment:
+      TAVILY_API_KEY: fake-key
+      TAVILY_BASE_URL: http://fake-tavily:9001
       GEMINI_API_KEY: fake-key
       GEMINI_BASE_URL: http://fake-gemini:9000
