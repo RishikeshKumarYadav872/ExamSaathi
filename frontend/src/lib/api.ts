@@ -51,7 +51,12 @@ export type Message = {
 
 export type Conversation = { id: string; title: string; updated_at: string };
 
-export type Profile = { full_name: string; email: string; allow_web_search: boolean };
+export type Profile = {
+  full_name: string;
+  email: string;
+  role: "user" | "admin";
+  allow_web_search: boolean;
+};
 
 /** What the server does right now. `reading` has the names of the documents or websites. */
 export type Step = {
@@ -127,6 +132,97 @@ export type MaterialDetail = Material & { sections: MaterialSection[] };
 export type MaterialRequest = {
   path: "summary" | "quiz" | "flashcards" | "compare";
   body: Record<string, unknown>;
+};
+
+export type SearchMethod = "vector" | "keywords" | "hybrid" | "hybrid+";
+type Split = "test" | "development";
+
+/** All from 0 to 1, except the time. */
+export type SearchScore = {
+  recall_1: number;
+  recall_3: number;
+  recall_5: number;
+  recall_8: number;
+  precision_3: number;
+  precision_8: number;
+  reciprocal_rank: number;
+};
+
+type Latency = { average_ms: number; p95_ms: number };
+
+export type Comparison = {
+  first: SearchMethod;
+  second: SearchMethod;
+  measure: "recall_8" | "reciprocal_rank";
+  better: number;
+  worse: number;
+  difference: number;
+  interval_95: [number, number];
+};
+
+export type SearchSummary = {
+  split: Split;
+  questions: number;
+  methods: Record<SearchMethod, SearchScore & { latency: Latency }>;
+  comparisons: Comparison[];
+};
+
+export type Share = { count: number; of: number; interval_95: [number, number] };
+type Grade = "faithfulness" | "answer_relevancy" | "context_precision" | "context_recall";
+
+/** null always means: not measured. */
+export type AnswerSummary = {
+  split: Split;
+  questions: number;
+  without_problems: Share;
+  right_to_answer_or_refuse: Share;
+  wrongly_answered: Share | null;
+  wrongly_refused: Share | null;
+  latency: Latency;
+  average_input_tokens: number;
+  average_output_tokens: number;
+  answer_cost: number | null;
+  judge_cost: number | null;
+} & Record<Grade, { mean: number; questions: number } | null>;
+
+export type EvaluationRun = {
+  id: string;
+  kind: "search" | "answers";
+  method: SearchMethod | null;
+  with_judge: boolean;
+  status: StudyDocument["status"];
+  steps_done: number;
+  steps_total: number;
+  error_code: string | null;
+  error_message: string | null;
+  settings: Record<string, string | number>;
+  git_commit: string;
+  created_at: string;
+  summary: { search: SearchSummary[]; answers: AnswerSummary[] } | null;
+};
+
+export type QuestionResult = {
+  id: string;
+  type: string;
+  split: Split;
+  question: string;
+  expected: string;
+  search: Record<SearchMethod, SearchScore> | null;
+  answer: {
+    status: NonNullable<Message["answer_status"]>;
+    text: string;
+    citations: string[];
+    problems: string[];
+    milliseconds: number;
+    judge: Record<Grade, number | null> | null;
+  } | null;
+};
+
+export type EvaluationDetail = EvaluationRun & { results: QuestionResult[] };
+export type EvaluationRequest = {
+  kind: EvaluationRun["kind"];
+  method?: SearchMethod;
+  judge?: boolean;
 };
 
 export class ApiError extends Error {
@@ -404,6 +500,28 @@ export async function retryMaterial(id: string): Promise<void> {
 
 export async function deleteMaterial(id: string): Promise<void> {
   await call(`/learning/${id}`, { method: "DELETE" });
+}
+
+/** The API allows these four only to admins. */
+export async function listEvaluations(): Promise<{
+  items: EvaluationRun[];
+  can_measure_answers: boolean;
+}> {
+  const response = await call("/evaluation/results");
+  return (await response.json()) as { items: EvaluationRun[]; can_measure_answers: boolean };
+}
+
+export async function loadEvaluation(id: string): Promise<EvaluationDetail> {
+  const response = await call(`/evaluation/results/${encodeURIComponent(id)}`);
+  return (await response.json()) as EvaluationDetail;
+}
+
+export async function startEvaluation(request: EvaluationRequest): Promise<void> {
+  await call("/evaluation/run", asJson(request));
+}
+
+export async function continueEvaluation(id: string): Promise<void> {
+  await call(`/evaluation/results/${id}/continue`, { method: "POST" });
 }
 
 export async function listConversations(

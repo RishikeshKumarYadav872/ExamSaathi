@@ -18,11 +18,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
+from app.evaluation.dataset import FOLDER, load_documents  # noqa: E402
+from app.evaluation.library import Library  # noqa: E402
+from app.evaluation.measures import compare, score_retrieval  # noqa: E402
 from app.providers import reranker  # noqa: E402
 from app.repositories.chunks import SearchHit  # noqa: E402
 from app.services.ranking import fuse  # noqa: E402
-from scripts.compare_search import compare, load_extra, load_search_questions  # noqa: E402
-from scripts.evaluate import FOLDER, Library, load_documents, score_retrieval  # noqa: E402
+from scripts.compare_search import load_extra, load_search_questions  # noqa: E402
 
 READ_BY_GEMINI = 8
 CODES = 40

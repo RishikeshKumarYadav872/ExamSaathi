@@ -7,6 +7,7 @@ from app.worker.celery_app import celery_app
 PROCESS_DOCUMENT = "documents.process"
 REQUEUE_OVERDUE = "documents.requeue_overdue"
 MAKE_STUDY_MATERIAL = "study.make"
+EVALUATE = "study.evaluate"
 
 
 def send_process_document(job_id: uuid.UUID) -> None:
@@ -16,3 +17,7 @@ def send_process_document(job_id: uuid.UUID) -> None:
 
 def send_make_study_material(material_id: uuid.UUID) -> None:
     celery_app.send_task(MAKE_STUDY_MATERIAL, args=[str(material_id)], retry=False)
+
+
+def send_evaluate(run_id: uuid.UUID) -> None:
+    celery_app.send_task(EVALUATE, args=[str(run_id)], retry=False)

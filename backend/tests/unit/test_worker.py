@@ -29,7 +29,7 @@ def test_only_study_material_goes_to_the_worker_with_the_key() -> None:
     def queue_of(task: str) -> str:
         return str(celery_app.amqp.router.route({}, task)["queue"].name)
 
-    assert queue_of(queue.MAKE_STUDY_MATERIAL) == "study"
+    assert queue_of(queue.MAKE_STUDY_MATERIAL) == queue_of(queue.EVALUATE) == "study"
     assert queue_of(queue.PROCESS_DOCUMENT) == queue_of(queue.REQUEUE_OVERDUE) == "celery"
 
 

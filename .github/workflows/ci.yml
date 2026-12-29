@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - run: cp .env.example .env
-      - run: docker compose up --build --detach
+      - run: GIT_COMMIT=${GITHUB_SHA::7} docker compose up --build --detach
       - name: Wait until the API is ready
         run: curl --fail --silent --show-error --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/ready
       - name: Check that the frontend can reach the API
@@ -241,6 +241,21 @@ jobs:
           docker compose logs study-worker | grep study_finished
           test -z "$(docker compose logs worker | grep study_finished)"
           docker compose exec -T study-worker sh -c 'test -z "$(find /data/storage -name "*.pdf")"'  # It never needs the PDFs.
+
+          # Measuring quality: only for admins, with the real models and the real RAGAS. The
+          # fake Gemini "answers" everything, so exactly the questions without an answer are wrong.
+          test "$(curl -sS -o /dev/null -w '%{http_code}' "$web/evaluation/results" -H "$auth")" = 403
+          docker compose exec -T api python -m app.make_admin ci@example.com
+          measure() {
+            run=$(curl --fail-with-body -sS "$web/evaluation/run" -H "$auth" -H 'Content-Type: application/json' -d "$1" | jq -er .id)
+            timeout 400 sh -c "until curl --fail-with-body -sS '$web/evaluation/results/$run' -H '$auth' | tee run.json | jq -e '.status == \"completed\"' > /dev/null; do sleep 2; done" || { jq 'del(.results)' run.json; return 1; }
+          }
+          measure '{"kind":"search"}'
+          jq -c '.summary.search[] | [.split, .questions, (.methods | map_values([.recall_8, .reciprocal_rank, .latency.average_ms]))]' run.json
+          jq -e '.git_commit == "'"${GITHUB_SHA::7}"'" and .summary.search[0].questions == 25 and .summary.search[0].methods["hybrid+"].recall_8 > 0.95' run.json
+          measure '{"kind":"answers"}'
+          jq -c '.summary.answers[0]' run.json
+          jq -e '.summary.answers[0] | .questions == 30 and .wrongly_answered.count == 5 and .wrongly_refused.count == 0 and .faithfulness == {"mean": 1, "questions": 30} and .context_recall.questions == 25' run.json
 
           docker compose stop fake-tavily
           docker compose stop fake-gemini

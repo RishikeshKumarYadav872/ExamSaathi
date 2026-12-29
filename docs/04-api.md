@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search, chat and learning endpoints are built (Phases 1 to 12). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search, chat, learning and evaluation endpoints are built (Phases 1 to 13). FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -223,8 +223,26 @@ If the work itself fails, `error_code` says why, and `error_message` says it in 
 | Method and path | Purpose |
 |---|---|
 | `POST /evaluation/run` | Start a run in the background, 202 |
-| `GET /evaluation/results` | Compare runs |
-| `GET /evaluation/results/{run_id}` **+** | Result for each question |
+| `GET /evaluation/results` | The newest runs with their summaries |
+| `GET /evaluation/results/{run_id}` **+** | Also the result for each question |
+| `POST /evaluation/results/{run_id}/continue` **+** | Continue a run that stopped, for example at the free limit |
+
+```json
+{ "kind": "answers", "method": "hybrid+", "judge": true }
+```
+
+- `kind: "search"` compares all four methods and is free. `kind: "answers"` lets Gemini answer all questions with one method (`vector`, `keywords`, `hybrid` or `hybrid+`). `judge` adds the RAGAS grades.
+- **`null` means "not measured"**, never zero.
+- A normal user gets 403 for all four. There is no endpoint to become an admin: that needs a command on the server.
+
+| Error | Status | Meaning |
+|---|---|---|
+| `EVALUATION_RUNNING` | 409 | Only one at a time, because two would slow each other down and falsify the times |
+| `NOT_INTERRUPTED` | 409 | It is finished already |
+| `EVALUATION_NOT_FOUND` | 404 | No such run |
+| `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
+
+If a run stops, `error_code` is `MODEL_UNAVAILABLE` (busy, or the daily limit), `SETTINGS_CHANGED` (the rest would not fit the first part) or `EVALUATION_FAILED` (our problem).
 
 ## 4.6 Health
 

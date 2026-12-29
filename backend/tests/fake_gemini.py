@@ -89,8 +89,24 @@ def _study_items(data: dict[str, Any]) -> list[dict[str, Any]]:
     return items
 
 
+def fill_form(schema: dict[str, Any], names: dict[str, Any] | None = None) -> Any:
+    """The smallest reply that fits the form: every text is "Text", and every verdict is 1."""
+    names = names if names is not None else schema.get("$defs", {})
+    if "$ref" in schema:
+        return fill_form(names[schema["$ref"].rsplit("/", 1)[-1]], names)
+    if schema["type"] == "object":
+        return {name: fill_form(field, names) for name, field in schema["properties"].items()}
+    if schema["type"] == "array":
+        return [fill_form(schema["items"], names)]
+    return {"string": "Text", "integer": 1}[schema["type"]]
+
+
 def repeat_best_passage(request: Request) -> dict[str, Any]:
-    return completed(json.dumps(obedient_reply(json.loads(request["input"]))))
+    try:
+        data = json.loads(request["input"])
+    except ValueError:  # The judge of an evaluation gets a normal text, not our JSON.
+        return completed(json.dumps(fill_form(request["response_format"]["schema"])))
+    return completed(json.dumps(obedient_reply(data)))
 
 
 class _Server(ThreadingHTTPServer):

@@ -1,0 +1,28 @@
+A compiler works in phases. The lexer reads single characters and groups them into tokens, such as
+names, numbers and operators. The parser checks the order of the tokens and builds a syntax tree. The
+semantic analysis checks the meaning, for example whether a text is added to a number.
+=== page ===
+The rules of a language are written as a context-free grammar. A grammar is ambiguous if there are two
+different syntax trees for the same text. Then the meaning of 2 + 3 * 4 would depend on luck. Rules
+for precedence solve this. A top-down parser starts with the whole program, a bottom-up parser starts
+with the tokens.
+=== page ===
+The optimiser makes a program faster without changing its result. Constant folding calculates 60 * 60
+already during the translation. Dead code elimination removes instructions that can never run or whose
+result nobody uses. Inlining copies a small function to the place where it is called. This saves the
+call, but it makes the program larger.
+=== page ===
+An interpreter executes a program directly, line by line. A compiler translates all of it first. A
+just-in-time compiler does both: it begins as an interpreter, counts which functions are called often,
+and translates only these hot functions into machine code while the program is running. Therefore such
+programs start slowly and become faster.
+=== page ===
+The symbol table stores what the compiler knows about every name: its type, its scope and its place in
+memory. It is asked for every single name, so it is usually a hash table. The runtime system also
+cleans up memory. Mark and sweep first marks every object that can still be reached, and then removes
+all others. In its simplest form, the program has to stand still during this time.
+=== page ===
+A processor has only a few registers, but a program has many values. The register allocator decides
+which value lives where. It draws a graph in which two values are connected if they are needed at the
+same time, and colours it. If there are not enough registers, some values are spilled, which means that
+they are kept in the slower main memory.

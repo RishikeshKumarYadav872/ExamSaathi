@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8, the source type of answers and citations in Phase 10, and the three `study_…` tables in Phase 12. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8, the source type of answers and citations in Phase 10, the three `study_…` tables in Phase 12, and `evaluation_runs` and `evaluation_results` in Phase 13. `conversation_documents` is still a plan.
 
 ## 3.1 ER diagram
 
@@ -155,19 +155,27 @@ erDiagram
     }
     evaluation_runs {
         uuid id PK
-        text config_name
-        jsonb config
-        text dataset_version
+        text kind "search or answers"
+        text method "only for answers"
+        bool with_judge
+        jsonb settings
         text git_commit
         jsonb summary
+        text status
+        text error_code
+        int steps_done
+        int steps_total
+        int attempts
+        int failures
+        timestamptz next_check_at
         timestamptz created_at
+        timestamptz finished_at
     }
     evaluation_results {
         uuid id PK
         uuid run_id FK
         text question_id
-        jsonb metrics
-        jsonb output
+        jsonb scores
     }
 ```
 
@@ -177,10 +185,11 @@ I added seven tables to your list:
 - `conversation_documents`: records which PDFs a chat uses.
 - `message_citations`: citations as real rows we can validate. A citation points to a document or to a web page.
 - `evaluation_results`: a score for each question, not just averages.
-
 - `study_materials`, `study_material_documents` and `study_items`: one summary or quiz, the documents it was made from, and its facts or questions.
 
 **Why one table for all kinds of study material, with `content` as JSON?** We always read a material as a whole and never search inside it. A flashcard and a comparison look very different, so normal columns would mean a table for each kind, or many empty columns. Pydantic checks the JSON when we write and when we read it. *Trade-off:* the database itself cannot check what is inside.
+
+**Evaluation runs belong to nobody.** They contain only our sample questions, no data of students, so there is no `user_id`. The API lets only admins in. The questions stay in a file in Git, because that shows when each one was written; the tables keep only their IDs.
 
 **Why is a material its own job?** A document can be processed again, so it has a history of jobs. A material is made once, so a second table would always have exactly one row for it.
 
@@ -208,6 +217,7 @@ Code can have bugs. Database constraints still hold.
 | Text from a deleted document cannot stay behind | The foreign key from `study_material_documents` has no `CASCADE`: deleting a document **fails** while material made from it exists. So the code has to delete that first |
 | A repeated step cannot save its facts twice | `UNIQUE (material_id, step, position)` |
 | Only comparisons have a topic, only questions have a number | `CHECK` on `kind` |
+| A question that is measured twice counts once | `UNIQUE (run_id, question_id)` |
 | One active job per document | Partial unique index where status is `pending` or `processing` |
 
 **Why store `user_id` on chunks as well?** It repeats data, which normalisation usually avoids. But chunk search is our most frequent and most sensitive query, so filtering directly is faster and safer. The composite key stops the copies from disagreeing. This is *controlled denormalisation*.
@@ -237,6 +247,7 @@ An index is like the index of a book: faster to find, but it uses space and slow
 | B-tree `study_materials (user_id, created_at)` | "My study material, newest first" |
 | B-tree `study_materials (next_check_at)`, unfinished only | Finding interrupted material every minute |
 | B-tree `study_material_documents (document_id, user_id)` | Deleting a document, and the material of one document |
+| B-tree `evaluation_runs (next_check_at)`, unfinished only | Finding interrupted measurements every minute |
 | B-tree `document_chunks (user_id, document_id)` | Every vector search: finds one student's chunks, which are then compared exactly |
 | B-tree `conversations (user_id, updated_at)` | Chat list, last used first |
 | Unique B-tree `messages (conversation_id, position)` | Opening a chat, in the right order |

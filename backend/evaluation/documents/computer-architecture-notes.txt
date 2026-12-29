@@ -1,0 +1,23 @@
+Fast memory is small and slow memory is big. A register answers in less than one nanosecond, the main
+memory needs about 100. The cache between them keeps copies of data that was used recently, because
+programs usually need the same data again soon. If the data is not in the cache, this is called a cache
+miss, and the processor has to wait for the main memory.
+=== page ===
+Pipelining works like washing clothes: while one load dries, the next one is already in the machine.
+The processor divides an instruction into stages and begins the next one before the first is finished.
+A data hazard occurs when an instruction needs a result that is not ready yet. At a branch, the
+processor guesses which way the program goes. A wrong guess costs the work of several stages.
+=== page ===
+Two's complement stores negative numbers. To change the sign, all bits are turned around and one is
+added. With 8 bits, the numbers from -128 to 127 can be stored. If a result does not fit, an overflow
+occurs: 127 plus 1 becomes -128, and most processors only set a flag.
+=== page ===
+Floating point numbers store a sign, an exponent and a fraction in binary. Many short decimal
+numbers, such as 0.1, have no exact binary form, so the computer stores the nearest one. That is why
+0.1 + 0.2 is not exactly 0.3. Never compare such numbers with equality, and store money as whole
+paise.
+=== page ===
+When a program changes data in the cache, the main memory must learn about it. Write-through writes
+both at once, which is simple but slow. Write-back writes only the cache, and copies the data to the
+main memory later, when its place is needed. This is faster, but if the power fails before that, the
+newest data is lost.

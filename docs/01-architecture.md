@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 12 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 13 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -134,6 +134,9 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **Our own search for the quote in the PDF**, not the one in PDF.js (Phase 11) | Theirs searches the whole document and could jump to a different page than the cited one. Ours looks only at the cited page, and says so if it finds nothing |
 | **Study material is its own job, saved step by step** (Phase 12) | A long summary needs about 50 calls. If Gemini is busy after part 17, the next attempt continues with part 18, and no call is paid twice |
 | **A long document is read in parts of 20 passages** (Phase 12) | Language models skip the middle of long texts. In small parts, every page gets attention, and quotes stay easy to check |
+| **A measurement is a job in the app, not only a script** (Phase 13) | The dashboard shows only what the app itself measured and saved, with its settings and Git commit. The script uses the same code |
+| **Sample documents are searched in memory** (Phase 13) | So test texts never appear between the documents of a student. The ranking code is the app's own, only PostgreSQL is left out. So the search times on the dashboard do not include the database |
+| **RAGAS gets our Gemini connection and our embedding model** (Phase 13) | It needs no second key and follows our time limits. By default it reports to its makers how it is used; we switch that off. *Price:* about 40 more packages, which make the backend image 600 MB bigger |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |
@@ -146,7 +149,7 @@ The model name is a setting, never hard-coded. Prices are from Google's pricing 
 | Model | Input | Output | Use |
 |---|---|---|---|
 | `gemini-3.5-flash-lite` | $0.30 | $2.50 | Suggested default for development |
-| `gemini-helium` | $1.50 | $7.50 | Compare in Phase 13 if quality is not enough |
+| `gemini-helium` | $1.50 | $7.50 | Compare when real answers have been measured |
 
 Both also list a free tier.
 
@@ -179,12 +182,14 @@ ExamSaathi/
 │   │   ├── repositories/       # queries, always scoped to a user
 │   │   ├── services/           # business rules: chat, understanding, answering, quotes, verification
 │   │   ├── ingestion/          # extract, clean, chunk, embed
+│   │   ├── evaluation/         # questions, measures, RAGAS
 │   │   ├── providers/          # llm, web_search, storage
 │   │   └── worker/             # Celery app and tasks
+│   ├── evaluation/             # questions, sample documents, results
+│   ├── scripts/                # measurements and downloads, run by hand
 │   └── tests/                  # unit, integration, fixtures
-├── frontend/
-│   └── src/                    # app (pages), components, features, lib
-└── evaluation/                 # dataset, sample PDFs, scripts, results
+└── frontend/
+    └── src/                    # app (pages), components, features, lib
 ```
 
 ## 1.7 Running costs to expect

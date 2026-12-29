@@ -1,11 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from "react";
 
 import { Page } from "@/components/app/page";
 import { useWorkspace } from "@/components/app/workspace";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { messageOf, saveProfile } from "@/lib/api";
 import { applyTheme, readTheme, type Theme, THEMES } from "@/lib/theme";
@@ -93,6 +94,13 @@ export function SettingsPage() {
           </li>
         </ul>
       </Section>
+      {profile.role === "admin" && (
+        <Section title="Quality">
+          <Link href="/evaluation" className={buttonClass({ variant: "outline" })}>
+            Open the evaluation
+          </Link>
+        </Section>
+      )}
       <Section title="This device">
         <Button
           variant="outline"

@@ -13,9 +13,9 @@ import torch
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from app.core.config import get_settings
+from app.evaluation.dataset import load_documents
 from app.ingestion.chunk import split_pages
 from app.providers import embeddings, reranker
-from scripts.evaluate import load_documents
 
 QUESTION = "What happens if the power fails in the middle of a transaction?"
 

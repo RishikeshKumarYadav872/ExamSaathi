@@ -5,19 +5,13 @@ from collections import Counter
 
 import pytest
 
+from app.evaluation.dataset import Question, load_dataset, load_documents
+from app.evaluation.library import Library
+from app.evaluation.measures import check_answer, compare, contains, score_retrieval
 from app.repositories.chunks import SearchHit
-from scripts.compare_search import compare, load_search_questions, load_unanswerable_questions
-from scripts.evaluate import (
-    Library,
-    Question,
-    check_answer,
-    contains,
-    load_cases,
-    load_dataset,
-    load_documents,
-    prepare,
-    score_retrieval,
-)
+from app.services.evaluation import questions_for
+from scripts.compare_search import load_search_questions, load_unanswerable_questions
+from scripts.evaluate import load_cases, prepare
 
 DATASET = load_dataset()
 BY_ID = {question.id: question for question in DATASET.questions}
@@ -29,16 +23,19 @@ def library() -> Library:
 
 
 def test_the_set_covers_every_kind_of_question() -> None:
-    assert len(BY_ID) == len(DATASET.questions) == 21
-    assert Counter(question.type for question in DATASET.questions) == {
-        "one_chunk": 5,
-        "several_chunks": 2,
-        "several_documents": 2,
-        "conflict": 2,
-        "absent": 3,
+    assert len(BY_ID) == len(DATASET.questions) == 51
+    assert Counter(question.split for question in DATASET.questions) == {
+        "development": 21,
+        "test": 30,
+    }
+    assert Counter(q.type for q in DATASET.questions if q.split == "test") == {
+        "one_chunk": 8,
+        "several_chunks": 5,
+        "several_documents": 5,
+        "conflict": 3,
+        "absent": 5,
         "partial": 2,
         "agreement": 1,
-        "follow_up": 3,
         "malicious": 1,
     }
 
@@ -67,7 +64,7 @@ def test_the_cases_for_the_checker_are_real(library: Library) -> None:
 
 
 def test_search_does_not_get_worse(library: Library) -> None:
-    with_evidence = [question for question in DATASET.questions if question.evidence]
+    with_evidence = [q for q in DATASET.questions if q.evidence and q.split == "development"]
     scores = [
         score_retrieval(q.evidence, library.search(q.standalone or q.question, 8))
         for q in with_evidence
@@ -104,10 +101,17 @@ def test_the_combined_order_keeps_its_measured_quality(library: Library) -> None
         method: sum(score["reciprocal_rank"] for score in rows) / len(rows)
         for method, rows in scores.items()
     }
-    # Measured when this test was written: 0.881 and 0.907. One question of 53 is not found.
-    assert mean["hybrid"] >= 0.87
-    assert mean["hybrid+"] >= 0.90
+    # Measured with 20 documents: 0.867 and 0.898. One question of 53 is not found. With the
+    # first 14 documents it was 0.881 and 0.907: more documents make finding harder.
+    assert mean["hybrid"] >= 0.86
+    assert mean["hybrid+"] >= 0.89
     assert [score["recall"] for score in scores["hybrid+"]].count(1.0) >= 52
+
+
+def test_search_is_only_measured_where_something_can_be_found() -> None:
+    assert all(question.evidence for question in questions_for("search"))
+    assert len(questions_for("search")) == 42
+    assert questions_for("answers") == DATASET.questions
 
 
 def test_there_are_questions_without_an_answer() -> None:
@@ -124,12 +128,12 @@ def test_the_three_methods_really_differ(library: Library) -> None:
 
 def test_comparing_question_by_question() -> None:
     same = compare([1, 0.5, 0], [1, 0.5, 0])
-    assert same == {"better": 0, "worse": 0, "difference": 0, "interval_95": [0, 0]}
+    assert same == {"better": 0, "worse": 0, "difference": 0, "interval_95": (0, 0)}
     clear = compare([0.0] * 20, [1.0] * 19 + [0.0])
     assert (clear["better"], clear["worse"], clear["difference"]) == (19, 0, 0.95)
     # As many wins as losses: the interval must contain 0.
     mixed = compare([0.0, 1.0] * 10, [1.0, 0.0] * 10)
-    assert isinstance(mixed["interval_95"], list)
+    assert isinstance(mixed["interval_95"], tuple)
     assert mixed["interval_95"][0] < 0 < mixed["interval_95"][1]
 
 
