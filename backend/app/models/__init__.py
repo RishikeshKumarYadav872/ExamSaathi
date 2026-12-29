@@ -4,6 +4,7 @@ from app.models.base import Base
 from app.models.conversation import Conversation
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
+from app.models.evaluation import EvaluationResult, EvaluationRun
 from app.models.message import Message
 from app.models.message_citation import MessageCitation
 from app.models.processing_job import ProcessingJob
@@ -16,6 +17,8 @@ __all__ = [
     "Conversation",
     "Document",
     "DocumentChunk",
+    "EvaluationResult",
+    "EvaluationRun",
     "Message",
     "MessageCitation",
     "ProcessingJob",

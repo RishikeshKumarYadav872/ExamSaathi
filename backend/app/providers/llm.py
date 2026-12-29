@@ -112,11 +112,11 @@ class GeminiModel:
 
 
 @lru_cache
-def _gemini(timeout_seconds: float, max_output_tokens: int) -> GeminiModel:
+def _gemini(timeout_seconds: float, max_output_tokens: int, model: str = "") -> GeminiModel:
     settings = get_settings()
     return GeminiModel(
         settings.gemini_api_key.get_secret_value(),
-        settings.gemini_model,
+        model or settings.gemini_model,
         timeout_seconds=timeout_seconds,
         max_output_tokens=max_output_tokens,
         base_url=settings.gemini_base_url or None,
@@ -137,3 +137,13 @@ def get_study_llm() -> LanguageModel:
     """For the study worker. Its replies are longer, and nobody waits for them."""
     settings = get_settings()
     return _gemini(settings.study_timeout_seconds, settings.study_max_output_tokens)
+
+
+def get_judge_llm() -> LanguageModel:
+    """Grades answers in an evaluation."""
+    settings = get_settings()
+    return _gemini(
+        settings.study_timeout_seconds,
+        settings.study_max_output_tokens,
+        settings.evaluation_judge_model,
+    )

@@ -20,6 +20,7 @@ dependencies = [
     "pyjwt>=2.15,<3",
     "pypdfium2>=5.16,<6",
     "python-multipart>=0.0.20",
+    "ragas>=0.4.4,<0.5",
     "redis>=8.2,<9",
     "sentence-transformers>=6.3,<7",
     "sqlalchemy>=2.1,<2.2",

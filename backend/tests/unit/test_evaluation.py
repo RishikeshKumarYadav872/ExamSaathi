@@ -5,19 +5,12 @@ from collections import Counter
 
 import pytest
 
+from app.evaluation.dataset import Question, load_dataset, load_documents
+from app.evaluation.library import Library
+from app.evaluation.measures import check_answer, compare, contains, score_retrieval
 from app.repositories.chunks import SearchHit
-from scripts.compare_search import compare, load_search_questions, load_unanswerable_questions
-from scripts.evaluate import (
-    Library,
-    Question,
-    check_answer,
-    contains,
-    load_cases,
-    load_dataset,
-    load_documents,
-    prepare,
-    score_retrieval,
-)
+from scripts.compare_search import load_search_questions, load_unanswerable_questions
+from scripts.evaluate import load_cases, prepare
 
 DATASET = load_dataset()
 BY_ID = {question.id: question for question in DATASET.questions}
@@ -70,7 +63,7 @@ def test_the_cases_for_the_checker_are_real(library: Library) -> None:
 
 
 def test_search_does_not_get_worse(library: Library) -> None:
-    with_evidence = [question for question in DATASET.questions if question.evidence]
+    with_evidence = [q for q in DATASET.questions if q.evidence and q.split == "development"]
     scores = [
         score_retrieval(q.evidence, library.search(q.standalone or q.question, 8))
         for q in with_evidence
@@ -127,12 +120,12 @@ def test_the_three_methods_really_differ(library: Library) -> None:
 
 def test_comparing_question_by_question() -> None:
     same = compare([1, 0.5, 0], [1, 0.5, 0])
-    assert same == {"better": 0, "worse": 0, "difference": 0, "interval_95": [0, 0]}
+    assert same == {"better": 0, "worse": 0, "difference": 0, "interval_95": (0, 0)}
     clear = compare([0.0] * 20, [1.0] * 19 + [0.0])
     assert (clear["better"], clear["worse"], clear["difference"]) == (19, 0, 0.95)
     # As many wins as losses: the interval must contain 0.
     mixed = compare([0.0, 1.0] * 10, [1.0, 0.0] * 10)
-    assert isinstance(mixed["interval_95"], list)
+    assert isinstance(mixed["interval_95"], tuple)
     assert mixed["interval_95"][0] < 0 < mixed["interval_95"][1]
 
 

@@ -12,7 +12,6 @@ other texts that no question is about, here the guides that come with Next.js.
 
 import argparse
 import json
-import random
 import statistics
 import sys
 from collections.abc import Sequence
@@ -23,17 +22,17 @@ from typing import Literal
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from app.core.config import get_settings  # noqa: E402
-from app.providers import embeddings, reranker  # noqa: E402
-from scripts.evaluate import (  # noqa: E402
+from app.evaluation.dataset import (  # noqa: E402
     FOLDER,
     Evidence,
-    Library,
-    Method,
+    Question,
     Strict,
     load_dataset,
     load_documents,
-    score_retrieval,
 )
+from app.evaluation.library import Library, Method  # noqa: E402
+from app.evaluation.measures import compare, score_retrieval  # noqa: E402
+from app.providers import embeddings, reranker  # noqa: E402
 
 METHODS: tuple[Method, ...] = ("vector", "keywords", "hybrid", "vector+", "hybrid+")
 DEPTHS = (1, 3, 5, 8, 20)
@@ -64,18 +63,20 @@ def _load() -> SearchDataset:
     return SearchDataset.model_validate_json((FOLDER / "search_questions.json").read_text("utf-8"))
 
 
+def _earlier() -> list[Question]:
+    # Not the test questions: this script helps to choose settings.
+    return [q for q in load_dataset().questions if q.split == "development"]
+
+
 def load_unanswerable_questions() -> list[str]:
-    earlier = [q.standalone or q.question for q in load_dataset().questions if not q.evidence]
-    return _load().unanswerable + earlier
+    return _load().unanswerable + [q.full_question for q in _earlier() if not q.evidence]
 
 
 def load_search_questions() -> list[SearchQuestion]:
     """The questions written for this comparison, and the earlier ones that have an answer."""
     return _load().questions + [
-        SearchQuestion(
-            id=q.id, type="earlier", question=q.standalone or q.question, evidence=q.evidence
-        )
-        for q in load_dataset().questions
+        SearchQuestion(id=q.id, type="earlier", question=q.full_question, evidence=q.evidence)
+        for q in _earlier()
         if q.evidence
     ]
 
@@ -90,23 +91,6 @@ def measure(library: Library, question: SearchQuestion, method: Method) -> dict[
     result[f"precision@{READ_BY_GEMINI}"] = read["precision"]
     result["reciprocal_rank"] = read["reciprocal_rank"]
     return result
-
-
-def compare(first: Sequence[float], second: Sequence[float]) -> dict[str, float | list[float]]:
-    """Question by question: is the second method better, and could that be luck?
-
-    The interval comes from drawing the questions again many times (bootstrap). If it contains
-    0, the difference may be only luck.
-    """
-    differences = [b - a for a, b in zip(first, second, strict=True)]
-    rng = random.Random(1)  # noqa: S311 - for statistics, not for security
-    means = sorted(statistics.mean(rng.choices(differences, k=len(first))) for _ in range(5000))
-    return {
-        "better": sum(d > 0 for d in differences),
-        "worse": sum(d < 0 for d in differences),
-        "difference": round(statistics.mean(differences), 3),
-        "interval_95": [round(means[124], 3), round(means[4875], 3)],
-    }
 
 
 def best_scores(library: Library, questions: Sequence[str]) -> dict[str, float]:

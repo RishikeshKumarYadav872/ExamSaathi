@@ -85,6 +85,13 @@ class Settings(BaseSettings):
     study_timeout_seconds: float = Field(default=60, gt=0)
     study_max_output_tokens: int = Field(default=8192, gt=0)
 
+    # Measuring quality. The judge grades answers. Empty: the same model that writes them.
+    evaluation_judge_model: str = ""
+    # Time between two calls to Gemini. Free keys allow only a few calls per minute.
+    evaluation_seconds_between_calls: float = Field(default=4, ge=0, le=60)
+    # Written into every result, to know which code was measured. Filled when Docker builds.
+    git_commit: str = "unknown"
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"
