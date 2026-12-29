@@ -150,8 +150,9 @@ def test_progress_of_a_web_search(asha: ChatStudent, model: FakeModel, app: Any)
 
 @pytest.mark.parametrize("steps_before_stop", [1, 2, 3, 4, 5])
 def test_stop_a_web_search_at_every_step(
-    asha: ChatStudent, model: FakeModel, session: Session, steps_before_stop: int
+    asha: ChatStudent, model: FakeModel, session: Session, app: Any, steps_before_stop: int
 ) -> None:
+    app.dependency_overrides[get_web_search] = FakeWeb
     model.found = False
     answer_id = uuid.UUID(asha.chat_ok(mode="document_web")["answer"]["id"])
     model.found = True
