@@ -16,8 +16,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 8. Hybrid retrieval | Approved (2026-12-29) |
 | 9. Reranking | Approved (2026-12-29) |
 | 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
-| 11. Frontend and chat | **Waiting for approval:** built and tested; not yet used in a browser with the real API |
-| 12. Learning features | Not started |
+| 11. Frontend and chat | Approved (2026-12-29); not yet used in a browser with the real API |
+| 12. Learning features | **Waiting for approval:** built and tested; not yet tried with the real Gemini |
 | 13. Evaluation | Not started |
 | 14. Security and performance | Not started |
 | 15. Testing | Not started |
@@ -534,3 +534,52 @@ We also tried the finished build by hand in a real browser, at desktop and phone
 - The choice of documents and the mode are not saved with a chat. An old chat opens with "All documents" and "Documents only".
 - The history has no search yet.
 - The whole PDF is loaded before the first page appears, up to 25 MB.
+
+## Phase 12 (2026-12-29)
+
+### Built
+
+- **Eight kinds of study material** from the student's own PDFs: summary, chapter summaries, revision notes, multiple-choice quiz, flashcards, short questions, important questions, and a comparison of two to four documents.
+- **Every fact has a page number.** A click opens the PDF there with the quote marked, as in the chat.
+- **Checks before anything is shown:** code looks for the exact quote, and a second call judges whether it supports the fact. Quiz questions must also be solved by a second call that does not know the key ([why](docs/02-rag-pipeline.md)).
+- **Chapters** are found while a PDF is processed, from its bookmarks or from headings such as "Unit 3". The student can choose a chapter or pages.
+- **Work in the background, step by step.** If Gemini is busy, it continues later where it stopped.
+- **A second worker** for this work. The worker that opens PDFs still has no Gemini key.
+- **Pages:** "Learn" with a form and a list; a quiz with one question at a time and instant feedback; flashcards that repeat until all are known.
+- **Limits:** 5 requests a minute and 20 a day, 3 running at once, 200 stored.
+- Deleting a document also deletes everything that was made from it.
+
+Three new tables (migration 0010). No new package.
+
+### Tested
+
+[CI run 52473006461](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52473006461):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 480 passed |
+| Tests with real PostgreSQL and Redis | 269 passed |
+| Page tests | 114 passed |
+| The whole system in Docker, with a fake Gemini | Passed. New: a real PDF becomes a summary and a quiz in the study worker, through the page's server |
+
+We also tried the finished build by hand in a real browser, with a stand-in API: quiz, flashcards, summaries, important questions and comparison, a failure with "Try again", deleting, keyboard use, phone and desktop, light and dark.
+
+**Can the tests fail?** We broke the code in 114 ways, one at a time. At first only 89 were caught. For 22 we improved the tests. The other three showed code that did nothing, which we removed. All 112 that still apply are caught now. The most important gap: no test noticed when one student's material counted towards another student's limit.
+
+**Mistakes found on the way**
+
+- The page's server passes on only addresses from a fixed list, and the new ones were missing. So "Learn" could not work at all, although every other test was green. The browser check and the Docker test both found it. A new test now compares the list with the addresses that the page uses.
+- "All of the above" was accepted as an option, although we mix the options afterwards.
+- After "Show the answer" on a flashcard, the keyboard had no place on the page any more.
+- A lock and a counter reset did nothing. They are removed.
+
+### Known limitations
+
+- **Nobody knows yet how good the material is.** The real Gemini has never written any. Our tests prove that unsupported facts are removed, not that a summary is useful.
+- The second check is a language model too, so it can be wrong. The page tells the student to look at the source.
+- **Free Gemini limits:** a summary of a long document can need up to 51 calls, and every student shares one key.
+- Chapters begin with a page. Documents from before this phase have no chapters until they are uploaded again.
+- Quiz results are not saved. After a reload, a quiz starts again.
+- A comparison looks at the passages found for one topic, not at whole documents.
+- If Gemini's reply for one part is never usable, the material fails there, and trying again asks for the same part.
+- The second worker needs its own memory, which matters for hosting in Phase 16.

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 
@@ -93,20 +94,19 @@ test("errors and their headers arrive unchanged", async () => {
 test("an expired login is reported as 401, also for a question or an upload", async () => {
   // fetch() itself turns this reply into a network error, unless it is told not to.
   reply = { status: 401, headers: {}, body: '{"error":{"code":"NOT_AUTHENTICATED"}}' };
-  const response = await forward(
-    new Request(`${PAGE}/chat`, { method: "POST", body: "{}" }),
-    ["chat"],
-  );
+  const response = await forward(new Request(`${PAGE}/chat`, { method: "POST", body: "{}" }), [
+    "chat",
+  ]);
   expect(response.status).toBe(401);
   expect(await response.text()).toContain("NOT_AUTHENTICATED");
 });
 
 test("a reply without a body works", async () => {
   reply = { status: 204, headers: {}, body: "" };
-  const response = await forward(
-    new Request(`${PAGE}/documents/1`, { method: "DELETE" }),
-    ["documents", "1"],
-  );
+  const response = await forward(new Request(`${PAGE}/documents/1`, { method: "DELETE" }), [
+    "documents",
+    "1",
+  ]);
   expect(response.status).toBe(204);
 });
 
@@ -134,4 +134,17 @@ test("a stopped API is a clear error without internal details", async () => {
   const text = await response.text();
   expect(text).toContain("API_UNREACHABLE");
   expect(text).not.toContain("127.0.0.1");
+});
+
+test("every address that the page uses is passed on", async () => {
+  const code = readFileSync(new URL("./api.ts", import.meta.url), "utf8");
+  const areas = new Set(
+    [...code.matchAll(/\b(?:call|send|follow(?:<\w+>)?)\(\s*["`]\/(\w+)/g)].map(
+      (match) => match[1],
+    ),
+  );
+  expect(areas.size).toBeGreaterThanOrEqual(6); // Otherwise the search above is broken.
+  for (const area of areas) {
+    expect((await forward(new Request(`${PAGE}/${area}`), [area])).status, area).toBe(200);
+  }
 });

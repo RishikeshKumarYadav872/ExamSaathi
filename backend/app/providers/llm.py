@@ -112,13 +112,13 @@ class GeminiModel:
 
 
 @lru_cache
-def _gemini() -> GeminiModel:
+def _gemini(timeout_seconds: float, max_output_tokens: int) -> GeminiModel:
     settings = get_settings()
     return GeminiModel(
         settings.gemini_api_key.get_secret_value(),
         settings.gemini_model,
-        timeout_seconds=settings.gemini_timeout_seconds,
-        max_output_tokens=settings.gemini_max_output_tokens,
+        timeout_seconds=timeout_seconds,
+        max_output_tokens=max_output_tokens,
         base_url=settings.gemini_base_url or None,
     )
 
@@ -129,4 +129,11 @@ def get_llm() -> LanguageModel:
         raise AppError(
             "ANSWERS_NOT_CONFIGURED", "Answering questions is not set up on this server.", 503
         )
-    return _gemini()
+    settings = get_settings()
+    return _gemini(settings.gemini_timeout_seconds, settings.gemini_max_output_tokens)
+
+
+def get_study_llm() -> LanguageModel:
+    """For the study worker. Its replies are longer, and nobody waits for them."""
+    settings = get_settings()
+    return _gemini(settings.study_timeout_seconds, settings.study_max_output_tokens)

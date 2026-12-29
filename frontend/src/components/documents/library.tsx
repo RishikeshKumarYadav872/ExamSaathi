@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { type DragEvent, useState } from "react";
-import { FileText, MessageSquare, Pencil, Trash2 } from "lucide-react";
+import { FileText, GraduationCap, MessageSquare, Pencil, Trash2 } from "lucide-react";
 
 import { Page } from "@/components/app/page";
 import { useWorkspace } from "@/components/app/workspace";
@@ -142,14 +142,23 @@ function DocumentItem({ document }: { document: StudyDocument }) {
       </div>
       <div className="flex flex-wrap items-center gap-1 pl-7">
         {status === "completed" && (
-          <Link
-            href={`/chat?document=${id}`}
-            onClick={startNewChat}
-            className={buttonClass({ variant: "ghost", size: "small" })}
-          >
-            <MessageSquare aria-hidden className="size-3.5" />
-            Ask about this
-          </Link>
+          <>
+            <Link
+              href={`/chat?document=${id}`}
+              onClick={startNewChat}
+              className={buttonClass({ variant: "ghost", size: "small" })}
+            >
+              <MessageSquare aria-hidden className="size-3.5" />
+              Ask about this
+            </Link>
+            <Link
+              href={`/learn?document=${id}`}
+              className={buttonClass({ variant: "ghost", size: "small" })}
+            >
+              <GraduationCap aria-hidden className="size-3.5" />
+              Learn with this
+            </Link>
+          </>
         )}
         {document.error_code === "PROCESSING_FAILED" && (
           <Button
@@ -179,7 +188,7 @@ function DocumentItem({ document }: { document: StudyDocument }) {
       {error && <Alert>{error}</Alert>}
       {open === "delete" && (
         <ConfirmDelete
-          question="Delete this document for good? Old answers keep only its name and page."
+          question="Delete this document for good? Summaries and quizzes made from it are deleted too. Old answers keep only its name and page."
           busy={busy}
           onDelete={() => void run(() => deleteDocument(id))}
           onKeep={() => setOpen(null)}

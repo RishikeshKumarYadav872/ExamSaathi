@@ -17,11 +17,13 @@ import structlog
 
 from app.core.errors import AppError
 from app.ingestion.failures import UnusableDocument
+from app.ingestion.types import Bookmark
 
 logger = structlog.get_logger()
 
 PDF_PROCESS = Path(__file__).with_name("pdf_process.py")
 COUNT_TIMEOUT_SECONDS = 20
+OUTLINE_TIMEOUT_SECONDS = 20
 EXTRACT_TIMEOUT_SECONDS = 300
 # At most this many upload checks at once, so many uploads cannot use up the server.
 _upload_slots = BoundedSemaphore(2)
@@ -55,6 +57,15 @@ def extract_pages(path: Path) -> list[str]:
     if "pages" not in result:
         raise UnusableDocument(_ERROR_CODES.get(str(result.get("error")), "PDF_UNREADABLE"))
     return [str(page) for page in result["pages"]]
+
+
+def read_outline(path: Path) -> list[Bookmark]:
+    """For the worker: the bookmarks of the PDF. A damaged list is the same as no list."""
+    result = _run("outline", path, OUTLINE_TIMEOUT_SECONDS)
+    return [
+        Bookmark(int(level), str(title), int(page))
+        for level, title, page in result.get("bookmarks", [])
+    ]
 
 
 def _run(command: str, path: Path, timeout: int) -> dict[str, Any]:

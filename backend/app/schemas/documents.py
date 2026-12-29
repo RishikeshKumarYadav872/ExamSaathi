@@ -63,6 +63,16 @@ class ChunkListResponse(BaseModel):
     total: int
 
 
+class ChapterResponse(BaseModel):
+    title: str
+    first_page: int
+    last_page: int
+
+
+class ChapterListResponse(BaseModel):
+    items: list[ChapterResponse]
+
+
 class RenameDocumentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 

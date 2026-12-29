@@ -23,6 +23,9 @@ celery_app.conf.update(
     # again, so every task must be safe to run twice.
     task_acks_late=True,
     task_reject_on_worker_lost=True,
+    # Their own worker does these, with the key for Gemini. The worker that opens PDFs from
+    # strangers has no keys, and a long summary never keeps a new PDF waiting.
+    task_routes={"study.*": {"queue": "study"}},
     # Take one job at a time, so a long PDF does not hold others hostage.
     worker_prefetch_multiplier=1,
     # The largest PDFs need many minutes for embeddings on a slow processor. Must stay below

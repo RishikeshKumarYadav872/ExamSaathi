@@ -114,3 +114,18 @@ def test_endless_text_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(pdf_process, "MAX_CHARACTERS", 100)
     path = _write(tmp_path, make_pdf(["x" * 60, "y" * 60]))
     assert pdf_process.read("extract", str(path)) == {"error": "too_much_text"}
+
+
+def test_bookmarks_are_read_with_level_and_page(tmp_path: Path) -> None:
+    bookmarks = [(0, "Book", 1), (1, "Unit 1", 1), (1, "Unit 2", 3), (0, "No page", 0)]
+    path = _write(tmp_path, make_pdf(["One", "Two", "Three"], bookmarks=bookmarks))
+    assert pdf_reader.read_outline(path) == [(0, "Book", 1), (1, "Unit 1", 1), (1, "Unit 2", 3)]
+    assert pdf_reader.read_outline(_write(tmp_path, make_pdf(["One"]))) == []
+
+
+def test_endless_bookmarks_are_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(pdf_process, "MAX_BOOKMARKS", 5)
+    bookmarks = [(0, f"Page {n}", 1) for n in range(20)]
+    path = _write(tmp_path, make_pdf(["One"], bookmarks=bookmarks))
+    bookmarks_read = pdf_process.read("outline", str(path))["bookmarks"]
+    assert isinstance(bookmarks_read, list) and len(bookmarks_read) == 5

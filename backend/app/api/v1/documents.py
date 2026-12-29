@@ -13,6 +13,8 @@ from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.models import Document
 from app.schemas.documents import (
+    ChapterListResponse,
+    ChapterResponse,
     ChunkListResponse,
     ChunkResponse,
     DocumentListResponse,
@@ -117,6 +119,20 @@ def list_chunks(
     items, total = documents.list_chunks(session, user.id, document_id, limit=limit, offset=offset)
     return ChunkListResponse(
         items=[ChunkResponse.model_validate(item) for item in items], total=total
+    )
+
+
+@router.get("/{document_id}/chapters", summary="See the chapters we found")
+def list_chapters(
+    document_id: uuid.UUID, user: CurrentUser, session: SessionDep
+) -> ChapterListResponse:
+    """From the bookmarks of the PDF, or from headings such as "Unit 3". Often there are none."""
+    chapters = documents.list_chapters(session, user.id, document_id)
+    return ChapterListResponse(
+        items=[
+            ChapterResponse(title=title, first_page=first, last_page=last)
+            for title, first, last in chapters
+        ]
     )
 
 

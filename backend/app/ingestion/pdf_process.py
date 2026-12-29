@@ -5,11 +5,14 @@ This file runs as its own process (see pdf_reader.py). It must not import other 
 
 import json
 import sys
+from itertools import islice
 
 # A normal 500-page book has about 1.5 million characters. A small harmful PDF can unpack
 # to far more than that.
 MAX_CHARACTERS = 5_000_000
-CPU_SECONDS = {"count": 20, "extract": 300}
+CPU_SECONDS = {"count": 20, "outline": 20, "extract": 300}
+# Enough for the chapters and sections of any book.
+MAX_BOOKMARKS = 2000
 
 
 def limit_resources(cpu_seconds: int) -> None:
@@ -31,6 +34,14 @@ def read(command: str, path: str) -> dict[str, object]:
         if command == "count":
             document[0]  # A damaged file can open but have no usable first page.
             return {"page_count": len(document)}
+        if command == "outline":
+            bookmarks = []
+            for bookmark in islice(document.get_toc(max_depth=3), MAX_BOOKMARKS):
+                target = bookmark.get_dest()
+                index = target.get_index() if target else None
+                if index is not None:
+                    bookmarks.append([bookmark.level, bookmark.get_title()[:500], index + 1])
+            return {"bookmarks": bookmarks}
 
         pages = []
         characters = 0

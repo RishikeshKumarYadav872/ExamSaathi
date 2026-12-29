@@ -19,7 +19,7 @@ import { DocumentPicker } from "@/components/chat/document-picker";
 import { Progress } from "@/components/chat/progress";
 import { WebAnswer } from "@/components/chat/web-answer";
 import { WebSearchQuestion } from "@/components/chat/web-search";
-import { type PdfTarget, PdfViewer } from "@/components/documents/pdf-viewer";
+import { usePdfPanel } from "@/components/documents/pdf-panel";
 import { UploadButton } from "@/components/documents/upload-button";
 import { useUpload } from "@/components/documents/use-upload";
 import { Alert } from "@/components/ui/alert";
@@ -38,8 +38,6 @@ import { toTurns, type Turn } from "@/lib/turns";
 
 /** What the student waits for: an answer to a new question, or a web search for an old one. */
 type Work = { question: string } | { answerId: string };
-
-type OpenPdf = { documentId: string; name: string; target: PdfTarget };
 
 const MODES: { value: AnswerMode; label: string }[] = [
   { value: "document_only", label: "Documents only" },
@@ -62,7 +60,7 @@ export function Chat() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [pdf, setPdf] = useState<OpenPdf | null>(null);
+  const { open: openPdf, hide: hidePdf, panel: pdfPanel } = usePdfPanel();
 
   /** The chat on the screen. After the first answer it is known before the address changes. */
   const shown = useRef<string | null>(null);
@@ -76,8 +74,6 @@ export function Chat() {
   const controller = useRef<AbortController | null>(null);
   const lastTurn = useRef<HTMLElement>(null);
   const end = useRef<HTMLDivElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     isVisible.current = true;
@@ -87,31 +83,34 @@ export function Chat() {
   }, []);
 
   /** Shows another chat. A running answer is not stopped: it will be in the history. */
-  const open = useCallback(async (chatId: string | null, documentId: string | null) => {
-    const current = ++visit.current;
-    shown.current = chatId;
-    needsAddress.current = false;
-    controller.current = null;
-    setTurns([]);
-    setDraft("");
-    setWork(null);
-    setError(null);
-    setNote(null);
-    setPdf(null);
-    setMode("document_only");
-    setSelected(documentId ? [documentId] : null);
-    setLoading(chatId !== null);
-    if (chatId === null) return;
-    try {
-      const { messages } = await loadConversation(chatId);
-      if (current === visit.current) setTurns(toTurns(messages));
-    } catch (reason) {
-      if (current !== visit.current) return;
-      shown.current = null; // Not a chat that could go on.
-      setError(messageOf(reason));
-    }
-    if (current === visit.current) setLoading(false);
-  }, []);
+  const open = useCallback(
+    async (chatId: string | null, documentId: string | null) => {
+      const current = ++visit.current;
+      shown.current = chatId;
+      needsAddress.current = false;
+      controller.current = null;
+      setTurns([]);
+      setDraft("");
+      setWork(null);
+      setError(null);
+      setNote(null);
+      hidePdf();
+      setMode("document_only");
+      setSelected(documentId ? [documentId] : null);
+      setLoading(chatId !== null);
+      if (chatId === null) return;
+      try {
+        const { messages } = await loadConversation(chatId);
+        if (current === visit.current) setTurns(toTurns(messages));
+      } catch (reason) {
+        if (current !== visit.current) return;
+        shown.current = null; // Not a chat that could go on.
+        setError(messageOf(reason));
+      }
+      if (current === visit.current) setLoading(false);
+    },
+    [hidePdf],
+  );
 
   useEffect(() => {
     const isNewRequest = request !== lastRequest.current;
@@ -130,11 +129,6 @@ export function Chat() {
     if (work && "question" in work) end.current?.scrollIntoView({ block: "nearest" });
     else lastTurn.current?.scrollIntoView({ block: "start" });
   }, [turns.length, work]);
-
-  const openPdfId = pdf?.documentId;
-  useEffect(() => {
-    if (openPdfId) panel.current?.focus();
-  }, [openPdfId]);
 
   const ready = list.documents?.filter(({ status }) => status === "completed") ?? [];
   // A document can be deleted after it was chosen.
@@ -257,8 +251,7 @@ export function Chat() {
     excerpt,
   }: DocumentCitation) {
     if (documentId === null) return;
-    opener.current = document.activeElement as HTMLElement | null;
-    setPdf({ documentId, name, target: { page, quote: excerpt } });
+    openPdf({ documentId, name, target: { page, quote: excerpt } });
   }
 
   const isEmpty = turns.length === 0 && !work && !loading;
@@ -393,23 +386,9 @@ export function Chat() {
         </div>
       </section>
 
-      {pdf && (
-        <div
-          ref={panel}
-          tabIndex={-1}
-          onKeyDown={(event) => event.key === "Escape" && closePdf()}
-          className="fixed inset-0 z-30 flex outline-none lg:static lg:w-1/2 lg:border-l"
-        >
-          <PdfViewer key={pdf.documentId} {...pdf} onClose={closePdf} />
-        </div>
-      )}
+      {pdfPanel}
     </div>
   );
-
-  function closePdf() {
-    setPdf(null);
-    opener.current?.focus();
-  }
 }
 
 function Welcome({ mode, hasDocuments }: { mode: AnswerMode; hasDocuments: boolean }) {

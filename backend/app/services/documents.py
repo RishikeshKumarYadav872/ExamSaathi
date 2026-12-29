@@ -18,7 +18,7 @@ from app.core.names import file_name_to_title
 from app.ingestion import pdf_reader
 from app.models import Document, DocumentChunk, ProcessingJob
 from app.providers.storage import get_storage, new_storage_key
-from app.repositories import chunks, documents, users
+from app.repositories import chunks, documents, study, users
 from app.services import jobs
 
 logger = structlog.get_logger()
@@ -128,6 +128,16 @@ def retry(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> Docum
     return document
 
 
+def list_chapters(
+    session: Session, user_id: uuid.UUID, document_id: uuid.UUID
+) -> list[tuple[str, int, int]]:
+    """Title, first and last page of every chapter."""
+    document = get(session, user_id, document_id)
+    chapters = document.chapters or []
+    ends = [chapter["first_page"] - 1 for chapter in chapters[1:]] + [document.page_count]
+    return [(c["title"], c["first_page"], end) for c, end in zip(chapters, ends, strict=False)]
+
+
 def list_chunks(
     session: Session, user_id: uuid.UUID, document_id: uuid.UUID, *, limit: int, offset: int
 ) -> tuple[Sequence[DocumentChunk], int]:
@@ -162,6 +172,7 @@ def delete(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> None
     if document is None:
         raise not_found()
     documents.erase_excerpts(session, document)
+    study.delete_made_from(session, document)
     session.delete(document)
     session.commit()
     _delete_file(document.storage_key)
