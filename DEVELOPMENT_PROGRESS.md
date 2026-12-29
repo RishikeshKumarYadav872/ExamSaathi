@@ -464,12 +464,12 @@ No new package: `httpx2` was already installed for Gemini.
 
 ### Tested
 
-[CI run RUN_ID](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/RUN_ID):
+[CI run 52458827293](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52458827293):
 
 | Check | Result |
 |---|---|
-| Backend unit tests | UNIT passed |
-| Tests with real PostgreSQL and Redis | INTEG passed |
+| Backend unit tests | 384 passed |
+| Tests with real PostgreSQL and Redis | 210 passed |
 | Page tests | 53 passed |
 | The whole system in Docker, with a fake Gemini and a fake Tavily | Passed |
 
