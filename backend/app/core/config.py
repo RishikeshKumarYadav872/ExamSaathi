@@ -114,6 +114,16 @@ class Settings(BaseSettings):
         return self
 
     @model_validator(mode="after")
+    def _reject_unsafe_production(self) -> Self:
+        if self.is_production:
+            if "changethispassword" in self.database_url.get_secret_value():
+                raise ValueError("the database password is still the example value")
+            # The login cookie is sent only over HTTPS, so with http:// nobody could stay logged in.
+            if not all(origin.startswith("https://") for origin in self.allowed_origin_set):
+                raise ValueError("allowed_origins must start with https:// in production")
+        return self
+
+    @model_validator(mode="after")
     def _keep_threads_free(self) -> Self:
         if self.answers_at_once >= self.request_threads:
             raise ValueError("answers_at_once must be smaller than request_threads")

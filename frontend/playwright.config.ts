@@ -16,6 +16,8 @@ export default defineConfig({
   reporter: [["list"], ["html", { open: "never" }]],
   use: {
     baseURL: process.env.E2E_URL ?? "http://localhost:3000",
+    // Only our test server signs its own certificate. A real address is checked as usual.
+    ignoreHTTPSErrors: process.env.E2E_URL === "https://examsaathi.localhost",
     channel: "chrome", // The Chrome that is already on the computer. Nothing to download.
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

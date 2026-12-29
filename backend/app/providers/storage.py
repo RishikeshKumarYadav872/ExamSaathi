@@ -1,7 +1,7 @@
 """Where uploaded files are kept.
 
-Development uses a folder. Hosting (Phase 16) can add an S3 version with the same
-methods, and no other code has to change.
+A folder is enough while everything runs on one server. For several servers, an S3 version
+with the same methods can be added, and no other code has to change.
 """
 
 import os

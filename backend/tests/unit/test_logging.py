@@ -11,6 +11,7 @@ def test_production_logs_are_json_without_the_query_string(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://study.example")
     get_settings.cache_clear()
     try:
         response = TestClient(create_app()).get("/missing?token=private-value")

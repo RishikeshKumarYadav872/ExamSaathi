@@ -154,6 +154,7 @@ def test_cookie_is_protected(client: TestClient) -> None:
 
 def test_cookie_needs_https_in_production(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://study.example")
     get_settings.cache_clear()
     try:
         client = TestClient(create_app())

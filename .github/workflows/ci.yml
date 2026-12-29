@@ -402,3 +402,186 @@ jobs:
         run: |
           docker compose ps --all
           docker compose logs --tail 200
+
+  production:
+    # The life of a public server: HTTPS, deployment, backup, a lost server, going back, a restart.
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: shellcheck deploy/*.sh .github/*.sh
+      - name: Deploy to an empty server
+        run: |
+          # For an address that ends with .localhost, Caddy signs the certificate itself. All the
+          # rest is as on a real server.
+          echo "127.0.0.1 examsaathi.localhost" | sudo tee -a /etc/hosts
+          if deploy/create-env.sh https://examsaathi.localhost; then exit 1; fi
+          deploy/create-env.sh examsaathi.localhost
+          if deploy/create-env.sh other.localhost; then exit 1; fi  # Never replaces the secrets.
+          test "$(stat -c %a .env)" = 600
+          grep -xE 'JWT_SECRET=[0-9a-f]{64}' .env > /dev/null
+          grep -xE 'POSTGRES_PASSWORD=[0-9a-f]{64}' .env > /dev/null
+          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml|' .env  # The fake Gemini.
+          deploy/deploy.sh HEAD
+      - name: Check HTTPS, and what can be reached from outside
+        run: |
+          source .github/production-helpers.sh
+          get_certificate
+          is_online
+          test "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://examsaathi.localhost/login)" = "308 $site/login"
+          ask -I "$site/login" | grep -i '^strict-transport-security: max-age=31536000'
+          docker ps --format '{{.Names}} {{.Ports}}'
+          test "$(docker ps --format '{{.Ports}}' | grep -oE '[^ ]+:[0-9]+->' | sort -u | xargs)" = "0.0.0.0:443-> 0.0.0.0:80->"
+          for port in 3000 8000 5432 6379; do
+            if timeout 3 bash -c "echo > /dev/tcp/127.0.0.1/$port" 2> /dev/null; then exit 1; fi
+          done
+          # Inside, too, everybody reaches only what they need.
+          reach() { docker compose exec -T frontend node -e "require('net').connect($2, '$1').on('connect', () => process.exit(0)).on('error', () => process.exit(1)); setTimeout(() => process.exit(1), 3000)"; }
+          reach api 8000
+          if reach db 5432; then exit 1; fi
+          docker compose exec -T caddy wget -q -O /dev/null http://frontend:3000/login
+          if docker compose exec -T caddy wget -q -T 3 -O /dev/null http://api:8000/health; then exit 1; fi
+          docker compose exec -T caddy sh -c '! touch /x && ! touch /etc/caddy/x && grep -E "^CapPrm:\s+0+400$" /proc/1/status && grep -E "^NoNewPrivs:\s+1$" /proc/1/status'
+          docker compose exec -T api sh -c 'test "$ENVIRONMENT" = production'
+      - name: Somebody who guesses a password must not lock out the student
+        run: |
+          source .github/production-helpers.sh
+          for name in student stranger; do
+            docker run --detach --name "$name" --network examsaathi_front --volume "$PWD/root.crt:/root.crt:ro" \
+              --entrypoint sleep curlimages/curl:8.10.1 3600
+          done
+          from() {
+            local name=$1; shift
+            docker exec "$name" curl -sS -o /dev/null -w '%{http_code}' --cacert /root.crt \
+              --connect-to examsaathi.localhost:443:caddy:443 -H "$json" "$@"
+          }
+          test "$(from student "$api/auth/register" -d "$(jq -c '. + {full_name: "Student"}' <<< "$student")")" = 201
+          for _ in $(seq 10); do
+            test "$(from stranger "$api/auth/login" -d "$(jq -c '.password = "wrong"' <<< "$student")")" = 401
+          done
+          test "$(from stranger "$api/auth/login" -d "$student")" = 429
+          # Making up another address does not help.
+          test "$(from stranger "$api/auth/login" -d "$student" -H 'X-Forwarded-For: 198.51.100.1')" = 429
+          test "$(from stranger "$api/auth/login" -d "$student" -H 'X-Real-IP: 198.51.100.1' -H 'Forwarded: for=198.51.100.1')" = 429
+          test "$(from student "$api/auth/login" -d "$student")" = 200
+          docker rm --force student stranger
+      - name: What students do, over HTTPS
+        working-directory: frontend
+        env:
+          E2E_URL: https://examsaathi.localhost
+        run: npm run e2e
+      - name: Back up, and put the backup back
+        run: |
+          source .github/production-helpers.sh
+          log_in
+          upload "Kept forever." kept.pdf
+          ask "$api/chat" -H "$auth" -H "$json" -d '{"question":"What if a bank transfer fails halfway?"}' | jq -er .conversation.id > chat.txt
+          deploy/backup.sh | tee backup.txt
+          backup=$(grep -oE 'backups/[^ ]+' backup.txt)
+          echo "BACKUP=$backup" >> "$GITHUB_ENV"
+          test "$(stat -c %a "$backup")" = 700
+          upload "Uploaded after the backup." later.pdf
+          test "$(names)" = '["kept.pdf","later.pdf"]'
+
+          # A damaged backup, or a "no", changes nothing.
+          cp -r "$backup" backups/damaged
+          echo x >> backups/damaged/database.dump
+          if deploy/restore.sh backups/damaged --yes; then exit 1; fi
+          if echo no | deploy/restore.sh "$backup"; then exit 1; fi
+          # Correct on the disk, but not a database: it fails before the current data is touched.
+          echo "not a dump" > backups/damaged/database.dump
+          (cd backups/damaged && sha256sum database.dump uploads.tar version.txt > SHA256SUMS)
+          if deploy/restore.sh backups/damaged --yes; then exit 1; fi
+          rm -r backups/damaged
+          is_online
+          test "$(names)" = '["kept.pdf","later.pdf"]'
+
+          echo restore | deploy/restore.sh "$backup"
+          log_in
+          test "$(names)" = '["kept.pdf"]'
+          test "$(docker compose exec -T api sh -c 'find /data/storage -name "*.pdf"' | wc -l)" = "$(sql 'SELECT count(*) FROM documents')"
+      - name: Lose the whole server, and bring everything back on a new one
+        run: |
+          source .github/production-helpers.sh
+          docker compose down --volumes
+          rm .env root.crt
+          deploy/create-env.sh examsaathi.localhost  # Other secrets than before.
+          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml|' .env
+          deploy/deploy.sh HEAD "$BACKUP" --yes
+          get_certificate
+          log_in
+          test "$(names)" = '["kept.pdf"]'
+          id=$(ask "$api/documents" -H "$auth" | jq -er '.items[0].id')
+          ask "$api/documents/$id/file" -H "$auth" | cmp - kept.pdf
+          ask "$api/conversations/$(cat chat.txt)" -H "$auth" | jq -e '.messages | length == 2'
+          ask "$api/chat" -H "$auth" -H "$json" -d '{"question":"What if a bank transfer fails halfway?"}' \
+            | jq -e '.answer.citations[0].page_number == 2 and .answer.citations[0].document_name == "kept.pdf"'
+          upload "Works as before." new.pdf  # The worker works with the restored database, too.
+          test "$(sql "SELECT count(*) FROM pg_database WHERE datname IN ('restored', 'replaced')")" = 0
+          test -z "$(docker compose exec -T api find /data/storage -name .restore)"
+      - name: Update to a version that changes the database, and go back
+        run: |
+          source .github/production-helpers.sh
+          git config user.name CI
+          git config user.email ci@example.com
+          old=$(git rev-parse HEAD)
+          cat > backend/alembic/versions/20990101_9999_later.py <<'PY'
+          from alembic import op
+
+          revision = "9999"
+          down_revision = "0012"
+
+
+          def upgrade() -> None:
+              op.execute("CREATE TABLE later (id integer)")
+          PY
+          git add backend/alembic && git commit --quiet --message "A later version"
+          new=$(git rev-parse HEAD)
+          git checkout --quiet --detach "$old"
+
+          deploy/deploy.sh "$new"
+          test "$(sql 'SELECT version_num FROM alembic_version')" = 9999
+          backup=$(find backups -mindepth 1 -maxdepth 1 | sort | tail -1)  # Made right before the update.
+          docker compose ps --format '{{.Image}}' api | grep -x "examsaathi-backend:${new::7}"
+
+          # The old version cannot use the new database. It must notice before anything is changed.
+          if deploy/deploy.sh "$old"; then exit 1; fi
+          test "$(git rev-parse HEAD)" = "$new"
+          grep -x "GIT_COMMIT=${new::7}" .env
+          is_online
+
+          deploy/deploy.sh "$old" "$backup" --yes
+          docker compose ps --format '{{.Image}}' api | grep -x "examsaathi-backend:${old::7}"
+          test -z "$(sql "SELECT to_regclass('later')")"
+          log_in
+          test "$(names)" = '["kept.pdf","new.pdf"]'
+      - name: Restart the server
+        run: |
+          source .github/production-helpers.sh
+          sudo systemctl restart docker
+          timeout 180 bash -c 'source .github/production-helpers.sh; until is_online; do sleep 3; done' 2> /dev/null
+          for service in db redis api worker study-worker frontend; do
+            timeout 120 sh -c "until docker compose ps --format '{{.Service}} {{.Health}}' $service | grep '^$service healthy$'; do sleep 2; done"
+          done
+          log_in
+          upload "After the restart." restarted.pdf
+      - name: Show memory and disk use
+        if: success() || failure()
+        run: |
+          docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
+          docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+          du -sh backups
+          df -h /
+          docker compose logs caddy | tail -20
+      - name: Show logs if something failed
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail 150
