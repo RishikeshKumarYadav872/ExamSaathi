@@ -10,15 +10,18 @@ import { makePdf } from "./pdf";
 type Service = "api" | "db" | "redis" | "worker" | "fake-gemini" | "fake-tavily";
 const ROOT = join(__dirname, "../..");
 const BUSY = "The service is busy. Please try again soon.";
+/** They have no page to ask whether they are ready, only a port that opens. */
+const FAKES: Partial<Record<Service, number>> = { "fake-gemini": 9000, "fake-tavily": 9001 };
 const stopped = new Set<Service>();
 
-function compose(command: "start" | "stop", service: Service) {
-  execFileSync("docker", ["compose", command, service], { cwd: ROOT, stdio: "pipe" });
+function compose(...command: string[]) {
+  execFileSync("docker", ["compose", ...command], { cwd: ROOT, stdio: "pipe" });
 }
 
-function stop(service: Service) {
+/** "stop" lets a running request finish. "kill" is like pulling the plug. */
+function stop(service: Service, how: "stop" | "kill" = "stop") {
   stopped.add(service);
-  compose("stop", service);
+  compose(how, service);
 }
 
 async function start(service: Service, request: APIRequestContext) {
@@ -26,6 +29,10 @@ async function start(service: Service, request: APIRequestContext) {
   stopped.delete(service);
   await expect(async () => {
     expect((await request.get("http://127.0.0.1:8000/ready")).ok()).toBe(true);
+    if (service in FAKES) {
+      const connect = `import socket; socket.create_connection(("${service}", ${FAKES[service]}), 2)`;
+      compose("exec", "-T", "api", "python", "-c", connect);
+    }
   }).toPass({ timeout: 90_000 });
 }
 
@@ -136,15 +143,17 @@ test("the API is down while a page opens: one click continues", async ({ page, r
   await expect(row(page, "notes.pdf")).toBeVisible();
 });
 
-test("the API restarts while an answer is written", async ({ page, request }) => {
+test("the API breaks down while an answer is written", async ({ page, request }) => {
   await upload(page, "notes.pdf", NOTES);
   await page.goto("/chat");
   await ask(page, "Explain atomic slowly");
   await expect(
     page.getByText("Searching your documents…").or(page.getByText(/^Reading notes/)),
   ).toBeVisible();
-  stop("api");
-  await expect(page.getByRole("alert").first()).toBeVisible({ timeout: 60_000 });
+  stop("api", "kill");
+  await expect(
+    page.getByText("The connection was lost before the answer was complete. Please try again."),
+  ).toBeVisible({ timeout: 60_000 });
   await start("api", request);
   await expect(page.getByLabel("Your question")).toHaveValue("Explain atomic slowly");
   await expectAnswer(page);

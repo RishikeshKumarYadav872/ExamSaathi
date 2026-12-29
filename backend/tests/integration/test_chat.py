@@ -274,6 +274,19 @@ def test_document_deleted_while_the_answer_is_written(asha: ChatStudent, model: 
     assert citation["excerpt"] is None
 
 
+def test_the_only_document_is_deleted_before_the_search(
+    asha: ChatStudent, model: FakeModel, session: Session
+) -> None:
+    items = asha.client.get("/api/v1/documents", headers=asha.headers).json()["items"]
+    url = f"/api/v1/documents/{items[0]['id']}"
+    model.before_reply = lambda: asha.client.delete(url, headers=asha.headers)
+    response = asha.chat()
+    # "Answer not found" would be wrong: there was nothing to look in.
+    assert (response.status_code, response.json()["error"]["code"]) == (409, "NO_DOCUMENTS")
+    assert model.seen == []
+    assert _count(session, Message) == 0
+
+
 def test_a_deletion_waits_for_an_answer_that_is_being_saved(
     asha: ChatStudent, model: FakeModel, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:

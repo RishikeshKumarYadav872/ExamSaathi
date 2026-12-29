@@ -1,7 +1,9 @@
 import json
+from collections.abc import Iterator
 
 import pytest
 from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
 from sqlalchemy.exc import OperationalError
@@ -30,6 +32,22 @@ def client(app: FastAPI) -> TestClient:
         return None
 
     return TestClient(app)
+
+
+def test_an_answer_that_breaks_off_is_not_called_complete(app: FastAPI) -> None:
+    """The first part is already sent, so a neat error reply is no longer possible."""
+
+    @app.get("/broken")
+    def broken() -> StreamingResponse:
+        def parts() -> Iterator[bytes]:
+            yield b"first part"
+            raise RuntimeError("secret database detail")
+
+        return StreamingResponse(parts())
+
+    # The server then cuts the connection, and the page says that it was lost.
+    with pytest.raises(RuntimeError):
+        TestClient(app).get("/broken")
 
 
 def test_unknown_url_uses_our_error_shape(client: TestClient) -> None:

@@ -628,6 +628,43 @@ def test_deleting_stops_the_work(
     assert _count(session, StudyItem) == 0
 
 
+@pytest.mark.parametrize("moment", ["before reading", "while choosing", "when the model fails"])
+def test_deleting_is_safe_at_every_moment(
+    asha: Learner,
+    book: str,
+    writer: FakeWriter,
+    session: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    moment: str,
+) -> None:
+    monkeypatch.setattr(study_work, "POINTS_IN_OVERVIEW", 2)
+    material_id = asha.ask_for("overview", book).json()["id"]
+
+    def delete() -> None:
+        assert asha.call("DELETE", f"/{material_id}").status_code == 204
+
+    def before_reply(call: int) -> None:
+        if moment == "while choosing" and call == 7:  # After three parts with two calls each.
+            delete()
+        if moment == "when the model fails":
+            delete()
+            raise LlmUnavailable
+
+    def get_model() -> FakeWriter:
+        if moment == "before reading":
+            delete()
+        return writer
+
+    writer.before_reply = before_reply
+    monkeypatch.setattr(study_work, "get_study_llm", get_model)
+    with capture_logs() as logs:
+        study_work.make(uuid.UUID(material_id))
+    expected = {"before reading": 0, "while choosing": 7, "when the model fails": 1}
+    assert len(writer.calls) == expected[moment]
+    assert logs[-1]["event"] == "study_discarded"
+    assert (_count(session, StudyMaterial), _count(session, StudyItem)) == (0, 0)
+
+
 def test_a_document_cannot_disappear_while_a_request_is_saved(
     client: TestClient, asha: Learner, book: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:

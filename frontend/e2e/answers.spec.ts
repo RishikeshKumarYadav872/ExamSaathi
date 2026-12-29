@@ -62,8 +62,10 @@ test("the web is searched only after permission, and its answer stays apart", as
 test("the setting can give the permission, but not for Documents only", async ({ page }) => {
   await upload(page, "notes.pdf", NOTES);
   await page.goto("/settings");
-  await page.getByLabel("Search the web without asking me each time").check();
+  const setting = page.getByLabel("Search the web without asking me each time");
+  await setting.click(); // Not check(): the box changes only after the server has saved it.
   await expect(page.getByText("Saved.")).toBeVisible();
+  await expect(setting).toBeChecked();
   await page.goto("/chat");
   await ask(page, "When did the dinosaurs die out?");
   await expect(lastTurn(page).getByText(NOT_FOUND)).toBeVisible();

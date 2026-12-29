@@ -189,9 +189,13 @@ def play_scenarios(request: Request) -> dict[str, Any]:
                 for other in data["passages"]
                 if other["document"] != used["document"]
             ]
-    elif "question" in data and "dinosaurs" in data["question"]:
-        if _from_documents(data) and " and also " not in data["question"]:
-            reply["statements"] = []
+    elif (
+        "passages" in data
+        and _from_documents(data)
+        and "dinosaurs" in data.get("question", "")
+        and " and also " not in data["question"]
+    ):
+        reply["statements"] = []
     return completed(json.dumps(reply))
 
 

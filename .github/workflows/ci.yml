@@ -136,7 +136,16 @@ jobs:
       - name: What students see when a part of the system is down
         if: success() || failure()
         working-directory: frontend
+        env:
+          PLAYWRIGHT_HTML_OUTPUT_DIR: playwright-report-outages
         run: npm run e2e:outages
+      - name: Keep the report with pictures of every failure
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-report
+          path: frontend/playwright-report*
+          retention-days: 7
       - name: Show logs if something failed
         if: failure()
         run: |

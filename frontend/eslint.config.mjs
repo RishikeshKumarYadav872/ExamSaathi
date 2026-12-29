@@ -13,7 +13,7 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "public/pdfjs/**",
-    "playwright-report/**",
+    "playwright-report*/**",
     "test-results/**",
   ]),
 ]);

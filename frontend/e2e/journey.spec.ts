@@ -55,13 +55,15 @@ visitorTest("from a new account to the marked line in the PDF", async ({ page })
   await page.reload();
   await expect(lastTurn(page).getByText("Supported by your documents")).toBeVisible();
 
+  const chat = page.url();
   await page.getByRole("button", { name: "Log out" }).click();
   await expect(page.getByRole("link", { name: "Start with your first PDF" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("button", { name: "Log in" })).toBeVisible();
   await expect(page.getByText(QUESTION)).toHaveCount(0);
 
-  // After the login, the chat from before the logout opens again.
+  // A saved link to the chat opens it, but only after the login.
+  await page.goto(chat);
   await logIn(page, email);
   await expect(lastTurn(page).getByText(QUESTION)).toBeVisible();
 });

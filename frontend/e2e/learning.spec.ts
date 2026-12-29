@@ -56,7 +56,7 @@ test("flashcards and a comparison", async ({ page }) => {
   await expect(page.getByText("Choose at least two documents to compare.")).toBeVisible();
   await page.getByRole("checkbox", { name: "one.pdf" }).check();
   await page.getByRole("checkbox", { name: "two.pdf" }).check();
-  await page.getByLabel("Topic").fill("the order");
+  await page.getByRole("textbox", { name: "Topic" }).fill("the order");
   await page.getByRole("button", { name: "Make comparison" }).click();
   const main = page.getByRole("main");
   await expect(main.getByText("A stack is last in, first out.")).toBeVisible({ timeout: 60_000 });
