@@ -59,10 +59,10 @@ def test_every_address_needs_a_login_and_so_has_a_limit(app: FastAPI) -> None:
 def test_every_endpoint_gives_its_connection_back(app: FastAPI) -> None:
     """ReleasingRoute finds the session by its name."""
     for route in _routes(app):
-        if get_session in _calls(route.dependant):
+        names = [d.name for d in route.dependant.dependencies if d.call is get_session]
+        if names or get_current_user in _calls(route.dependant):
             assert isinstance(route, ReleasingRoute), route.path
-            names = [inner.name for inner in route.dependant.dependencies]
-            assert "session" in names, route.path
+        assert names in ([], ["session"]), route.path
 
 
 def test_without_redis_only_harmless_requests_continue() -> None:
