@@ -352,6 +352,7 @@ Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 
 | Gemini is busy during a summary | The finished steps are kept. It continues after a short wait |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
 | Web search fails or has no credits left | A clear error, never "nothing found on the web". The answer from the documents stays |
+| Too many searches wait for the reranker (longer than 2 s) | Use the order of the search and log it (`rerank_skipped`). A slightly worse order now is better than a good one much later |
 | Reranker fails | Use the order of the search, log it, and still run Gates 2 and 3 |
 | User presses Stop or closes the page | The server does no further step and **saves nothing**, so no chat contains half an answer. One call to Gemini that is already running cannot be taken back; the tokens used so far are logged. The question goes back into the box |
 | Document deleted mid-chat | Its chunks are gone, so it cannot be cited in new answers |

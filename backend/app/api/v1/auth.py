@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 
 from app.api.deps import CurrentUser, SessionDep, check_origin
+from app.api.routing import ReleasingRoute
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
@@ -14,7 +15,7 @@ from app.schemas.auth import ChangePasswordRequest, LoginRequest, RegisterReques
 from app.schemas.users import UserResponse
 from app.services import auth
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"], route_class=ReleasingRoute)
 
 COOKIE_NAME = "refresh_token"
 # The browser sends the cookie only to these endpoints, not with every request.

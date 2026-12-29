@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search, chat, learning and evaluation endpoints are built (Phases 1 to 13). FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search, chat, learning and evaluation endpoints are built (Phases 1 to 14). FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -14,6 +14,7 @@ Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 | `POST /auth/login` | Return access token, set refresh cookie | 200 |
 | `POST /auth/refresh` | Exchange the refresh cookie for new tokens | 200 |
 | `POST /auth/logout` **+** | Revoke the refresh token | 204 |
+| `POST /auth/password` **+** | Change the password; ends all other logins | 200 |
 | `GET /users/me` **+** | View profile | 200 |
 | `PATCH /users/me` **+** | Change name or web search preference | 200 |
 
@@ -21,6 +22,7 @@ Base path: `/api/v1`. **+** marks an endpoint I added to your list.
 
 - Registration does not log you in. Call login next.
 - Unknown fields are rejected with 422, so sending `"role": "admin"` never does anything silently.
+- `register` and `password` refuse easy passwords with `PASSWORD_TOO_EASY` (422). A wrong current password is `WRONG_PASSWORD` (403), not 401, because the login itself is still fine.
 - `refresh` and `logout` use the cookie, so they also check which website the request came from.
 
 ## 4.2 Documents
@@ -154,6 +156,7 @@ The reply has the `conversation`, the saved `question` and the saved `answer`:
 | `CONVERSATION_FULL` | 409 | The chat has 200 messages. Start a new one |
 | `ANSWER_UNAVAILABLE` | 503 | Gemini did not give a usable answer. Nothing was saved, so ask again |
 | `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
+| `TOO_BUSY` | 503 | 60 answers are being written right now. Nothing was saved |
 | `TOO_MANY_REQUESTS` | 429 | More than 10 questions in a minute, or 200 in a day |
 
 ### Live progress
@@ -277,8 +280,8 @@ Some errors also have `details`, with values the frontend can use.
 | 409 | Duplicate document or email, document limit reached, or document not ready |
 | 413 / 415 | Too large / not a PDF |
 | 422 | Invalid input |
-| 429 | Too many requests, with `Retry-After` |
-| 503 | A service we depend on is unavailable |
+| 429 | Too many requests, with `Retry-After`. Besides the limits of single endpoints, 600 a minute for everything |
+| 503 | A service we depend on is unavailable, or too many students want an answer at this moment (`TOO_BUSY`) |
 
 **Why 404 for another user's document?** 403 would confirm that the ID exists. `request_id` lets us find the full error in the logs without showing internals to the user.
 

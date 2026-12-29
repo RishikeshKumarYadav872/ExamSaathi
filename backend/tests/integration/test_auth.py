@@ -89,7 +89,7 @@ def test_two_registrations_at_the_same_moment_create_one_user() -> None:
     def attempt(_: int) -> str:
         with Session(get_engine()) as own_session:
             try:
-                auth.register(own_session, email="a@example.com", password="x" * 12, full_name="A")
+                auth.register(own_session, email="a@example.com", password=PASSWORD, full_name="A")
             except AppError as exc:
                 return exc.code
             return "created"

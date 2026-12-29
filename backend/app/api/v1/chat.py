@@ -8,6 +8,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.routing import ReleasingRoute
 from app.api.streaming import EVENT_STREAM, reply
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
@@ -28,7 +29,7 @@ from app.services import chat, web_answers
 from app.services.steps import Steps, with_slot
 from app.services.web_answers import STATUSES_FOR_WEB
 
-router = APIRouter(tags=["chat"])
+router = APIRouter(tags=["chat"], route_class=ReleasingRoute)
 
 # Every question costs money, so there is also a limit per day.
 CHAT_PER_MINUTE = RateLimit("chat-minute", limit=10, window_seconds=60)

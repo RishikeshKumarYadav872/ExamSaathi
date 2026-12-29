@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from starlette.datastructures import UploadFile
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.routing import ReleasingRoute
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.models import Document
@@ -24,7 +25,7 @@ from app.schemas.documents import (
 )
 from app.services import documents
 
-router = APIRouter(prefix="/documents", tags=["documents"])
+router = APIRouter(prefix="/documents", tags=["documents"], route_class=ReleasingRoute)
 
 UPLOAD_PER_USER = RateLimit("upload-user", limit=100, window_seconds=60 * 60)
 

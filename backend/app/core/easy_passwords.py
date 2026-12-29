@@ -21,8 +21,6 @@ LOOKALIKES = str.maketrans("@013457$!", "aoieastsi")
 
 def is_easy(password: str, *, email: str, full_name: str) -> bool:
     lowered = password.lower()
-    if lowered.isdigit():  # Often a phone number or a date.
-        return True
     if len(set(lowered)) < 5:  # "aaaaaaaaaa" or "abababababab"
         return True
     names = full_name.lower().split()
@@ -31,7 +29,7 @@ def is_easy(password: str, *, email: str, full_name: str) -> bool:
     # "P@ssw0rd2026!" is tried as "p@ssw0rd" without its end, and then with normal letters.
     core = re.sub(r"^[\W\d_]+|[\W\d_]+$", "", lowered)
     versions = {_letters(lowered), _letters(core.translate(LOOKALIKES))}
-    return any(version == "" or _is_made_of(version, known) for version in versions)
+    return any(_is_made_of(version, known) for version in versions)
 
 
 def _letters(text: str) -> str:
@@ -39,5 +37,6 @@ def _letters(text: str) -> str:
 
 
 def _is_made_of(text: str, words: frozenset[str] | set[str]) -> bool:
-    """One known word, or the same one repeated: "adminadmin"."""
+    """One known word, or the same one repeated: "adminadmin". Or nothing: a password without
+    any letters is often a phone number or a date."""
     return any(word and text == word * (len(text) // len(word)) for word in words)

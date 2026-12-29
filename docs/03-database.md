@@ -218,6 +218,7 @@ Code can have bugs. Database constraints still hold.
 | A repeated step cannot save its facts twice | `UNIQUE (material_id, step, position)` |
 | Only comparisons have a topic, only questions have a number | `CHECK` on `kind` |
 | A question that is measured twice counts once | `UNIQUE (run_id, question_id)` |
+| **Students see only their own rows**, even if a query forgets the filter | Row-Level Security on every table (Phase 14): [Security 5.2](05-security.md) |
 | One active job per document | Partial unique index where status is `pending` or `processing` |
 
 **Why store `user_id` on chunks as well?** It repeats data, which normalisation usually avoids. But chunk search is our most frequent and most sensitive query, so filtering directly is faster and safer. The composite key stops the copies from disagreeing. This is *controlled denormalisation*.

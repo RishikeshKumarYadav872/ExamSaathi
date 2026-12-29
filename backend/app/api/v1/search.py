@@ -3,11 +3,12 @@
 from fastapi import APIRouter
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.routing import ReleasingRoute
 from app.core.rate_limit import RateLimit, enforce
 from app.schemas.search import SearchRequest, SearchResponse, SearchResult
 from app.services import search as search_service
 
-router = APIRouter(prefix="/search", tags=["search"])
+router = APIRouter(prefix="/search", tags=["search"], route_class=ReleasingRoute)
 
 SEARCH_PER_USER = RateLimit("search-user", limit=60, window_seconds=60)
 

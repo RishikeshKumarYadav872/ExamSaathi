@@ -137,6 +137,9 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **A measurement is a job in the app, not only a script** (Phase 13) | The dashboard shows only what the app itself measured and saved, with its settings and Git commit. The script uses the same code |
 | **Sample documents are searched in memory** (Phase 13) | So test texts never appear between the documents of a student. The ranking code is the app's own, only PostgreSQL is left out. So the search times on the dashboard do not include the database |
 | **RAGAS gets our Gemini connection and our embedding model** (Phase 13) | It needs no second key and follows our time limits. By default it reports to its makers how it is used; we switch that off. *Price:* about 40 more packages, which make the backend image 600 MB bigger |
+| **PostgreSQL knows who asks** (Phase 14) | Row-Level Security is a second lock behind our own filters. [Security 5.2](05-security.md) explains how it works together with a connection pool |
+| **A request gives its database connection back before it waits**, also for a free thread (Phase 14) | Otherwise requests can block each other: some hold a connection and wait for a thread, the others hold a thread and wait for a connection |
+| **Busy means "no" at once, not a long line** (Phase 14) | At most 60 answers at the same moment, and at most 2 s of waiting for the reranker. So the app stays usable for everybody else |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |

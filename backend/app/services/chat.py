@@ -196,6 +196,7 @@ def _save(
     session.commit()
     for row in (conversation, asked, answered):
         session.refresh(row)  # Reads the times and IDs that the database filled in.
+    session.commit()  # Gives the connection back.
     return Exchange(conversation, asked, answered)
 
 

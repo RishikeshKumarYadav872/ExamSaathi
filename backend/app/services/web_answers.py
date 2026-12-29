@@ -104,6 +104,7 @@ def answer_from_web(
     session.add(message)
     session.commit()
     session.refresh(message)
+    session.commit()  # Gives the connection back.
     return message
 
 

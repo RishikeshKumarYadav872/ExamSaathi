@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.routing import ReleasingRoute
 from app.core.rate_limit import RateLimit, enforce
 from app.models import StudyMaterial, User
 from app.providers.llm import get_llm
@@ -23,7 +24,7 @@ from app.services import study
 from app.services.study_content import read_content
 from app.services.study_plan import Plan
 
-router = APIRouter(prefix="/learning", tags=["learning"])
+router = APIRouter(prefix="/learning", tags=["learning"], route_class=ReleasingRoute)
 
 # One request can cost 50 calls to the language model.
 STUDY_PER_MINUTE = RateLimit("study-minute", limit=5, window_seconds=60)

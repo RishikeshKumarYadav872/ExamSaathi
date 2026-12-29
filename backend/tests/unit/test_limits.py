@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from app.api.deps import get_current_user
+from app.api.routing import ReleasingRoute
 from app.core.config import Settings, get_settings
+from app.core.database import get_session
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.services.steps import Step, Steps, answer_slots, run, with_slot
@@ -24,9 +26,7 @@ def _calls(dependant: Dependant) -> set[object]:
     return calls.union(*(_calls(inner) for inner in dependant.dependencies))
 
 
-def test_every_address_needs_a_login_and_so_has_a_limit(app: FastAPI) -> None:
-    """get_current_user() counts all requests of a student. These are the only exceptions, and
-    the first three have limits of their own."""
+def _routes(app: FastAPI) -> list[APIRoute]:
     found: list[APIRoute] = []
 
     def collect(routes: list[object]) -> None:
@@ -39,7 +39,13 @@ def test_every_address_needs_a_login_and_so_has_a_limit(app: FastAPI) -> None:
 
     collect(list(app.routes))
     assert len(found) > 25
-    without_login = {r.path for r in found if get_current_user not in _calls(r.dependant)}
+    return found
+
+
+def test_every_address_needs_a_login_and_so_has_a_limit(app: FastAPI) -> None:
+    """get_current_user() counts all requests of a student. These are the only exceptions, and
+    the first three have limits of their own."""
+    without_login = {r.path for r in _routes(app) if get_current_user not in _calls(r.dependant)}
     assert {path.removeprefix("/api/v1").removeprefix("/auth") for path in without_login} == {
         "/register",
         "/login",
@@ -48,6 +54,15 @@ def test_every_address_needs_a_login_and_so_has_a_limit(app: FastAPI) -> None:
         "/health",
         "/ready",
     }
+
+
+def test_every_endpoint_gives_its_connection_back(app: FastAPI) -> None:
+    """ReleasingRoute finds the session by its name."""
+    for route in _routes(app):
+        if get_session in _calls(route.dependant):
+            assert isinstance(route, ReleasingRoute), route.path
+            names = [inner.name for inner in route.dependant.dependencies]
+            assert "session" in names, route.path
 
 
 def test_without_redis_only_harmless_requests_continue() -> None:
