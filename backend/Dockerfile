@@ -3,7 +3,8 @@ FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM python:3.13-slim AS build
 COPY --from=uv /uv /bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
+# UV_NO_CACHE: otherwise every downloaded package stays in this stage a second time.
+ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_NO_CACHE=1
 WORKDIR /app
 # Dependencies first: Docker reuses this slow layer until the lock file changes.
 COPY pyproject.toml uv.lock .python-version ./

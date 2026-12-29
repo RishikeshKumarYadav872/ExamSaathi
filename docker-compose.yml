@@ -3,7 +3,6 @@
 name: examsaathi
 
 x-backend: &backend
-  build: ./backend
   image: examsaathi-backend
   environment: &backend-env
     ENVIRONMENT: ${ENVIRONMENT:-development}
@@ -51,8 +50,11 @@ services:
       retries: 20
 
   # Runs once, updates the database, then exits. The API and worker wait for it.
+  # Only this one builds the image, and the others use it. Three builds of the same image would
+  # need several GB more disk space.
   migrate:
     <<: *backend
+    build: ./backend
     command: ["alembic", "upgrade", "head"]
     depends_on:
       db: { condition: service_healthy }

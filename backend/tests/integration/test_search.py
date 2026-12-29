@@ -185,6 +185,15 @@ def test_keyword_search_can_be_switched_off(
     assert values == sorted(values, reverse=True)
 
 
+def test_asking_for_fewer_results_gives_the_same_first_ones(
+    client: TestClient, session: Session
+) -> None:
+    """The reranker must read all its candidates, even if the student wants only one result."""
+    student, _ = _library(client, session)
+    for question, _, _ in QUESTIONS:
+        assert student.results(question, limit=1) == student.results(question, limit=10)[:1]
+
+
 def test_no_database_connection_is_held_while_a_model_works(
     client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:

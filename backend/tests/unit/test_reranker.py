@@ -124,8 +124,11 @@ def test_a_broken_reranker_does_not_stop_the_search(
     assert "private" not in logs
 
 
-def test_nothing_found_or_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_nothing_found_or_switched_off(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
     assert rerank("?", [], 20) == []
     monkeypatch.setattr(reranker, "_model", None)  # It is not even loaded.
     hits = _hits("a", "b")
     assert rerank("?", hits, 0) == hits
+    assert "rerank_failed" not in capsys.readouterr().out

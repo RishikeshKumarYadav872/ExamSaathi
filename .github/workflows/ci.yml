@@ -218,6 +218,7 @@ jobs:
       - name: Show image size and memory use
         run: |
           docker image ls --format '{{.Repository}} {{.Size}}' | grep examsaathi
+          df -h /
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - name: Show logs if something failed
         if: failure()
