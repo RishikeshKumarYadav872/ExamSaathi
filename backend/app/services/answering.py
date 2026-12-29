@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from app.providers.llm import LanguageModel
 from app.services.model_calls import Usage, ask_model, one_line
 from app.services.sources import Passage, Source
+from app.services.steps import Step, Steps
 from app.services.understanding import Understood
 from app.services.verification import (
     Checked,
@@ -89,7 +90,7 @@ def write_answer[P: Passage, C](
     question: Understood,
     passages: Sequence[P],
     source: Source[P, C],
-) -> Answer[C]:
+) -> Steps[Answer[C]]:
     started = time.monotonic()
     draft = ask_model(
         llm,
@@ -107,6 +108,7 @@ def write_answer[P: Passage, C](
     timings = {"write": round((written - started) * 1000)}
     quoted = _with_real_quotes(draft, passages)
     if quoted:
+        yield Step("checking")
         checked = check(llm, usage, question.parts, quoted, passages, source)
         timings["check"] = round((time.monotonic() - written) * 1000)
     else:

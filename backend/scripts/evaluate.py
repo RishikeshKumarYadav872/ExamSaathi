@@ -40,6 +40,7 @@ from app.services.model_calls import Usage  # noqa: E402
 from app.services.ranking import best_first, bm25, fuse  # noqa: E402
 from app.services.search import rerank  # noqa: E402
 from app.services.sources import DOCUMENTS  # noqa: E402
+from app.services.steps import run  # noqa: E402
 from app.services.understanding import ChatLine, understand  # noqa: E402
 from app.services.verification import Statement, check, locate  # noqa: E402
 
@@ -288,7 +289,7 @@ def main() -> None:
             try:
                 understood = understand(llm, usage, question.question, question.history)
                 passages = library.search(understood.question, limit)
-                answer = write_answer(llm, usage, understood, passages, DOCUMENTS)
+                answer = run(write_answer(llm, usage, understood, passages, DOCUMENTS))
             except LlmUnavailable:
                 row["problems"] = ["no answer from the service"]
             else:

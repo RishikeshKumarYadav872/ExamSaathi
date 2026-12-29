@@ -39,6 +39,15 @@ class AppError(Exception):
         self.details = details
 
 
+def error_body(
+    code: str, message: str, request_id: str | None, details: dict[str, str] | None = None
+) -> dict[str, dict[str, object]]:
+    error: dict[str, object] = {"code": code, "message": message, "request_id": request_id}
+    if details:
+        error["details"] = details
+    return {"error": error}
+
+
 def error_response(
     status_code: int,
     code: str,
@@ -47,10 +56,8 @@ def error_response(
     headers: dict[str, str] | None = None,
     details: dict[str, str] | None = None,
 ) -> JSONResponse:
-    error: dict[str, object] = {"code": code, "message": message, "request_id": request_id}
-    if details:
-        error["details"] = details
-    return JSONResponse({"error": error}, status_code=status_code, headers=headers)
+    body = error_body(code, message, request_id, details)
+    return JSONResponse(body, status_code=status_code, headers=headers)
 
 
 def _request_id(request: Request) -> str | None:
