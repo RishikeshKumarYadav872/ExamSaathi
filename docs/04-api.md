@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 9). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 10). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -81,7 +81,7 @@ Upload itself can fail with:
 | `GET /conversations/{id}` | One chat with all its messages | 200 |
 | `PATCH /conversations/{id}` **+** | Rename | 200 |
 | `DELETE /conversations/{id}` | Delete | 204 |
-| `POST /chat/{message_id}/web-search` **+** | *Phase 10:* the user allows a web search for this question | 200 |
+| `POST /chat/{answer_id}/web-search` **+** | The student allows a web search for this question | 200 |
 
 Request:
 
@@ -96,7 +96,27 @@ Request:
 
 - Only `question` is required. Without `conversation_id`, a new chat starts, and the question becomes its title.
 - Without `document_ids`, all your documents are used.
-- `document_only` is the only mode today. `document_web` gives 422 until Phase 10, so nobody can believe that a web search happened.
+- `mode` is `document_only` (the default) or `document_web`. **`POST /chat` never searches the web**, in no mode.
+
+### Web search
+
+In the mode `document_web`, the reply of `POST /chat` has a field `web_search`:
+
+| Value | Meaning |
+|---|---|
+| `no` | The documents have an answer, or the mode is `document_only` |
+| `ask` | Ask the student. After a yes, send `{"permission": true}` to `POST /chat/{answer_id}/web-search` |
+| `allowed` | The student's setting `allow_web_search` is on. Send `{}` |
+
+The result is a new message with `source_type: "web"`. `web_answer_to` names the answer it belongs to, and `web_query` is exactly what the search service received. Asking twice returns the same message and costs nothing.
+
+| Error | Status | Meaning |
+|---|---|---|
+| `WEB_SEARCH_OFF` | 403 | The question was asked in Document Only mode |
+| `WEB_PERMISSION_REQUIRED` | 403 | No permission, and the setting is off |
+| `WEB_SEARCH_NOT_NEEDED` | 409 | The documents already have an answer |
+| `WEB_SEARCH_NOT_CONFIGURED` | 503 | The server has no key for the search service |
+| `WEB_SEARCH_UNAVAILABLE` | 503 | The search did not work. This is not "nothing found" |
 
 The reply has the `conversation`, the saved `question` and the saved `answer`:
 
@@ -201,7 +221,7 @@ Some errors also have `details`, with values the frontend can use.
 | Status | When |
 |---|---|
 | 401 | Missing, invalid or expired token |
-| 403 | Logged in, but not an admin; or a cookie request from another website |
+| 403 | Logged in, but not an admin; a cookie request from another website; or a web search without permission |
 | 404 | Not found **or owned by someone else** |
 | 409 | Duplicate document or email, document limit reached, or document not ready |
 | 413 / 415 | Too large / not a PDF |

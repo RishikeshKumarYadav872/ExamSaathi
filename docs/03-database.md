@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
+Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8, and the source type of answers and citations in Phase 10. Every other table here is still a plan and is added in the phase that first uses it, so its design can follow real needs.
 
 ## 3.1 ER diagram
 
@@ -91,6 +91,8 @@ erDiagram
         text understood_as
         text mode
         text source_type
+        uuid web_answer_to FK
+        text web_query
         text answer_status
         text model
         int input_tokens
@@ -108,6 +110,7 @@ erDiagram
         int page_number
         text excerpt
         text url
+        text title
     }
     evaluation_runs {
         uuid id PK
@@ -131,7 +134,7 @@ I added four tables to your list:
 
 - `refresh_tokens`: makes logout and theft detection possible.
 - `conversation_documents`: records which PDFs a chat uses.
-- `message_citations`: citations as real rows we can validate. `source_type` and `url` come with web search in Phase 10.
+- `message_citations`: citations as real rows we can validate. A citation points to a document or to a web page.
 - `evaluation_results`: a score for each question, not just averages.
 
 Learning outputs (quizzes, flashcards) get their tables in Phase 12.
@@ -152,6 +155,8 @@ Code can have bugs. Database constraints still hold.
 | A chunk fits the embedding model | `CHECK (token_count BETWEEN 1 AND 510)` |
 | Pages are real | `CHECK (page_number >= 1)` |
 | Citation types never mix | `CHECK`: document citations have a page and no URL; web citations have a URL and no page |
+| A web answer never cites a document, or the reverse | Composite foreign key `(message_id, source_type)` to `messages (id, source_type)` |
+| One web answer for each question, even after two clicks | `UNIQUE (web_answer_to)` |
 | Messages keep their order, even with two questions at the same moment | `UNIQUE (conversation_id, position)`, and the chat row is locked while saving |
 | Every answer has a status, and no question has one | `CHECK ((role = 'assistant') = (answer_status IS NOT NULL))` |
 | One active job per document | Partial unique index where status is `pending` or `processing` |

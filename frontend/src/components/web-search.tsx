@@ -18,8 +18,8 @@ export function WebSearchQuestion({ step, disabled, onAllow, onDecline }: Props)
     <div className="space-y-2 rounded-lg border p-3">
       <p className="font-medium">Search the web for this question?</p>
       <p className="text-sm text-muted-foreground">
-        Only your question goes to the search service Tavily, never text from your documents.
-        Tavily may use questions to improve its products.
+        The search service Tavily gets only what you asked, never text from your documents. It may
+        use questions to improve its products.
       </p>
       <div className="flex gap-2">
         <Button disabled={disabled} onClick={onAllow}>

@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 9 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 10 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -91,6 +91,7 @@ Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are 
 | **`cross-encoder/ms-marco-MiniLM-L6-v2`** reranker | 23M parameters, Apache-2.0, CPU-friendly | Trained on web search and weak at codes, so it does not decide the order alone ([measured](06-testing-evaluation.md)) |
 | **`pypdfium2`** extraction | Permissive licence, uses the PDF engine from Chrome | PyMuPDF is excellent, but AGPL: its terms would affect a closed-source version |
 | **Gemini** via `google-genai` | Your choice; has a free tier | See 1.5 |
+| **Tavily** for web search (Phase 10) | Returns exact pieces of page text, which our quote check needs. 1,000 free searches a month, no credit card | It may use questions to improve its products. See 1.5 |
 | **JWT + Argon2id** | Standard token auth, modern password hashing | See the [security document](05-security.md) |
 | **Next.js + TypeScript + Tailwind + shadcn/ui + PDF.js** | Your choice; typed UI, accessible components | Next.js is more than a pure SPA needs, but is valued by employers |
 
@@ -122,6 +123,7 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **The model files are not in Git**, but their fingerprints are (Phases 5 and 9) | 133 and 91 MB are too big for Git. The download script accepts only files with the right SHA-256, so a changed model is refused |
 | **Google's Interactions API**, not `generateContent` (Phase 6) | Google recommends it for new projects and calls the other one legacy |
 | **No `temperature` setting** (Phase 6) | New Gemini models ignore it. So the same question can get different words each time |
+| **`httpx2` for Tavily**, not Tavily's own library (Phase 10) | We need one simple request, and Google's library already brings `httpx2`. So no new package is installed |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |
@@ -192,4 +194,4 @@ Render's free PostgreSQL also **expires after 30 days**, so it is unsuitable for
 
 ## Sources
 
-[Gemini models](https://ai.google.dev/gemini-api/docs/models) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini terms](https://ai.google.dev/gemini-api/terms) · [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits) · [Render pricing](https://render.com/pricing) · [Render free tier](https://render.com/docs/free) · [Render disks](https://render.com/docs/disks) · [Render extensions](https://render.com/docs/postgresql-extensions) · [pg_textsearch](https://www.postgresql.org/about/news/pg_textsearch-v10-3264) · [pg_search](https://pgxn.org/dist/pg_search/0.18.4/pg_search/README.html) · [bge-small](https://huggingface.co/BAAI/bge-small-en-v1.5) · [MiniLM reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)
+[Tavily prices](https://docs.tavily.com/documentation/api-credits) · [Tavily terms](https://www.tavily.com/terms) · [Exa prices](https://exa.ai/pricing) · [Brave Search API](https://brave.com/search/api/) · [Gemini models](https://ai.google.dev/gemini-api/docs/models) · [Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing) · [Gemini terms](https://ai.google.dev/gemini-api/terms) · [Gemini limits](https://ai.google.dev/gemini-api/docs/rate-limits) · [Render pricing](https://render.com/pricing) · [Render free tier](https://render.com/docs/free) · [Render disks](https://render.com/docs/disks) · [Render extensions](https://render.com/docs/postgresql-extensions) · [pg_textsearch](https://www.postgresql.org/about/news/pg_textsearch-v10-3264) · [pg_search](https://pgxn.org/dist/pg_search/0.18.4/pg_search/README.html) · [bge-small](https://huggingface.co/BAAI/bge-small-en-v1.5) · [MiniLM reranker](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2)

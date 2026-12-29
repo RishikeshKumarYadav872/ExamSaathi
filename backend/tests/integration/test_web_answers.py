@@ -255,8 +255,9 @@ def test_no_text_from_a_pdf_leaves_through_the_web_search(
 
     model.full_question = "Who discovered the deadlock?"
     before = [len(log) for log in (model.understood, model.seen, model.checked)]
-    asha.allow_ok(result["answer"]["id"])
+    answer = asha.allow_ok(result["answer"]["id"])
     assert web.queries == ["Who discovered the deadlock?"]
+    assert answer["web_query"] == web.queries[0]  # The student sees exactly what was sent.
     new = [
         log[start:]
         for start, log in zip(before, (model.understood, model.seen, model.checked), strict=True)

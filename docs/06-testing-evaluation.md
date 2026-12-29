@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 9 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
+Status: the tests of Phases 1 to 10 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -14,7 +14,7 @@ Status: the tests of Phases 1 to 9 and the comparison of search methods (6.4) ex
 | Live | A few calls to real Gemini | Run by hand; costs quota |
 | End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand for the first page |
 
-**A fake LLM** returns prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
+**A fake LLM and a fake web search** return prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
 
 **We use real PostgreSQL, not SQLite**, because SQLite has no pgvector or `tsvector`. Tests would pass against something we never ship.
 

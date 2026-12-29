@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 9, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words, and a second model improves the order. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 10, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words, and a second model improves the order. If your documents do not have the answer, you can allow a web search. Not tried with the real Gemini or the real web search yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -33,7 +33,9 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 3. To get written answers, put a [Gemini API key](https://aistudio.google.com/apikey) after `GEMINI_API_KEY=` in `.env`, then start again. **On the free tier, Google may use what you send**, so use only sample PDFs.
 
-4. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page.
+4. Optional: to allow web searches, put a free [Tavily API key](https://app.tavily.com) after `TAVILY_API_KEY=` in `.env`. Tavily gets the question, never text from a PDF, and **may use questions to improve its products**.
+
+5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page.
 
 More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 

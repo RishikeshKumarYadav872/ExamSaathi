@@ -1,5 +1,6 @@
 """Our Tavily client against a fake server, and what we accept from web pages."""
 
+import time
 from collections.abc import Iterator
 
 import pytest
@@ -90,9 +91,11 @@ def test_a_huge_reply_is_refused(tavily: FakeTavily) -> None:
 
 
 def test_a_slow_service_does_not_block_us_forever(tavily: FakeTavily) -> None:
-    tavily.delay_seconds = 1
+    tavily.delay_seconds = 2
+    started = time.monotonic()
     with pytest.raises(WebSearchUnavailable):
         _client(tavily, timeout_seconds=0.2).search(QUESTION)
+    assert time.monotonic() - started < 1.5
     assert len(tavily.requests) == 1  # Waiting twice as long helps nobody.
 
 
@@ -141,6 +144,7 @@ TEXT = "A sentence that is long enough to be useful."
         ("//example.com", None),
         ("https://bank.com@evil.example/", None),
         ("https://bank.com\\@evil.example/", None),
+        ("https://bank.com\\.evil.example/", None),  # A browser goes to bank.com.
         ("https://exam ple.com/", None),
         ("https://example.com/\u202egpj.exe", None),
         ("java\nscript:alert(1)", None),
@@ -176,7 +180,9 @@ def test_pieces_stay_separate_and_empty_ones_disappear() -> None:
     passages = to_passages([WebPage("https://a.example/", "", [TEXT, " ", "Menu", TEXT[2:]])])
     assert [p.content for p in passages] == [TEXT, TEXT[2:]]
     assert passages[0].title == "a.example"  # Without a title, the address is the name.
-    assert passages[0].place == passages[1].place
+    # The same page is one place. Another page of the same website is not.
+    [other] = to_passages([WebPage("https://a.example/2", "", [TEXT])])
+    assert passages[0].place == passages[1].place != other.place
 
 
 def test_too_much_text_is_cut() -> None:
