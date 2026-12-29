@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { use } from "react";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { ArrowLeft, GraduationCap, MessageSquare } from "lucide-react";
 
 import { useWorkspace } from "@/components/app/workspace";
 import { type PdfTarget, PdfViewer } from "@/components/documents/pdf-viewer";
@@ -24,14 +24,20 @@ export function DocumentPage({ params }: { params: Promise<{ id: string }> }) {
           All documents
         </Link>
         {document?.status === "completed" && (
-          <Link
-            href={`/chat?document=${id}`}
-            onClick={startNewChat}
-            className={buttonClass({ variant: "outline" })}
-          >
-            <MessageSquare aria-hidden className="size-4" />
-            Ask about this
-          </Link>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Link href={`/learn?document=${id}`} className={buttonClass({ variant: "outline" })}>
+              <GraduationCap aria-hidden className="size-4" />
+              Learn with this
+            </Link>
+            <Link
+              href={`/chat?document=${id}`}
+              onClick={startNewChat}
+              className={buttonClass({ variant: "outline" })}
+            >
+              <MessageSquare aria-hidden className="size-4" />
+              Ask about this
+            </Link>
+          </div>
         )}
       </div>
       {document ? (

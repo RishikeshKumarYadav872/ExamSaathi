@@ -67,6 +67,68 @@ export type Exchange = {
   web_search: "no" | "ask" | "allowed";
 };
 
+export type Chapter = { title: string; first_page: number; last_page: number };
+
+export type MaterialKind =
+  | "overview"
+  | "chapters"
+  | "notes"
+  | "important_questions"
+  | "short_answer"
+  | "multiple_choice"
+  | "flashcards"
+  | "comparison";
+
+export type Material = {
+  id: string;
+  kind: MaterialKind;
+  documents: { id: string; display_name: string }[];
+  topic: string | null;
+  /** Both are null for the whole document. */
+  first_page: number | null;
+  last_page: number | null;
+  /** How many the student asked for. Fewer can pass the checks. */
+  question_count: number | null;
+  status: StudyDocument["status"];
+  steps_done: number;
+  steps_total: number;
+  error_message: string | null;
+  created_at: string;
+};
+
+/** The exact words of a document, never written by the language model. */
+export type Source = { document_id: string; page_number: number; excerpt: string };
+
+export type Point = { type: "point"; term: string | null; text: string; sources: Source[] };
+export type OpenQuestion = { type: "question"; question: string; answer: Point[] };
+export type ChoiceQuestion = {
+  type: "choice";
+  question: string;
+  options: string[];
+  correct: number;
+  sources: Source[];
+};
+export type Aspect = {
+  type: "aspect";
+  aspect: string;
+  documents: { document_id: string; points: Point[] }[];
+  relation: "same" | "different" | "conflict" | null;
+};
+
+export type MaterialSection = {
+  title: string | null;
+  first_page: number | null;
+  last_page: number | null;
+  items: (Point | OpenQuestion | ChoiceQuestion | Aspect)[];
+};
+
+export type MaterialDetail = Material & { sections: MaterialSection[] };
+
+export type MaterialRequest = {
+  path: "summary" | "quiz" | "flashcards" | "compare";
+  body: Record<string, unknown>;
+};
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -313,6 +375,35 @@ export async function searchWeb(
   signal: AbortSignal,
 ): Promise<Message> {
   return follow<Message>(`/chat/${answerId}/web-search`, { permission }, onStep, signal);
+}
+
+/** Chapters we found in the PDF. Many documents have none. */
+export async function listChapters(documentId: string): Promise<Chapter[]> {
+  const response = await call(`/documents/${documentId}/chapters`);
+  return ((await response.json()) as { items: Chapter[] }).items;
+}
+
+/** The server makes it in the background. Ask loadMaterial() until it is completed. */
+export async function createMaterial({ path, body }: MaterialRequest): Promise<Material> {
+  return (await (await call(`/learning/${path}`, asJson(body))).json()) as Material;
+}
+
+export async function listMaterials(limit: number): Promise<{ items: Material[]; total: number }> {
+  const response = await call(`/learning?limit=${limit}`);
+  return (await response.json()) as { items: Material[]; total: number };
+}
+
+export async function loadMaterial(id: string): Promise<MaterialDetail> {
+  const response = await call(`/learning/${encodeURIComponent(id)}`);
+  return (await response.json()) as MaterialDetail;
+}
+
+export async function retryMaterial(id: string): Promise<void> {
+  await call(`/learning/${id}/retry`, { method: "POST" });
+}
+
+export async function deleteMaterial(id: string): Promise<void> {
+  await call(`/learning/${id}`, { method: "DELETE" });
 }
 
 export async function listConversations(
