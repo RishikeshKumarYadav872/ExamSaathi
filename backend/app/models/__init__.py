@@ -8,6 +8,7 @@ from app.models.message import Message
 from app.models.message_citation import MessageCitation
 from app.models.processing_job import ProcessingJob
 from app.models.refresh_token import RefreshToken
+from app.models.study_material import StudyItem, StudyMaterial, StudyMaterialDocument
 from app.models.user import User
 
 __all__ = [
@@ -19,5 +20,8 @@ __all__ = [
     "MessageCitation",
     "ProcessingJob",
     "RefreshToken",
+    "StudyItem",
+    "StudyMaterial",
+    "StudyMaterialDocument",
     "User",
 ]

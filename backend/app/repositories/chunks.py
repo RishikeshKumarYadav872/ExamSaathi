@@ -30,6 +30,23 @@ class SearchHit(NamedTuple):
         return self.document_id, self.page_number
 
 
+class PagePassage(NamedTuple):
+    """A chunk that was not searched for, but read in the order of the document."""
+
+    document_id: uuid.UUID
+    document_name: str
+    page_number: int
+    content: str
+
+    @property
+    def name(self) -> str:
+        return self.document_name
+
+    @property
+    def place(self) -> tuple[uuid.UUID, int]:
+        return self.document_id, self.page_number
+
+
 class WordMatch(NamedTuple):
     """How often one word of a question is in one chunk."""
 
@@ -68,6 +85,41 @@ def list_page(
     query = select(DocumentChunk).where(*mine).order_by(DocumentChunk.chunk_index)
     total = session.scalar(select(func.count()).select_from(DocumentChunk).where(*mine))
     return session.scalars(query.limit(limit).offset(offset)).all(), total or 0
+
+
+def list_positions(
+    session: Session, user_id: uuid.UUID, document_id: uuid.UUID, pages: tuple[int, int] | None
+) -> list[tuple[int, int]]:
+    """The index and page of every chunk, without its text, in the order of the document."""
+    query = select(DocumentChunk.chunk_index, DocumentChunk.page_number).where(
+        DocumentChunk.user_id == user_id, DocumentChunk.document_id == document_id
+    )
+    if pages is not None:
+        query = query.where(DocumentChunk.page_number.between(*pages))
+    rows = session.execute(query.order_by(DocumentChunk.chunk_index))
+    return [(index, page) for index, page in rows]
+
+
+def load_passages(
+    session: Session, user_id: uuid.UUID, document_id: uuid.UUID, first: int, last: int
+) -> list[PagePassage]:
+    """The chunks from one index to another, in the order of the document."""
+    query = (
+        select(
+            DocumentChunk.document_id,
+            Document.display_name,
+            DocumentChunk.page_number,
+            DocumentChunk.content,
+        )
+        .join(Document, DocumentChunk.document_id == Document.id)
+        .where(
+            DocumentChunk.user_id == user_id,
+            DocumentChunk.document_id == document_id,
+            DocumentChunk.chunk_index.between(first, last),
+        )
+        .order_by(DocumentChunk.chunk_index)
+    )
+    return [PagePassage(*row) for row in session.execute(query)]
 
 
 def any_searchable(session: Session, user_id: uuid.UUID) -> bool:

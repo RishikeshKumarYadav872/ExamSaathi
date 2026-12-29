@@ -1,6 +1,8 @@
 import uuid
+from typing import Any
 
 from sqlalchemy import CheckConstraint, ForeignKey, Index, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, CreatedAt, UuidPk
@@ -37,4 +39,7 @@ class Document(Base):
     error_code: Mapped[str | None]
     # Known after processing. Fewer than page_count means that some pages are only pictures.
     pages_with_text: Mapped[int | None]
+    # A list of {"title", "first_page"}, always read as a whole. Empty if we found none, NULL if
+    # the document was processed before we looked for chapters.
+    chapters: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)
     created_at: Mapped[CreatedAt]

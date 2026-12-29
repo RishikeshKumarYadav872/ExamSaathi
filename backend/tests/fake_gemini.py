@@ -28,6 +28,27 @@ def completed(text: str, **changes: Any) -> dict[str, Any]:
 def obedient_reply(data: dict[str, Any]) -> dict[str, Any]:
     """Fills in the right form for each step, but does not understand anything: it "answers"
     with the best passage, and finds every statement supported."""
+    if "task" in data:
+        return {"items": _study_items(data)}
+    if "facts" in data and "wanted" in data:
+        return {"facts": [fact["number"] for fact in data["facts"]][: data["wanted"]]}
+    if "facts" in data:
+        return {"verdicts": [{"fact": f["number"], "verdict": "supported"} for f in data["facts"]]}
+    if "questions" in data:
+        texts = [" ".join(passage["text"].split()) for passage in data["passages"]]
+        return {
+            "solutions": [
+                {
+                    "question": question["number"],
+                    "correct_options": [
+                        o["number"] for o in question["options"] if o["text"] in texts
+                    ],
+                }
+                for question in data["questions"]
+            ]
+        }
+    if "aspects" in data:
+        return {"relations": [{"aspect": a["number"], "relation": "same"} for a in data["aspects"]]}
     if "earlier_messages" in data:
         return {"full_question": data["question"], "parts": [data["question"]]}
     if "statements" in data:
@@ -39,6 +60,33 @@ def obedient_reply(data: dict[str, Any]) -> dict[str, Any]:
         }
     best = data["passages"][0]["text"]
     return {"statements": [{"text": best, "evidence": [{"passage": 1, "quote": best}]}]}
+
+
+def _study_items(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """One item for each passage: a summary that repeats everything, or a question about it."""
+
+    def fact(number: int) -> dict[str, Any]:
+        text = data["passages"][number - 1]["text"]
+        return {"text": text, "evidence": [{"passage": number, "quote": text}]}
+
+    if data["task"] == "comparison":
+        documents = [
+            {"document": d["number"], "facts": [fact(d["passages"][0])]} for d in data["documents"]
+        ]
+        return [{"aspect": data["topic"], "documents": documents}]
+    items = []
+    for passage in data["passages"][: data["wanted"]]:
+        item = fact(passage["number"])
+        question = f"What does it say about {item['text'].split()[-1]}?"
+        if data["task"] == "multiple_choice":
+            wrong = [f"Wrong {n}" for n in range(1, 4)]
+            item |= {"question": question, "correct_answer": item["text"], "wrong_answers": wrong}
+        elif data["task"] in ("important_questions", "short_answer", "flashcards"):
+            item = {"question": question, "answer": [item]}
+        elif data["task"] == "notes":
+            item["term"] = item["text"].split()[0]
+        items.append(item)
+    return items
 
 
 def repeat_best_passage(request: Request) -> dict[str, Any]:

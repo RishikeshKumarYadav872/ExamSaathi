@@ -19,10 +19,11 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_engine
 from app.ingestion import pdf_reader
+from app.ingestion.chapters import find_chapters
 from app.ingestion.chunk import split_pages
 from app.ingestion.clean import clean_pages, has_text
 from app.ingestion.failures import UnusableDocument
-from app.ingestion.types import Chunk
+from app.ingestion.types import Chapter, Chunk
 from app.models import Document, ProcessingJob
 from app.providers import embeddings
 from app.providers.storage import get_storage
@@ -54,14 +55,16 @@ def process(job_id: uuid.UUID) -> None:
         return
     try:
         path = get_storage().get_path(claim.storage_key)
-        pages = clean_pages(pdf_reader.extract_pages(path))
+        raw_pages = pdf_reader.extract_pages(path)
+        chapters = find_chapters(raw_pages, pdf_reader.read_outline(path))
+        pages = clean_pages(raw_pages)
         pages_with_text = sum(has_text(page) for page in pages)
         if pages_with_text == 0:
             raise UnusableDocument("NO_TEXT_FOUND")
         chunks = split_pages(pages)
         vectors = _embed(claim, chunks)
         if vectors is not None:
-            _save(claim, chunks, vectors, pages_with_text)
+            _save(claim, chunks, vectors, pages_with_text, chapters)
     except UnusableDocument as exc:
         _record_failure(claim, exc.code)
     except Exception as exc:
@@ -138,7 +141,11 @@ def _report_alive(claim: Claim) -> bool:
 
 
 def _save(
-    claim: Claim, chunks: list[Chunk], vectors: embeddings.Vectors, pages_with_text: int
+    claim: Claim,
+    chunks: list[Chunk],
+    vectors: embeddings.Vectors,
+    pages_with_text: int,
+    chapters: list[Chapter],
 ) -> None:
     with Session(get_engine()) as session:
         current = _get_current(session, claim)
@@ -147,6 +154,7 @@ def _save(
         job, document = current
         chunks_repository.replace(session, document, chunks, vectors)
         document.pages_with_text = pages_with_text
+        document.chapters = [chapter._asdict() for chapter in chapters]
         _finish(job, document, "completed")
         session.commit()
     logger.info("document_processed", chunks=len(chunks), pages_with_text=pages_with_text)

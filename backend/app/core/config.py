@@ -76,6 +76,15 @@ class Settings(BaseSettings):
     # How many passages Gemini gets to read for one question.
     answer_passages: int = Field(default=8, ge=1, le=30)
 
+    # Summaries, quizzes and similar. A part is what Gemini reads at once: 20 passages are about
+    # 10 full pages.
+    study_part_passages: int = Field(default=20, ge=1, le=50)
+    # More parts than this in one summary would use up the free calls of a day.
+    study_max_parts: int = Field(default=25, ge=1, le=100)
+    # These replies are longer than an answer, and nobody waits in front of the screen.
+    study_timeout_seconds: float = Field(default=60, gt=0)
+    study_max_output_tokens: int = Field(default=8192, gt=0)
+
     @property
     def is_production(self) -> bool:
         return self.environment == "production"

@@ -19,6 +19,17 @@ x-backend: &backend
   # The API writes uploaded files here, and the worker reads them.
   volumes: ["uploads:/data/storage"]
 
+# Only for the services that write with Gemini. The worker that opens PDFs does not get the key.
+x-writing-env: &writing-env
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+  KEYWORD_SEARCH: ${KEYWORD_SEARCH:-true}
+  SEARCH_CANDIDATES: ${SEARCH_CANDIDATES:-30}
+  RRF_CONSTANT: ${RRF_CONSTANT:-60}
+  RERANK_CANDIDATES: ${RERANK_CANDIDATES:-10}
+  STUDY_PART_PASSAGES: ${STUDY_PART_PASSAGES:-20}
+  STUDY_MAX_PARTS: ${STUDY_MAX_PARTS:-25}
+
 services:
   db:
     image: pgvector/pgvector:1.0.0-pg17
@@ -62,17 +73,10 @@ services:
   api:
     <<: *backend
     environment:
-      <<: *backend-env
-      # Only the API talks to Gemini and Tavily, so the worker does not get the keys.
-      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      <<: [*backend-env, *writing-env]
       TAVILY_API_KEY: ${TAVILY_API_KEY:-}
       WEB_SEARCH_RESULTS: ${WEB_SEARCH_RESULTS:-5}
       ANSWER_PASSAGES: ${ANSWER_PASSAGES:-8}
-      KEYWORD_SEARCH: ${KEYWORD_SEARCH:-true}
-      SEARCH_CANDIDATES: ${SEARCH_CANDIDATES:-30}
-      RRF_CONSTANT: ${RRF_CONSTANT:-60}
-      RERANK_CANDIDATES: ${RERANK_CANDIDATES:-10}
     ports: ["127.0.0.1:8000:8000"]
     restart: unless-stopped
     depends_on:
@@ -86,9 +90,9 @@ services:
       retries: 6
       start_period: 60s  # Loading the models takes a while.
 
-  worker:
+  worker: &worker
     <<: *backend
-    # --beat also runs the timer that queues lost jobs again.
+    # --beat also runs the timer that queues lost jobs again, for both workers.
     command: ["celery", "--app", "app.worker.celery_app", "worker", "--loglevel", "INFO", "--concurrency", "1", "--beat", "--schedule", "/tmp/celerybeat-schedule"]
     restart: unless-stopped
     depends_on:
@@ -100,6 +104,15 @@ services:
       timeout: 15s
       retries: 3
       start_period: 15s
+
+  # Writes summaries, quizzes and flashcards. It never opens a PDF, only text from the database.
+  # It mostly waits for Gemini, so it can do two at the same time.
+  study-worker:
+    <<: *worker
+    environment:
+      <<: [*backend-env, *writing-env]
+    volumes: []
+    command: ["celery", "--app", "app.worker.celery_app", "worker", "--loglevel", "INFO", "--concurrency", "2", "--queues", "study"]
 
   frontend:
     build: ./frontend

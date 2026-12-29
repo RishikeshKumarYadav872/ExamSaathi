@@ -6,8 +6,13 @@ from app.worker.celery_app import celery_app
 
 PROCESS_DOCUMENT = "documents.process"
 REQUEUE_OVERDUE = "documents.requeue_overdue"
+MAKE_STUDY_MATERIAL = "study.make"
 
 
 def send_process_document(job_id: uuid.UUID) -> None:
     # Fail at once if Redis is down. The job is in the database, so it is not lost.
     celery_app.send_task(PROCESS_DOCUMENT, args=[str(job_id)], retry=False)
+
+
+def send_make_study_material(material_id: uuid.UUID) -> None:
+    celery_app.send_task(MAKE_STUDY_MATERIAL, args=[str(material_id)], retry=False)

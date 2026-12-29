@@ -13,6 +13,11 @@ services:
     init: true
     volumes: ["./backend/tests/fake_tavily.py:/fake_tavily.py:ro"]
 
+  study-worker:
+    environment:
+      GEMINI_API_KEY: fake-key
+      GEMINI_BASE_URL: http://fake-gemini:9000
+
   api:
     environment:
       TAVILY_API_KEY: fake-key

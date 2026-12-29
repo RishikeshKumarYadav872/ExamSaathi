@@ -228,10 +228,24 @@ jobs:
           post "chat/$answer/web-search" '{}' | jq -e '.error.code == "WEB_PERMISSION_REQUIRED"'
           post "chat/$answer/web-search" '{"permission":true}' \
             | jq -e '.source_type == "web" and .web_query == "When did the French Revolution begin?" and .citations[0].url == "https://history.example/revolution" and .citations[0].page_number == null'
+          # Study material, through the page's server and the worker that has the key.
+          web=http://127.0.0.1:3000/api/v1
+          study() {
+            id=$(curl --fail-with-body -sS "$web/learning/$1" -H "$auth" -H 'Content-Type: application/json' -d "$2" | jq -er .id)
+            timeout 60 sh -c "until curl --fail-with-body -sS '$web/learning/$id' -H '$auth' | tee study.json | jq -e '.status == \"completed\"' > /dev/null; do sleep 1; done" || { cat study.json; return 1; }
+          }
+          study summary '{"document_id":"'"$first"'","style":"notes"}'
+          jq -e '[.sections[].items[] | [.text, .sources[0].page_number]] == [["First explains normalization.", 1], ["A transaction is atomic and durable.", 2]]' study.json
+          study quiz '{"document_id":"'"$first"'","count":2}'
+          jq -e '[.sections[].items[] | .options[.correct]] == ["First explains normalization.", "A transaction is atomic and durable."]' study.json
+          docker compose logs study-worker | grep study_finished
+          test -z "$(docker compose logs worker | grep study_finished)"
+          docker compose exec -T study-worker sh -c 'test -z "$(find /data/storage -name "*.pdf")"'  # It never needs the PDFs.
+
           docker compose stop fake-tavily
           docker compose stop fake-gemini
           ask | jq -e '.error.code == "ANSWER_UNAVAILABLE"'
-          docker compose exec -T worker sh -c 'test -z "$GEMINI_API_KEY$TAVILY_API_KEY"'  # Only the API gets the keys.
+          docker compose exec -T worker sh -c 'test -z "$GEMINI_API_KEY$TAVILY_API_KEY"'  # It opens PDFs from strangers.
 
           docker compose stop worker
           second=$(upload Second)
@@ -244,9 +258,9 @@ jobs:
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"
           timeout 30 sh -c 'until docker compose logs worker | grep worker_ping; do sleep 1; done'
-      - name: Check that Docker reports the four backend services as healthy
+      - name: Check that Docker reports the five backend services as healthy
         run: |
-          for service in db redis api worker; do
+          for service in db redis api worker study-worker; do
             timeout 90 sh -c "until docker compose ps --format '{{.Service}} {{.Health}}' $service | grep '^$service healthy$'; do sleep 2; done"
           done
       - name: Show image size and memory use
