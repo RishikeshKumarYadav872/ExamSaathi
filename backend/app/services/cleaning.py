@@ -18,6 +18,8 @@ MIN_AGE = timedelta(days=1)
 # A few files are left over after a crash. If it is most of them, something else is wrong, such
 # as an old copy of the database, and deleting would destroy the only copy of students' files.
 ALWAYS_NORMAL = 20
+# How many files we look up in one query.
+BATCH = 1000
 
 
 def remove_unused_files() -> int:
@@ -26,7 +28,7 @@ def remove_unused_files() -> int:
     old = storage.list_older_than(datetime.now(UTC) - MIN_AGE)
     known: set[str] = set()
     with Session(get_engine()) as session:
-        for keys in batched(old, 1000, strict=False):
+        for keys in batched(old, BATCH, strict=False):
             known |= documents.existing_storage_keys(session, keys)
     unused = [key for key in old if key not in known]
     if len(unused) > max(ALWAYS_NORMAL, len(old) // 2):

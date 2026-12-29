@@ -33,10 +33,10 @@ def _files() -> list[Path]:
     return [path for path in Path(TEST_STORAGE.name).rglob("*") if path.is_file()]
 
 
-def _upload(client: TestClient) -> None:
-    register(client)
+def _upload(client: TestClient, email: str = "asha@example.com") -> None:
+    register(client, email)
     files = {"file": ("a.pdf", make_pdf(["Text"]), "application/pdf")}
-    headers = bearer(login(client))
+    headers = bearer(login(client, email))
     assert client.post("/api/v1/documents/upload", headers=headers, files=files).status_code == 202
 
 
@@ -61,6 +61,20 @@ def test_only_files_without_a_document_are_deleted(
     assert key
     assert get_storage().get_path(key).is_file()
     assert len(_files()) == 2
+
+
+def test_no_document_loses_its_file_when_there_are_many(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The files are looked up in several queries. All results count, not only the last."""
+    monkeypatch.setattr(cleaning, "BATCH", 1)
+    for name in ("a", "b", "c"):
+        _upload(client, f"{name}@example.com")
+    kept = set(_files())
+    _lost_files(1, tmp_path)
+    _age(days=2)
+    tasks.clean_up()  # What the timer runs every hour.
+    assert set(_files()) == kept
 
 
 def test_nothing_is_deleted_if_too_much_looks_unused(client: TestClient, tmp_path: Path) -> None:
@@ -99,7 +113,12 @@ def test_the_log_shows_how_long_work_is_waiting(client: TestClient, session: Ses
     )
     session.commit()
     with capture_logs() as logs:
+        tasks.requeue_overdue()  # What the timer runs every minute.
+    lines = [entry for entry in logs if entry["event"] == "queue_status"]
+    assert [(line["queue"], line["pending"]) for line in lines] == [("documents", 1)]
+    assert 300 <= lines[0]["oldest_seconds"] < 330
+    session.execute(update(ProcessingJob).values(status="completed"))
+    session.commit()
+    with capture_logs() as logs:
         monitoring.log_queues()
-    assert len(logs) == 1
-    assert (logs[0]["queue"], logs[0]["pending"]) == ("documents", 1)
-    assert 300 <= logs[0]["oldest_seconds"] < 330
+    assert logs == []

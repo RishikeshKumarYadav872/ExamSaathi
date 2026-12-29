@@ -119,6 +119,7 @@ def test_an_unknown_student_sees_nothing(
     act_as(session, uuid.uuid4())
     assert _count(session, table) == 0
     session.rollback()
+    session.info.clear()
     session.execute(text("SET LOCAL ROLE examsaathi_student"))  # The code forgot to say who.
     assert _count(session, table) == 0
 
@@ -259,6 +260,10 @@ def test_real_requests_run_with_the_limit(
 
 def test_a_broken_query_is_stopped(monkeypatch: pytest.MonkeyPatch) -> None:
     with get_engine().connect() as connection:
+        connection.invalidate()  # A new connection, whose first transaction is undone.
+        connection.rollback()
+        connection.execute(text("SELECT 1"))
+        connection.rollback()
         names = ("statement_timeout", "lock_timeout", "idle_in_transaction_session_timeout")
         limits = [connection.scalar(text(f"SHOW {name}")) for name in names]
         assert limits == ["30s", "10s", "1min"]

@@ -22,6 +22,7 @@ from app.core.rate_limit import RateLimit
 from app.core.security import needs_rehash
 from app.main import create_app
 from app.models import RefreshToken, User
+from app.repositories import refresh_tokens
 from app.services import auth
 from tests.integration.conftest import PASSWORD, bearer, login, register
 
@@ -394,6 +395,20 @@ def test_changing_the_password_leaves_other_students_alone(client: TestClient) -
     register(client)
     assert _change(client, login(client), PASSWORD, NEW_PASSWORD).status_code == 200
     assert _refresh_with(client, other) == 200
+
+
+def test_the_query_itself_ends_only_the_logins_of_one_student(
+    client: TestClient, session: Session
+) -> None:
+    """Here without the rules of PostgreSQL, which would hide a missing filter."""
+    for email in ("asha@example.com", "ravi@example.com"):
+        register(client, email)
+        login(client, email)
+    asha = session.scalar(select(User.id).where(User.email == "asha@example.com"))
+    assert asha
+    refresh_tokens.revoke_all(session, asha, datetime.now(UTC))
+    ended = select(RefreshToken.user_id).where(RefreshToken.revoked_at.is_not(None))
+    assert session.scalars(ended).all() == [asha]
 
 
 def test_a_wrong_or_easy_password_changes_nothing(client: TestClient) -> None:

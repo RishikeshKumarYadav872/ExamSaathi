@@ -18,8 +18,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
 | 11. Frontend and chat | Approved (2026-12-29); not yet used in a browser with the real API |
 | 12. Learning features | Approved (2026-12-29); not yet tried with the real Gemini |
-| 13. Evaluation | **Waiting for approval:** search is measured; answers are not measured yet, because there is no Gemini key |
-| 14. Security and performance | Not started |
+| 13. Evaluation | Approved (2026-12-29); search is measured, answers are not, because there is no Gemini key |
+| 14. Security and performance | **Waiting for approval** |
 | 15. Testing | Not started |
 | 16. Docker and deployment | Not started |
 | 17. Final audit and documentation | Not started |
@@ -255,7 +255,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 - Nothing checks yet whether an answer is really supported by the passages. Gemini could add something from its own knowledge. Phase 7 adds these checks and the citations.
 - Every question is answered on its own, so "and its disadvantages?" does not work yet.
 - The answer arrives in one piece. Streaming comes with the chat page.
-- About 40 students (not measured; the default number of threads) can wait for an answer at the same moment; then the API gets slow for everybody. To be improved in Phase 14.
+- ~~About 40 students can wait for an answer at the same moment; then the API gets slow for everybody.~~ Solved and measured in Phase 14.
 
 ## Phase 7 (2026-12-29)
 
@@ -444,7 +444,7 @@ Details and limits: [6.4](docs/06-testing-evaluation.md).
 - We chose the method and the number 10 after seeing results on the same questions, so the gain is probably a little too optimistic.
 - In the small library, meaning plus reranker without keyword search gives a better order. Keyword search stays, because in the larger library it finds the evidence for 2 more questions. That is weak proof.
 - The planned "Gate 1" (stop early if the best score is low) is **not built**. We measured it, and no limit separates questions with and without an answer.
-- Many questions at the same moment share the processor and will wait longer. Not measured yet (Phase 14).
+- ~~Many questions at the same moment share the processor and will wait longer.~~ Measured and limited in Phase 14.
 - English only.
 - Still not tried with the real Gemini.
 
@@ -642,3 +642,72 @@ We also tried the finished page by hand in a real browser, with a stand-in API: 
 - A full answers measurement with the judge needs about 850 calls to Gemini, so probably several days with a free key.
 - RAGAS makes the backend image 600 MB bigger (3.35 GB), and the study worker used 870 MB of memory after a measurement. This matters for hosting in Phase 16.
 - The questions are used up slowly: every setting that we change *because of* the test results makes them less honest. Then we need new questions.
+
+## Phase 14 (2026-12-29)
+
+We went through the whole [security document](docs/05-security.md), looked for gaps, and measured the app with many students at once before changing anything for speed.
+
+### Built
+
+**Security**
+
+- **PostgreSQL itself keeps students apart** (Row-Level Security, migration 0012). Even a query that forgets the filter shows only the student's own rows. Requests also have fewer rights: none can make an admin or change a finished answer. [How it works](docs/05-security.md)
+- **Strict script rules for the page.** Only scripts with a secret number, new for every page, can run.
+- **Change the password** in the settings. This ends all other logins. Easy passwords such as `Password2026!` are refused.
+- **Locked containers.** No administrator rights and no changes to files. The worker that opens PDFs has no internet and no longer knows the secret that signs logins.
+- **Package checks** on every push, for Python and JavaScript.
+- A limit of 600 requests a minute for each student, for everything together, and safety headers on every reply.
+
+**Reliability**
+
+- Time limits for queries, locks and forgotten transactions. A busy database gives "try again soon" (503) instead of "something went wrong" (500).
+- Every hour, unused files and expired logins are deleted. If too many files look unused, nothing is deleted.
+- Every minute, the log shows how much work is waiting and since when.
+
+**Speed with many students**
+
+- A request gives its database connection back before it waits for anything.
+- 100 requests can wait at the same moment instead of 40, but at most 60 of them for an answer.
+- If a search would wait more than 2 seconds for the reranker, it continues without it.
+
+### Measured results
+
+100 sample students with the sample library, a fake Gemini that needs 3 seconds for each call, on GitHub's machine with 2 processor cores. The same script ran on the old and on the new version (`backend/scripts/load_test.py`). Times are the median; for the new version, of two runs.
+
+| At the same moment | Before | After |
+|---|---|---|
+| 1 search | 0.44 s | 0.27 to 0.28 s (another machine, see below) |
+| 4 searches | 1.6 s | 0.9 s (another machine) |
+| 16 searches | 6.4 s | 2.3 s |
+| 40 searches | **16.7 s** | **2.8 to 3.1 s** |
+| 40 questions | 24.3 s | 13.1 to 13.8 s |
+| 80 questions | **No reply after 2 minutes** | 60 answers in about 14 s, 20 students are told to try again |
+| Opening a page while 80 wait | Not measured, the test stopped | 9 to 20 ms, the slowest 5% about 0.34 s |
+
+- **One search did not become faster by our work.** GitHub gives us a different machine each time. On another run of the new version, one search took 0.46 s, like before. The big differences with 16 and more are real: they were similar in all four runs with the new limits.
+- The faster searches have a price: when many search at once, some results come without the reranker, in a slightly less exact order.
+- Nearly all of the search time is the reranker. We tried a version of the model with smaller numbers (int8). It was only 25 to 35% faster and changed the order of the results, so we did not use it.
+
+### Tested
+
+@@CI@@
+
+**Can the tests fail?** @@BREAK@@
+
+**Mistakes found on the way**
+
+- **Requests could block each other forever.** Some held a database connection and waited for a thread. The others held a thread and waited for a connection. This was in the app since Phase 2, and only the load test showed it. Our first repair was not enough: FastAPI builds the reply in a second thread, so a request had to wait twice. A test with few threads and connections found that.
+- A login with the old password could succeed if the password was changed in the same moment.
+- After a migration, a connection could go back to the pool without a time limit for queries.
+- One old test used a password that we refuse now, and one had a race: a document was deleted between saving and showing.
+
+### Known limitations
+
+- **Real Gemini: still not tried.** Its real speed and its own limits (the free tier allows few calls a minute) will decide how many students can ask at once, long before our limit of 60.
+- Row-Level Security protects against our own mistakes. Somebody who can run any SQL they like could switch it off. The login and the workers do not use it.
+- After a password change, an access token that was already given out works for up to 15 minutes.
+- No password reset by email, because the app cannot send emails.
+- All users of the page still share one IP address for the login limits. **This must be solved before hosting** (Phase 16).
+- The limits for answers and for the reranker count per server process. We run one.
+- The lines about waiting work are only in the log. Nobody gets an alarm.
+- Pillow has one known problem without a fix, in a function that we never use. `langchain-community`, which RAGAS needs, is no longer maintained.
