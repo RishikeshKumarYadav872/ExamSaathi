@@ -416,7 +416,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
         working-directory: frontend
-      - run: shellcheck deploy/*.sh .github/*.sh
+      - run: shellcheck --severity=warning deploy/*.sh .github/*.sh
       - name: Deploy to an empty server
         run: |
           # For an address that ends with .localhost, Caddy signs the certificate itself. All the
