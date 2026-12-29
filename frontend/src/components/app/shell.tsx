@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { type ReactNode, Suspense, useState } from "react";
 import { LogOut, MessageSquarePlus } from "lucide-react";
 
-import { NAV } from "@/components/app/nav";
+import { ADMIN_NAV, NAV } from "@/components/app/nav";
 import { useWorkspace } from "@/components/app/workspace";
 import { Logo } from "@/components/logo";
 import { Alert } from "@/components/ui/alert";
@@ -50,6 +50,7 @@ function Sidebar() {
         {NAV.map((item) => (
           <NavLink key={item.href} {...item} />
         ))}
+        {profile.role === "admin" && <NavLink {...ADMIN_NAV} />}
       </nav>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Suspense>
@@ -75,7 +76,7 @@ function Sidebar() {
   );
 }
 
-function NavLink({ href, label, icon: Icon }: (typeof NAV)[number]) {
+function NavLink({ href, label, icon: Icon }: (typeof NAV)[number] | typeof ADMIN_NAV) {
   const path = usePathname();
   const isHere = path === href || path.startsWith(`${href}/`);
   return (

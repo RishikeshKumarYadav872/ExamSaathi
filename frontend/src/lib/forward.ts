@@ -7,7 +7,15 @@ import { getBackendUrl } from "./backend-url";
  * the API does not have to accept requests from other websites (CORS).
  */
 
-const AREAS = new Set(["auth", "users", "documents", "chat", "conversations", "learning"]);
+const AREAS = new Set([
+  "auth",
+  "users",
+  "documents",
+  "chat",
+  "conversations",
+  "learning",
+  "evaluation",
+]);
 // Only what the API needs. Everything else, such as other cookies, stays here.
 const REQUEST_HEADERS = ["accept", "authorization", "content-type", "origin", "range"];
 const RESPONSE_HEADERS = [

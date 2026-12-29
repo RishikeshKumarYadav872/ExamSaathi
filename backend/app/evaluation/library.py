@@ -15,7 +15,6 @@ import numpy as np
 
 from app.core.config import Settings, get_settings
 from app.evaluation.dataset import load_documents
-from app.ingestion.chunk import split_pages
 from app.ingestion.clean import clean_pages
 from app.ingestion.words import split_words
 from app.providers import embeddings
@@ -29,6 +28,9 @@ Method = Literal["vector", "keywords", "hybrid", "vector+", "hybrid+"]
 
 class Library:
     def __init__(self, documents: dict[str, list[str]]) -> None:
+        # Loads LangChain, which is slow. The API imports this file, but never builds a library.
+        from app.ingestion.chunk import split_pages
+
         self._chunks = [
             (name, chunk)
             for name, pages in documents.items()
