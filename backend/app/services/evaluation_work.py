@@ -160,6 +160,11 @@ def _claim(run_id: uuid.UUID) -> Claim | None:
         if run is None or run.status not in evaluation.ACTIVE:
             logger.info("evaluation_skipped", reason=run.status if run else "deleted")
             return None
+        now = datetime.now(UTC)
+        if run.status == "processing" and run.next_check_at > now:
+            # A second message for the same run. Two at once would falsify the times.
+            logger.info("evaluation_skipped", reason="running")
+            return None
         if run.settings != describe_settings() or run.git_commit != get_settings().git_commit:
             _finish(run, "SETTINGS_CHANGED")
             session.commit()
@@ -173,7 +178,7 @@ def _claim(run_id: uuid.UUID) -> Claim | None:
         run.attempts += 1
         run.failures += 1
         run.status = "processing"
-        run.next_check_at = datetime.now(UTC) + WORK_PATIENCE
+        run.next_check_at = now + WORK_PATIENCE
         claim = Claim(
             run_id=run.id,
             attempt=run.attempts,
@@ -256,6 +261,7 @@ def requeue_overdue() -> int:
         overdue = evaluation.list_overdue(session, now)
         for run in overdue:
             queue.send_evaluate(run.id)
+            run.status = "pending"  # Its worker is dead, so the next one may start.
             run.next_check_at = now + QUEUE_PATIENCE
         session.commit()
     if overdue:

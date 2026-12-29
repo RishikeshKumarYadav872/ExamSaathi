@@ -21,8 +21,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 13. Evaluation | Approved (2026-12-29); search is measured, answers are not, because there is no Gemini key |
 | 14. Security and performance | Approved (2026-12-29) |
 | 15. Testing | Approved (2026-12-29) |
-| 16. Docker and deployment | **Waiting for approval**; tested on GitHub, not online yet |
-| 17. Final audit and documentation | Not started |
+| 16. Docker and deployment | Approved (2026-12-29); tested on GitHub, not online yet |
+| 17. Final audit and documentation | **Waiting for approval** |
 
 ## Phase 0 (2026-12-28)
 
@@ -33,8 +33,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 **Needed before Phase 1:**
 
 - [x] Move the project out of OneDrive
-- [ ] Install WSL and Docker Desktop
-- [x] Four questions in [roadmap 7.5](docs/07-roadmap-and-risks.md): defaults used, because no other preference was given
+- [ ] Install WSL and Docker Desktop. Never done: the full system runs on GitHub instead
+- [x] Four open questions: defaults used, because no other preference was given. What is still an assumption is in [roadmap 7.5](docs/07-roadmap-and-risks.md)
 
 **Not proven yet:** package versions working together, BM25 calculated from PostgreSQL, model memory use, and all speed and cost estimates.
 
@@ -42,7 +42,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Built
 
-- Own Git repository in `C:\dev\ExamSaathi`, with a private GitHub repository.
+- Own Git repository, and one on GitHub (public since 2026-12-29).
 - Backend: settings, JSON logs, request IDs, one error format, `/health` and `/ready`, Celery worker with a test job, first migration (enables pgvector).
 - Frontend: Next.js, Tailwind and shadcn/ui, with one page showing the real backend status.
 - Docker Compose for all six services, Dockerfiles, `.env.example`, GitHub Actions CI.
@@ -815,3 +815,59 @@ Once, by hand: the whole server test with only 4 GB of memory, and on an Arm pro
 - No alarm if the app or a nightly backup fails, and backups are not encrypted.
 - Real Gemini and real Tavily: still not tried, because there are no keys.
 - Anybody can register, and there is no limit for all students together. A Gemini key with billing needs a spending limit at Google.
+
+## Phase 17 (2026-12-29)
+
+We read all code and all documents again, and compared them with each other and with the first list of requirements.
+
+### Mistake found and corrected
+
+**The same summary could be made twice at the same time.** If a job waits in the queue for more than ten minutes, a timer sends a second message, in case the first one was lost. The study worker does two jobs at once, so it could work on both messages. Nothing wrong was saved, because only the newest worker may save. But calls to Gemini were made twice, and each start used up an attempt, so in the worst case the work was given up. The same was possible for a measurement on the evaluation page.
+
+Now a second message is ignored while somebody is working. Only the timer can give the work to somebody else, when nothing was heard for 20 minutes (measurement: 25).
+
+*The price:* if a worker crashes, its material waits for this timer, and no longer starts again at once.
+
+### Documents corrected
+
+| Said | True |
+|---|---|
+| Neighbouring passages are added for sentences that continue on the next page | Never built. Now listed as a weakness |
+| If nothing relevant is found, Gemini is not asked | No such limit exists, because none works (measured in Phase 9) |
+| A table remembers the documents of a chat | Never built, and not needed |
+| Deleting a user deletes the files too | There is no button for it, and the files go with the hourly cleaning |
+| The server needs a key to read the code | The repository is public now |
+
+New: [questions and answers about the design](docs/09-questions-and-answers.md), and a README that shows the measured results and the limits first.
+
+### Checked, nothing to change
+
+- Every address in the API document exists in the code, and the other way round.
+- Rights of students and admins, login, permission for the web search, checks of quotes: as described in the [security document](docs/05-security.md).
+- No known security problem in the npm packages, and no package that nobody uses.
+- No secret in the files or in the history of the repository.
+
+### Tested
+
+[CI run 52583714570](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52583714570):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 572 passed |
+| Tests with real PostgreSQL and Redis | 388 passed (2 new) |
+| Page tests | 144 passed |
+| Tests in a real browser, also with parts of the system stopped | 33 passed |
+| The life of a server, and 25 browser tests over HTTPS | Passed |
+| Code that the backend tests run | 98.7% of the lines |
+
+**Do the new tests find the mistake?** Yes. [Without the correction](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52583727439), exactly these two fail and all others pass.
+
+### The first list of requirements: what is missing
+
+| Missing | Why |
+|---|---|
+| Measured quality of answers, tokens and cost | Needs a Gemini key. Everything else for it exists |
+| A public address | Needs a server and a domain |
+| A real web search | Needs a Tavily key |
+
+Everything else on the list is built and tested. LangChain is used only for splitting text, on purpose ([why](docs/01-architecture.md#where-the-project-differs-from-the-first-plan)).

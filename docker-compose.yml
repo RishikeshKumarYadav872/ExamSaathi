@@ -119,7 +119,8 @@ services:
     environment: &worker-env
       <<: *backend-env
       JWT_SECRET: a-worker-never-signs-logins-so-this-is-not-the-secret
-    # --beat also runs the timer that queues lost jobs again, for both workers.
+    # --beat also runs the timer that queues lost jobs again, for both workers. Before you allow
+    # more than one job at once: a second message for the same PDF would start it again.
     command: ["celery", "--app", "app.worker.celery_app", "worker", "--loglevel", "INFO", "--concurrency", "1", "--beat", "--schedule", "/tmp/celerybeat-schedule"]
     restart: unless-stopped
     depends_on:

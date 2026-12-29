@@ -144,6 +144,13 @@ def _texts(material: dict[str, Any]) -> list[str]:
     return [item["text"] for section in material["sections"] for item in section["items"]]
 
 
+def _worker_died(session: Session) -> None:
+    """Nothing was heard from it for too long, and the timer noticed."""
+    session.execute(update(StudyMaterial).values(next_check_at=datetime.now(UTC)))
+    session.commit()
+    assert study_work.requeue_overdue() == 1
+
+
 def _busy_from(call: int) -> Callable[[int], None]:
     def fail(number: int) -> None:
         if number >= call:
@@ -480,7 +487,7 @@ def test_an_unknown_error_reveals_nothing(
 
 
 def test_material_that_crashes_the_worker_is_given_up(
-    asha: Learner, book: str, writer: FakeWriter
+    asha: Learner, book: str, writer: FakeWriter, session: Session
 ) -> None:
     def die(_: int) -> None:
         raise SystemExit
@@ -490,8 +497,22 @@ def test_material_that_crashes_the_worker_is_given_up(
     for _ in range(study_work.MAX_FAILURES):
         with pytest.raises(SystemExit):
             asha.work(material_id)
+        _worker_died(session)
     assert asha.work(material_id)["error_code"] == "STUDY_FAILED"
     assert len(writer.calls) == study_work.MAX_FAILURES
+
+
+def test_two_messages_do_not_start_the_work_twice(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    material_id = asha.ask_for("notes", book).json()["id"]
+    # The second process of the worker finds another message, during every single call.
+    writer.before_reply = lambda _: study_work.make(uuid.UUID(material_id))
+    result = asha.work(material_id)
+    assert result["status"] == "completed"
+    assert _texts(result) == PAGES
+    assert len(writer.calls) == 2 * result["steps_total"]  # Each part is written and checked once.
+    assert _row(session, material_id).attempts == 1
 
 
 def test_only_the_newest_worker_may_save(
@@ -502,6 +523,7 @@ def test_only_the_newest_worker_may_save(
     def second_worker(call: int) -> None:
         if call == 3:
             writer.before_reply = None
+            _worker_died(session)
             study_work.make(uuid.UUID(material_id))
 
     writer.before_reply = second_worker
@@ -522,6 +544,7 @@ def test_an_old_worker_cannot_disturb_a_running_one(
     def second_worker(call: int) -> None:
         if call == 3:  # The first worker is slow with the second part.
             writer.before_reply = die
+            _worker_died(session)
             with pytest.raises(SystemExit):
                 study_work.make(uuid.UUID(material_id))
             writer.before_reply = None
@@ -540,7 +563,7 @@ def test_a_slow_worker_cannot_change_material_that_was_given_up(
     def give_up(call: int) -> None:
         if call == 3:
             session.execute(update(StudyMaterial).values(failures=study_work.MAX_FAILURES))
-            session.commit()
+            _worker_died(session)
             study_work.make(uuid.UUID(material_id))
 
     writer.before_reply = give_up

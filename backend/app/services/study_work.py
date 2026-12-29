@@ -129,6 +129,12 @@ def _claim(material_id: uuid.UUID) -> Claim | None:
         if material is None or material.status not in study.ACTIVE:
             logger.info("study_skipped", reason=material.status if material else "deleted")
             return None
+        now = datetime.now(UTC)
+        if material.status == "processing" and material.next_check_at > now:
+            # A long wait in the queue leaves several messages for one material. Another process
+            # is working on it already, and a second one would pay every call twice.
+            logger.info("study_skipped", reason="running")
+            return None
         if material.failures >= MAX_FAILURES:
             # Every start ended without a word, so this one probably crashes the worker.
             _finish(material, "STUDY_FAILED")
@@ -138,7 +144,7 @@ def _claim(material_id: uuid.UUID) -> Claim | None:
         material.attempts += 1
         material.failures += 1
         material.status = "processing"
-        material.next_check_at = datetime.now(UTC) + WORK_PATIENCE
+        material.next_check_at = now + WORK_PATIENCE
         pages = (
             (material.first_page, material.last_page)
             if material.first_page is not None and material.last_page is not None
@@ -311,6 +317,7 @@ def requeue_overdue() -> int:
         overdue = study.list_overdue(session, now, limit=100)
         for material in overdue:
             queue.send_make_study_material(material.id)
+            material.status = "pending"  # Its worker is dead, so the next one may start.
             material.next_check_at = now + QUEUE_PATIENCE
         session.commit()
     if overdue:

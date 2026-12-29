@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 16, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
+Status: the tests, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -301,7 +301,7 @@ In the larger library, the reranker still improves the order of C (MRR +0.033, 9
 
 **Being honest about a small dataset:** with 30 test questions and a score near 80%, the 95% margin is roughly **±14 points**. A 3-point gain would prove nothing. The dashboard shows this range for every share (Wilson interval), and compares setups question by question: it draws the questions again 5,000 times and looks at how much the difference changes (bootstrap).
 
-If hybrid search or reranking does **not** help, we report that. *"I measured it and it did not help on my data, so I removed it"* is an excellent interview answer.
+If hybrid search or reranking does **not** help, we report that.
 
 ## 6.5 Reproducible results
 

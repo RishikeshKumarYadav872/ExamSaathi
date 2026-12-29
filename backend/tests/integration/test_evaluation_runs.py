@@ -339,11 +339,23 @@ def test_a_long_run_lets_others_go_first(
     assert admin.work(run_id)["status"] == "completed"
 
 
-def test_an_old_worker_cannot_write(admin: Admin, gemini: FakeGemini) -> None:
+def test_two_messages_do_not_start_a_run_twice(admin: Admin, gemini: FakeGemini) -> None:
+    run_id = admin.start("answers", judge=False)
+    gemini.before_reply = lambda _: evaluation_work.work(uuid.UUID(run_id))
+    run = admin.work(run_id)
+    assert (run["status"], len(run["results"])) == ("completed", 3)
+    assert gemini.calls == 9
+
+
+def test_an_old_worker_cannot_write(admin: Admin, gemini: FakeGemini, session: Session) -> None:
     run_id = admin.start("answers", judge=False)
 
     def another_worker_takes_over(call: int) -> None:
         if call == 3:
+            session.execute(update(EvaluationRun).values(next_check_at=datetime.now(UTC)))
+            session.commit()
+            assert evaluation_work.requeue_overdue() == 1
+            assert evaluation_work._claim(uuid.UUID(run_id))
             assert evaluation_work._claim(uuid.UUID(run_id))
 
     gemini.before_reply = another_worker_takes_over

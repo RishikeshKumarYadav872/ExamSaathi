@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9), web search (Phase 10), live progress (Phase 11) and study material (Phase 12) are built. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: everything on this page is built, unless it says otherwise. The numbers, such as 350 tokens or the best 8 passages, are settings.
 
 ## 2.1 PDF ingestion
 
@@ -28,7 +28,7 @@ flowchart TD
 ### Decisions to understand
 
 **Chunks never cross a page.** Each chunk then has exactly one page number, so its citation is always exact.
-*Trade-off:* a sentence that continues on the next page is cut in two. We handle this when building context, by also fetching the neighbouring chunk.
+*Trade-off:* a sentence that continues on the next page is cut in two. **This is not solved.** Both halves can be found, but a quote must come from one passage, so it can never contain the whole sentence. The plan was to add the neighbouring passages to what Gemini reads. We have not built it, because without the real Gemini we cannot measure whether it helps.
 
 **Chunk size: about 350 tokens, with 60 overlapping.** The embedding model ignores everything after 512 tokens, so a bigger chunk would be *silently* cut. We count with the model's own tokenizer, not characters. Its file is kept in the project at a fixed version, so a build never depends on a download.
 
@@ -39,7 +39,7 @@ flowchart TD
 
 **BGE needs a prefix on questions only:** `Represent this sentence for searching relevant passages: `. Chunks do not get it. Forgetting this can lower quality without any error, so it gets a test.
 
-**A high similarity is not proof.** This model gives even unrelated texts a similarity of about 0.4 to 0.5, and search always returns *something*. So similarity is good for ordering results, but not for deciding "the answer is here". That needs the evidence checks of Phase 7.
+**A high similarity is not proof.** This model gives even unrelated texts a similarity of about 0.4 to 0.5, and search always returns *something*. So similarity is good for ordering results, but not for deciding "the answer is here". That needs the evidence checks in [2.3](#23-evidence-verification).
 
 **Embedding is slow, so the worker reports that it is alive.** One processor core handles about 4 chunks per second, so a book with 1,000 chunks can take minutes. After every 64 chunks the worker moves `next_check_at` forward. Then the timer does not think it is dead, and if the student has deleted the document, the worker stops early.
 
@@ -84,20 +84,18 @@ flowchart TD
     V --> F["RRF fusion"]
     K --> F
     F --> R["Reranking<br/>cross-encoder helps to order the top 10"]
-    R --> G1{"Gate 1: anything<br/>relevant at all?"}
-    G1 -->|No| NF["Not found"]
-    G1 -->|Yes| C["Build context<br/>add neighbour chunks"]
+    R --> C["Best 8 passages"]
     C --> L["LLM returns claims,<br/>each with chunk ID and quote"]
     L --> G2["Gate 2: code checks<br/>IDs and quotes"]
-    G2 --> G3["Gate 3: separate check<br/>does evidence support claim?"]
+    G2 --> G3["Gate 3: separate call<br/>does evidence support claim?"]
     G3 --> D{"Decision"}
     D --> OK["Answered / Partial / Conflict<br/>with citations"]
-    D --> NF
+    D --> NF["Not found"]
     OK --> S["Save, then send to user"]
     NF --> S
 ```
 
-### What is built today
+### The same, seen from Gemini: three calls
 
 ```mermaid
 flowchart LR
@@ -161,7 +159,7 @@ We do not use PostgreSQL's own word splitter. It reads "CS-204" as `cs` and the 
 
 **The reranker does not decide alone.** It learned from web searches and is weak at codes. For the question "E61" it often preferred pages about *other* error codes, because it does not see that "E61" and "E-61" are the same. It pushed the right page out of the best 8 for 5 of 40 codes. So we combine two orders with RRF again: the order of the search and the order of the reranker. A passage must look good to both. With that, no code was lost ([measured in 6.4](06-testing-evaluation.md)).
 
-*Interview line: "The standard recipe lets the reranker decide. I tested it with exact codes, saw it lose the right page, and combined both orders instead."*
+*In short: "The standard recipe lets the reranker decide. I tested it with exact codes, saw it lose the right page, and combined both orders instead."*
 
 ### Chat history is never evidence
 
@@ -202,7 +200,7 @@ Real token-by-token streaming would show text *before* we checked it. Strict gro
 3. Send the verified answer in one piece. Letting it appear word by word would look nicer, but it would be a fake effect: the text is complete already.
 
 The first words appear later, but the student never sees a claim that is then taken back.
-*Interview line: "I accepted a slower first word because showing an unsupported claim breaks the product's main promise."*
+*In short: "I accepted a slower first word because showing an unsupported claim breaks the product's main promise."*
 
 ## 2.4 Document Only mode: when to say "not found"
 
@@ -211,12 +209,10 @@ flowchart TD
     A["Question in Document Only mode"] --> B{"Any processed<br/>documents selected?"}
     B -->|No| B1["Ask user to upload or select one"]
     B -->|Yes| C["Hybrid retrieval and reranking"]
-    C --> D{"Any relevant chunk?"}
-    D -->|No| NF["Fixed not-found message<br/>LLM is not asked to answer"]
-    D -->|Yes| E["LLM drafts claims from chunks only"]
+    C --> E["LLM drafts claims from chunks only"]
     E --> F["Remove claims with fake IDs,<br/>fake quotes or no support"]
     F --> G{"Any claims left?"}
-    G -->|No| NF
+    G -->|No| NF["Fixed not-found message"]
     G -->|Yes| H{"Do sources conflict?"}
     H -->|Yes| CF["Conflict: show and cite both"]
     H -->|No| I{"All required parts covered?"}
@@ -314,7 +310,7 @@ flowchart TD
 2. Otherwise **headings** such as "Unit 3: Deadlocks" at the top of a page. A page with more than two of them is a list of contents.
 3. Otherwise there are none, and the material is divided by pages.
 
-We find them while processing the upload. Documents from before Phase 12 have none until they are uploaded again. A chapter begins with a page: if two begin on the same page, they become one.
+We find them while processing the upload. Documents that were uploaded before this existed (Phase 12) have none until they are uploaded again. A chapter begins with a page: if two begin on the same page, they become one.
 
 ### How a quiz question is checked
 
@@ -324,7 +320,7 @@ A wrong answer key is worse than no question, because the student learns somethi
 2. **A second call solves the quiz without the key.** We keep a question only if it finds exactly the option that was marked as correct. If it finds two correct options, or none, the question is gone.
 3. **Code mixes the options**, because language models like to put the correct one first. "All of the above" makes no sense after mixing, so such questions are deleted.
 
-*Interview line: "I test the quiz like a teacher would: somebody else has to solve it, and if they do not get my answer, the question is bad."*
+*In short: "I test the quiz like a teacher would: somebody else has to solve it, and if they do not get my answer, the question is bad."*
 
 ### How a comparison stays fair
 
@@ -334,7 +330,7 @@ A wrong answer key is worse than no question, because the student learns somethi
 
 ### If it is interrupted
 
-Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 minutes. After four failures without any progress we stop and tell the student, who can continue later from the same step.
+Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 minutes. After four failures without any progress we stop and tell the student, who can continue later from the same step. If a worker dies without a word, a timer gives its work to another one when nothing was saved for 20 minutes. Until then, a second message for the same material is ignored, so nobody pays twice.
 
 ### Limits
 

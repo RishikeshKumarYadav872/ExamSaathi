@@ -1,21 +1,23 @@
 # 7. Roadmap and Risks
 
+Status: all phases are built. What each one contains, how it was tested and what went wrong is in [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+
 ## 7.1 What a developer needs
 
 Docker, and about 25 GB of free disk space. A computer with 16 GB of memory and no graphics card is enough: both models are small and run on the normal processor. Keep the project outside folders that sync to a cloud, such as OneDrive, because they lock files during installs. How to start is in the [README](../README.md#run-it).
 
-## 7.2 Suggested changes to the phase order
+## 7.2 Changes to the first phase order
 
 | Change | Reason |
 |---|---|
 | Docker Compose in **Phase 1**; Phase 16 keeps production images and deployment | We need PostgreSQL and Redis from the start |
 | About 15 evaluation questions in **Phase 6**; grow to 50 in Phase 13 | Phases 7 to 9 make tuning decisions, which need measurements |
-| A very simple upload and chat page after **Phase 7**; full UI stays in Phase 11 | Finds streaming and citation problems early, and gives you a demo sooner. **Built,** and replaced by the full pages in Phase 11 |
-| Tests in **every** phase; Phase 15 adds end-to-end tests and fills gaps | Your own rule 13 |
+| A very simple upload and chat page after **Phase 7**; full UI stays in Phase 11 | Finds streaming and citation problems early, and gives a demo sooner. **Built,** and replaced by the full pages in Phase 11 |
+| Tests in **every** phase; Phase 15 adds end-to-end tests and fills gaps | A mistake is cheap to fix on the day it is made |
 
 ## 7.3 Roadmap
 
-Size compares phases with each other. I have not given dates, because they depend on how many hours you have each week and how deeply you study each phase before approving it.
+Size compares phases with each other.
 
 | Phase | Finished when | Size |
 |---|---|---|
@@ -34,10 +36,8 @@ Size compares phases with each other. I have not given dates, because they depen
 | **13** Evaluation | 50 questions; real results on the dashboard | M |
 | **14** Security and speed | Security checklist reviewed; slowest steps improved | M |
 | **15** End-to-end tests | Main journeys pass in a browser | M |
-| **16** Deployment | Works at a public URL with migrations and backups | M |
-| **17** Final audit | Docs match the code; interview notes ready | S |
-
-**If placements come early,** Phases 1 to 9, a simple UI and the evaluation already make a strong project. Learning tools and web search can wait. A small project with real measurements is better than a large unfinished one.
+| **16** Deployment | Works at a public URL with migrations and backups. **Not reached:** it is tested on an empty server in CI, but not online | M |
+| **17** Final audit | Docs match the code; [the main decisions are explained](09-questions-and-answers.md) | S |
 
 ## 7.4 Risks and solutions
 
@@ -56,11 +56,19 @@ Size compares phases with each other. I have not given dates, because they depen
 | The only server breaks | A backup every night, copied to another place. A test restores one on an empty server |
 | Libraries do not work together | Lock versions; CI installs from the lock file |
 
-## 7.5 Questions for you
+## 7.5 Assumptions
 
-I will use the default if you have no preference.
+| Assumption | If it changes |
+|---|---|
+| The PDFs are in English | Hindi needs a multilingual embedding model, and every document must be read again |
+| "Check first, then show" is better than seeing the first words early | Showing words early would mean showing statements that nobody has checked |
 
-1. **Are your PDFs in English only?** *Default: yes.* Hindi needs a multilingual model, and changing later means re-embedding everything.
-2. **Are you happy with "check first, then stream"?** *Default: yes.* Safer, but the first words appear later.
-3. **Do you accept the phase changes in 7.2?** *Default: yes.*
-4. **Do you have a placement deadline?** *Default: none.* If so, we put the most valuable phases first.
+## 7.6 What is missing, most important first
+
+1. **Measure the answers with the real Gemini.** The questions, the grades and the page for the results exist. Only a key is missing.
+2. **Put it online.** [The guide](08-deployment.md) exists. A server and a domain are missing.
+3. **Password reset and email verification.** Both need a service that sends emails.
+4. **A button to delete the whole account.**
+5. **Sentences that continue on the next page** ([2.1](02-rag-pipeline.md#decisions-to-understand)): try it with the neighbouring passages, and keep it only if the measurement gets better.
+6. **More kinds of files:** DOCX and TXT, scanned pages (OCR) and Hindi.
+7. Tests in Firefox and Safari.

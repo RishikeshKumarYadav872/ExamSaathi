@@ -1,19 +1,57 @@
 # ExamSaathi
 
-A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
+[![CI](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/workflows/ci.yml)
 
-> **Status: Phase 16.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI, also in a real browser. It is ready for a public server, but not online yet. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+A study assistant that answers questions from your own PDFs. Every statement has a page and an exact quote, and if the answer is not in your documents, it says so.
 
-## Main ideas
+Most demos of this kind send the best passages to a language model and trust the reply. Here, **code and a second call check every statement before the student sees it**.
 
-- **Your documents are the source of truth.** Document Only mode is the default.
-- **Answers are checked before they are shown.** Citations and quotes are checked by code, not trusted from the AI.
-- **Web search is optional**, needs permission, and is always labelled separately.
-- **Quality is measured**, never guessed.
+## What it does
 
-## Stack
+- **Ask your documents.** A click on a source opens the PDF at that page, with the quote marked. Follow-up questions work.
+- **Honest results.** An answer is *supported*, *partly supported*, *in conflict* (your documents disagree) or *not found*.
+- **Web search only with permission**, in a separate answer that is always labelled.
+- **Study material with a page number for every fact:** summaries, revision notes, quizzes, flashcards, comparisons.
+- **A dashboard for measured quality.** What was not measured says "Not measured".
 
-Next.js, TypeScript and PDF.js · FastAPI · PostgreSQL with pgvector · Redis and Celery · Sentence Transformers · Gemini · Docker
+## How an answer is made
+
+```mermaid
+flowchart LR
+    Q["Question"] --> S["Search by meaning<br/>and by exact words"]
+    S --> R["Combine and rerank:<br/>best 8 passages"]
+    R --> W["Gemini writes<br/>statements with quotes"]
+    W --> C["Code: is the quote<br/>really on that page?"]
+    C --> K["Second call: does the<br/>quote support it?"]
+    K --> D["Code decides:<br/>answered, partial,<br/>conflict or not found"]
+```
+
+## Measured, not guessed
+
+Does combining the searches help? 53 questions, about 1,100 passages ([all results, also the bad ones](docs/06-testing-evaluation.md#64-the-experiment)):
+
+| Search | Evidence among the 8 passages that Gemini reads | Order (MRR, 1 is best) |
+|---|---|---|
+| By meaning only | 94.3% | 0.876 |
+| By words only (BM25) | 81.1% | 0.802 |
+| Both, combined with RRF | **98.1%** | 0.868 |
+| Both, then a reranker (what the app uses) | **98.1%** | **0.912** |
+
+The set is small and we wrote it ourselves. The better order is unlikely to be luck, but the step from 94.3% to 98.1% is only 2 questions and may be. On the 25 separate test questions with a small library, no method was clearly better.
+
+Other decisions that a measurement changed: [no vector index](docs/03-database.md#the-filtered-vector-search-problem), because searching one student's passages exactly was fast enough and found everything, and [a reranker that does not decide alone](docs/02-rag-pipeline.md#each-step-in-simple-words), because it lost pages with exact codes.
+
+## What is not proven yet
+
+- **The real Gemini and the real web search have not been tried.** All tests use fakes. So we know that the checks work, but not how good the answers are.
+- **The app is not online.** The way to a public server is tested in CI, on a server that starts empty.
+- English PDFs with real text only: no scanned pages. No password reset by email. Tested only in Chrome.
+
+The [full list](docs/07-roadmap-and-risks.md#76-what-is-missing-most-important-first) says what comes next.
+
+## Built with
+
+Next.js, TypeScript and PDF.js · FastAPI and SQLAlchemy · PostgreSQL with pgvector · Redis and Celery · Sentence Transformers · Gemini · Docker and Caddy
 
 ## Run it
 
@@ -104,7 +142,9 @@ deploy/backup.sh                         # save the database and all PDFs
 deploy/restore.sh backups/<time>         # put a backup back
 ```
 
-## Design documents
+## Documents
+
+**Start here:** [Questions and answers about the design](docs/09-questions-and-answers.md), the most important decisions on one page.
 
 1. [Architecture and technology choices](docs/01-architecture.md)
 2. [RAG pipeline, evidence checks and web search](docs/02-rag-pipeline.md)
@@ -112,5 +152,8 @@ deploy/restore.sh backups/<time>         # put a backup back
 4. [API](docs/04-api.md)
 5. [Security](docs/05-security.md)
 6. [Testing and evaluation](docs/06-testing-evaluation.md)
-7. [Roadmap, risks and open questions](docs/07-roadmap-and-risks.md)
+7. [Roadmap, risks and what is missing](docs/07-roadmap-and-risks.md)
 8. [Deployment: hosting, updates, backups and logs](docs/08-deployment.md)
+9. [Questions and answers about the design](docs/09-questions-and-answers.md)
+
+[DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md) shows each phase: what was built, how it was tested, and the mistakes that were found.

@@ -1,6 +1,6 @@
 # 3. Database Design
 
-Status: `users` and `refresh_tokens` (Phase 2) `documents` (Phase 3), `document_chunks` and `processing_jobs` (Phase 4) are built. Embeddings came in Phase 5, `conversations` and `messages` in Phase 6, `message_citations` in Phase 7, the words for keyword search in Phase 8, the source type of answers and citations in Phase 10, the three `study_…` tables in Phase 12, and `evaluation_runs` and `evaluation_results` in Phase 13. `conversation_documents` is still a plan.
+Status: all tables on this page exist. Every change is a migration in `backend/alembic/versions`.
 
 ## 3.1 ER diagram
 
@@ -12,8 +12,6 @@ erDiagram
     documents ||--o{ document_chunks : "split into"
     documents ||--o{ processing_jobs : "processed by"
     conversations ||--o{ messages : contains
-    conversations ||--o{ conversation_documents : selects
-    documents ||--o{ conversation_documents : "selected in"
     messages ||--o{ message_citations : cites
     documents |o--o{ message_citations : "cited by"
     users ||--o{ study_materials : owns
@@ -82,10 +80,6 @@ erDiagram
         uuid user_id FK
         text title
         timestamptz updated_at
-    }
-    conversation_documents {
-        uuid conversation_id PK, FK
-        uuid document_id PK, FK
     }
     messages {
         uuid id PK
@@ -179,10 +173,9 @@ erDiagram
     }
 ```
 
-I added seven tables to your list:
+Tables that the first plan did not have:
 
 - `refresh_tokens`: makes logout and theft detection possible.
-- `conversation_documents`: records which PDFs a chat uses.
 - `message_citations`: citations as real rows we can validate. A citation points to a document or to a web page.
 - `evaluation_results`: a score for each question, not just averages.
 - `study_materials`, `study_material_documents` and `study_items`: one summary or quiz, the documents it was made from, and its facts or questions.
@@ -227,13 +220,13 @@ Code can have bugs. Database constraints still hold.
 
 **Why `position` and not only `created_at`?** A question and its answer are saved in one transaction, and `now()` gives the same time for the whole transaction. The time cannot say which came first.
 
-**A trap to avoid later.** `conversation_documents` will remember which PDFs a chat uses. If the only selected PDF is deleted, its row disappears, and "no rows" must not suddenly mean "all documents". Today the selection is sent with every question, so this cannot happen.
+**Why no table remembers which PDFs a chat uses.** We planned one and left it out: the selection is sent with every question. Such a table would also have a trap. If the only selected PDF is deleted, its row disappears, and "no rows" must not suddenly mean "all documents".
 
 **Deadlocks.** Code that changes a job always locks its document first. If one transaction locked the job first and another the document first, each could wait for the other forever.
 
 **What happens on delete?**
 
-- User deleted: everything they own is deleted, including files.
+- User deleted: the database deletes everything they own, and the hourly cleaning removes the PDF files once they are a day old. **There is no button for this yet.** Somebody with access to the server has to delete the row in `users`.
 - Document deleted: chunks and jobs are deleted. Old citations keep the name and page but their **excerpt is erased**, and the UI shows "source deleted". The document is locked first, so an answer that is being saved at that moment cannot leave a quote behind. Previous answers stay in the chat; the delete dialog says so.
 - Document deleted: **its summaries, quizzes and comparisons are deleted too**, because they repeat its text. The dialog says this as well.
 
@@ -254,8 +247,6 @@ An index is like the index of a book: faster to find, but it uses space and slow
 | Unique B-tree `messages (conversation_id, position)` | Opening a chat, in the right order |
 
 ### The filtered vector search problem
-
-This is a strong interview topic.
 
 HNSW finds nearest neighbours across **all users**, and the `user_id` filter runs afterwards. If a user owns 1% of chunks and the index returns 40 candidates, about 0.4 of them belong to that user. The search returns almost nothing even when good answers exist.
 
@@ -281,7 +272,7 @@ We measured this before deciding: 100,000 chunks in total, best 30 results, 100 
 
 **Vectors are stored inside the row** (`STORAGE PLAIN`). PostgreSQL normally moves big values to another place and has to fetch each one. Inside the row, the same search over 15,000 chunks took 5.8 ms instead of 25.7 ms.
 
-*Interview line: "I expected to need a vector index. I measured it, and for searches limited to one user, exact search was both more accurate and fast enough."*
+*In short: "I expected to need a vector index. I measured it, and for searches limited to one user, exact search was both more accurate and fast enough."*
 
 ## 3.4 BM25 from PostgreSQL
 
