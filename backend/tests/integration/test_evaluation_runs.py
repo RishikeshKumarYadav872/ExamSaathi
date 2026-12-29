@@ -145,7 +145,7 @@ def test_make_admin_changes_only_this_account(client: TestClient, session: Sessi
     register(client, "ravi@example.com")
     assert not make_admin(session, "nobody@example.com")
     assert make_admin(session, "asha@example.com")
-    roles = dict(session.execute(select(User.email, User.role)).tuples().all())
+    roles = {email: role for email, role in session.execute(select(User.email, User.role))}
     assert roles == {"asha@example.com": "admin", "ravi@example.com": "user"}
 
 
@@ -238,8 +238,10 @@ def test_it_continues_where_the_free_limit_ended(admin: Admin, gemini: FakeGemin
     assert first["summary"]["answers"][0]["questions"] == 1
     saved = first["results"][0]
 
-    for _ in range(3):
-        run = admin.work(run_id)
+    # That attempt finished a question, so the count of failures in a row starts again.
+    for _ in range(evaluation_work.MAX_FAILURES - 1):
+        assert admin.work(run_id)["status"] == "pending"
+    run = admin.work(run_id)
     assert (run["status"], run["error_code"]) == ("failed", "MODEL_UNAVAILABLE")
     assert "Continue later" in run["error_message"]
     assert run["results"] == [saved]

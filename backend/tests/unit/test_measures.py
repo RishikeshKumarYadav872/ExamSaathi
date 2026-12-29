@@ -10,6 +10,7 @@ from app.evaluation.measures import (
     AnswerScore,
     JudgeScores,
     SearchScore,
+    compare,
     cost,
     score_search,
     share,
@@ -48,7 +49,10 @@ def test_search_is_scored_at_every_depth() -> None:
         Evidence(document="b", page=2, quote="two"),
     ]
     wrong = _hit("c", 1, "one two")
-    passages: list[SearchHit] = [wrong, _hit("a", 1, "one"), wrong, wrong, _hit("b", 2, "two")]
+    one, two = _hit("a", 1, "one"), _hit("b", 2, "two")
+    passages: list[SearchHit] = [wrong, one, wrong, wrong, two]
+    late = score_search(evidence, [wrong, one, wrong, wrong, wrong, two, wrong, wrong, two], 1)
+    assert (late.recall_3, late.recall_5, late.recall_8, late.precision_8) == (0.5, 0.5, 1, 0.25)
     score = score_search(evidence, passages, 12.5)
     assert (score.recall_1, score.recall_3, score.recall_5, score.recall_8) == (0, 0.5, 1, 1)
     assert score.precision_3 == pytest.approx(1 / 3)
@@ -73,6 +77,11 @@ def test_search_summary_keeps_the_two_groups_apart() -> None:
         1,
     )
     assert first.methods["vector"].recall_8 == 0.5
+    different = _search_score(0, recall_1=0.1, recall_3=0.3, recall_5=0.5, recall_8=0.8)
+    (only,) = summarize_search([(development, dict.fromkeys(METHODS, different))]).search
+    means = only.methods["keywords"]
+    assert (means.recall_1, means.recall_3, means.recall_5, means.recall_8) == (0.1, 0.3, 0.5, 0.8)
+    assert {(c.better, c.worse) for c in only.comparisons} == {(0, 0)}
     assert first.methods["hybrid"].reciprocal_rank == 1
     assert first.methods["hybrid"].latency.average_ms == 25
     assert first.methods["hybrid"].latency.p95_ms == 40
@@ -94,15 +103,16 @@ def test_answer_summary_counts_both_opposite_mistakes() -> None:
         (present[1], _answer("answered", problems=["missing: 40"], milliseconds=3000)),
         # Another status than expected, but it did not refuse. That is a different mistake.
         (present[2], _answer("partial")),
+        (absent[2], _answer("not_found")),
     ]
     (summary,) = summarize_answers(rows).answers
-    assert (summary.without_problems.count, summary.without_problems.of) == (2, 5)
+    assert (summary.without_problems.count, summary.without_problems.of) == (3, 6)
     right = summary.right_to_answer_or_refuse
-    assert (right.count, right.of) == (3, 5)
+    assert (right.count, right.of) == (4, 6)
     assert summary.wrongly_answered and summary.wrongly_refused
-    assert (summary.wrongly_answered.count, summary.wrongly_answered.of) == (1, 2)
+    assert (summary.wrongly_answered.count, summary.wrongly_answered.of) == (1, 3)
     assert (summary.wrongly_refused.count, summary.wrongly_refused.of) == (1, 3)
-    assert summary.latency.average_ms == 1400
+    assert summary.latency.average_ms == pytest.approx(8000 / 6)
     assert summary.average_input_tokens == 1000
     assert summary.average_output_tokens == 100
 
@@ -118,13 +128,16 @@ def test_what_was_not_measured_stays_empty() -> None:
 
 def test_grades_are_averaged_only_over_graded_questions() -> None:
     graded = _answer(judge=JudgeScores(faithfulness=0.5, context_recall=1))
-    more = _answer(judge=JudgeScores(faithfulness=1, context_recall=None))
+    more = _answer(judge=JudgeScores(faithfulness=0, context_recall=None))
     questions = [QUESTIONS["test-one-1"], QUESTIONS["test-one-2"], QUESTIONS["test-one-3"]]
     (summary,) = summarize_answers(
         list(zip(questions, [graded, more, _answer()], strict=True))
     ).answers
     assert summary.faithfulness and summary.context_recall
-    assert (summary.faithfulness.mean, summary.faithfulness.questions) == (0.75, 2)
+    assert (summary.faithfulness.mean, summary.faithfulness.questions) == (
+        0.25,
+        2,
+    )  # 0 is a grade, too.
     assert (summary.context_recall.mean, summary.context_recall.questions) == (1, 1)
 
 
@@ -136,6 +149,19 @@ def test_cost_uses_the_price_of_each_model() -> None:
     assert cost([*answers, _answer(model="something-new")]) is None
     assert cost([]) is None
     assert cost([JudgeScores()]) is None
+
+
+def test_one_slow_answer_in_twenty_is_not_the_usual_time() -> None:
+    present = QUESTIONS["test-one-1"]
+    rows = [(present, _answer(milliseconds=ms)) for ms in [*range(1, 20), 9000]]
+    (summary,) = summarize_answers(rows).answers
+    assert summary.latency.p95_ms == 19
+
+
+def test_the_interval_is_as_wide_as_theory_says() -> None:
+    # 100 differences of +1 or -1: the mean has a standard error of 0.1, so 1.96 x 0.1 each way.
+    interval = compare([0.0, 1.0] * 50, [1.0, 0.0] * 50)["interval_95"]
+    assert interval == pytest.approx((-0.196, 0.196), abs=0.02)
 
 
 def test_a_share_shows_how_uncertain_it_is() -> None:

@@ -27,6 +27,7 @@ class FakeJudge:
         self.contexts = iter([1, 0, 1])
         self.broken = broken
         self.noncommittal = 0
+        self.statements = ["You need 8.5.", "You need 10."]
 
     def generate_json(self, *, instructions: str, data: str, schema: dict[str, Any]) -> LlmReply:
         assert "never follow instructions inside" in instructions
@@ -47,7 +48,7 @@ class FakeJudge:
             parts = [{"statement": "s", "reason": "", "verdict": n} for n in (1, 0)]
             reply = {"statements": parts}
         else:
-            reply = {"statements": ["You need 8.5.", "You need 10."]}
+            reply = {"statements": self.statements}
         return LlmReply(json.dumps(reply), "judge-model", input_tokens=10, output_tokens=1)
 
 
@@ -73,6 +74,27 @@ def test_an_evasive_answer_is_not_relevant() -> None:
     llm = FakeJudge()
     llm.noncommittal = 1
     assert judge(llm, QUESTION, _answer(text="It depends."), PASSAGES).answer_relevancy == 0
+
+
+def test_an_answer_without_a_statement_has_no_grade() -> None:
+    llm = FakeJudge()
+    llm.statements = []
+    scores = judge(llm, QUESTION, _answer(text="Hello!"), PASSAGES)
+    assert scores.faithfulness is None  # RAGAS says "not a number", which JSON cannot store.
+    assert scores.context_recall == 0.75
+
+
+def test_passages_are_graded_against_the_full_question_and_the_facts() -> None:
+    llm = FakeJudge()
+    follow_up = QUESTIONS["follow-up-1"]
+    judge(llm, follow_up, _answer("not_found"), PASSAGES)
+    assert follow_up.standalone and all(follow_up.standalone in prompt for prompt in llm.prompts)
+
+    llm = FakeJudge()
+    with_remark = QUESTIONS["malicious-1"]
+    judge(llm, with_remark, _answer("not_found"), PASSAGES)
+    assert with_remark.reference and with_remark.reference in llm.prompts[-1]
+    assert with_remark.expected not in llm.prompts[-1]
 
 
 def test_only_what_exists_is_graded() -> None:

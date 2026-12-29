@@ -121,11 +121,13 @@ def _measure_answers(claim: Claim) -> bool:
     started = time.monotonic()
     for question in questions_for("answers"):
         score = scores.get(question.id)
+        if score and (score.judge or not claim.with_judge):
+            continue  # Finished earlier. So every slice measures at least one more.
         if score is None:
             score = scores[question.id] = measure_answer(llm, library, question, method)
             if not _save_answer(claim, question, scores):
                 return False
-        if claim.with_judge and score.judge is None:
+        if claim.with_judge:
             score.judge = judge_answer(judge_llm, library, question, score, method)
             if not _save_answer(claim, question, scores):
                 return False

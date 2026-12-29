@@ -28,6 +28,8 @@ test("a difference that can be zero is never sold as a success", () => {
     difference: "+0.02 (0.00 to +0.06)",
     verdict: "Could be luck",
   });
+  const counts = describeComparison({ ...COMPARISON, better: 5, worse: 2 }, 25).counts;
+  expect(counts).toBe("better for 5 questions, worse for 2, equal for 18");
   const verdict = (interval: [number, number], better = 5, worse = 2) =>
     describeComparison({ ...COMPARISON, better, worse, interval_95: interval }, 25).verdict;
   expect(verdict([-0.1, 0.1])).toBe("Could be luck");
