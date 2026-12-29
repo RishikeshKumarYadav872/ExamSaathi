@@ -37,24 +37,14 @@ main() {
     fi
   fi
 
-  trap 'echo "Something is wrong. Look at: docker compose ps --all; docker compose logs --tail 100" >&2' EXIT
+  trap 'echo "Not finished. The new version is only partly online." >&2' EXIT
   sed -i "s|^GIT_COMMIT=.*|GIT_COMMIT=$GIT_COMMIT|" .env
   docker compose up --detach --remove-orphans < /dev/null
   docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null
-  wait_until_ready
+  deploy/wait-until-ready.sh
   trap - EXIT
   echo "Version $GIT_COMMIT is online: https://$(sed -n 's/^SITE_ADDRESS=//p' .env)"
   remove_old_images
-}
-
-wait_until_ready() {
-  local check="fetch('http://127.0.0.1:3000/status').then((r) => r.text())
-    .then((page) => process.exit(page.includes('All services are ready') ? 0 : 1))"
-  for _ in $(seq 30); do
-    if docker compose exec -T frontend node -e "$check" < /dev/null; then return 0; fi
-    sleep 2
-  done
-  return 1
 }
 
 # The newest three versions stay. One backend image has more than 3 GB.

@@ -42,7 +42,7 @@ main() {
     < "$backup/uploads.tar"
 
   echo "3/3 Replacing the current data"
-  trap 'echo "Not finished, and the app is stopped. Run the same command again." >&2' EXIT
+  trap 'echo "Not finished, so the app may be offline. Run the same command again." >&2' EXIT
   docker compose stop caddy frontend api worker study-worker < /dev/null
   # Both names change in one step, so there is always a database with the right name.
   in_db 'psql --quiet --single-transaction --set ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
@@ -54,6 +54,7 @@ main() {
     rmdir .restore' < /dev/null
   in_db 'dropdb --username "$POSTGRES_USER" replaced' < /dev/null
   docker compose up --detach < /dev/null
+  deploy/wait-until-ready.sh
   trap - EXIT
   echo "Restored $backup"
 }
