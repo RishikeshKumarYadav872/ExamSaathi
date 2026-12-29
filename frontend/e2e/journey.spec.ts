@@ -28,6 +28,8 @@ visitorTest("from a new account to the marked line in the PDF", async ({ page })
   await expect(page.getByRole("heading", { name: "Hello, Asha Rao" })).toBeVisible();
 
   await page.getByRole("link", { name: "Documents", exact: true }).click();
+  // The dashboard has an upload button, too. A test is fast enough to use it by mistake.
+  await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
   const filler = Array.from({ length: 9 }, (_, index) => `Page ${index + 1} has no news.`);
   const pages = [...filler.slice(0, 7), NOTES[1], ...filler.slice(7)];
   await choose(page, "databases.pdf", makePdf(pages));

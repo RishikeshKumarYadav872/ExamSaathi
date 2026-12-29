@@ -396,6 +396,7 @@ def test_the_result_of_a_deleted_document_is_thrown_away(
     with capture_logs() as logs:
         processing.process(_job(session).id)
     assert logs[-1]["event"] == "result_discarded"
+    assert not any(line["log_level"] == "error" for line in logs)
     assert _count_chunks(session) == 0
 
 
