@@ -640,10 +640,14 @@ def test_a_document_cannot_disappear_while_a_request_is_saved(
             check(*args)
             deleting.append(pool.submit(client.delete, url, headers=asha.headers))
             wait(deleting, timeout=1)
+            blocked.append(not deleting[0].done())
 
+        blocked: list[bool] = []
         deleting: list[Future[Any]] = []
         monkeypatch.setattr(search, "check_selection", check_slowly)
-        assert asha.ask_for("overview", book).status_code == 202
+        # 404: saved, but already deleted again when we wanted to show it.
+        assert asha.ask_for("overview", book).status_code in (202, 404)
+        assert blocked == [True]
         assert deleting[0].result().status_code == 204
     assert asha.call("GET").json()["total"] == 0
 

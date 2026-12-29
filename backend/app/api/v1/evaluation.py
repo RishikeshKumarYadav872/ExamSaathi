@@ -6,6 +6,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import SessionDep, require_admin
+from app.api.routing import ReleasingRoute
 from app.core.config import get_settings
 from app.evaluation.dataset import load_dataset
 from app.models import EvaluationRun
@@ -21,7 +22,12 @@ from app.schemas.evaluation import (
 from app.services import evaluation
 
 # For the whole router, so that a new endpoint cannot forget it.
-router = APIRouter(prefix="/evaluation", tags=["evaluation"], dependencies=[Depends(require_admin)])
+router = APIRouter(
+    prefix="/evaluation",
+    tags=["evaluation"],
+    dependencies=[Depends(require_admin)],
+    route_class=ReleasingRoute,
+)
 
 
 @router.post("/run", status_code=202, response_model=RunResponse, summary="Start a measurement")

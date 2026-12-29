@@ -86,6 +86,29 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  packages:
+    # Its own job: a problem that somebody finds in a package tomorrow is not a mistake in our
+    # code, so it must not hide the results of our tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+      - name: Known security problems in Python packages
+        if: always()
+        working-directory: backend
+        # Pillow's ImageMath: we never use it. This fails as soon as a fixed version exists.
+        run: uv audit --preview-features audit-command --locked --ignore-until-fixed GHSA-rr9w-vmjp-9cg9
+      - name: Known security problems in JavaScript packages
+        if: always()
+        working-directory: frontend
+        run: npm audit
+
   full-stack:
     # Builds the real images and starts everything together.
     runs-on: ubuntu-latest
@@ -129,6 +152,22 @@ jobs:
       - name: Use the app through the web page's server, as a browser does
         run: |
           curl --fail -sS http://127.0.0.1:3000 | grep "ExamSaathi" > /dev/null
+
+          # Every page has its own secret number, and all of its scripts carry it.
+          for n in 1 2; do
+            curl --fail -sS -D "head$n.txt" -o "page$n.html" http://127.0.0.1:3000/login
+            grep -i '^content-security-policy:' "head$n.txt" | grep -oE "script-src[^;]*" | tee "rule$n.txt"
+            nonce=$(grep -oE "nonce-[^']+" "rule$n.txt" | cut -c7-)
+            test -n "$nonce"
+            test "$(grep -oE '<script[^>]*>' "page$n.html" | grep -vcF "nonce=\"$nonce\"")" = 0
+          done
+          test "$(cat rule1.txt)" != "$(cat rule2.txt)"
+          if grep unsafe rule1.txt; then exit 1; fi
+          curl -sS -D - -o /dev/null http://127.0.0.1:3000/api/v1/users/me | tr -d '\r' > api.txt
+          grep -ix "content-security-policy: default-src 'none'; frame-ancestors 'none'; sandbox" api.txt
+          grep -ix 'cache-control: no-store' api.txt
+          grep -ix 'x-content-type-options: nosniff' api.txt
+
           web=http://127.0.0.1:3000/api/v1
           json='Content-Type: application/json'
           origin='Origin: http://localhost:3000'
@@ -175,6 +214,13 @@ jobs:
           curl --fail -sS "$web/documents/$id/file" -H "$auth" | cmp - web.pdf
           test "$(status "$web/documents/$id/file")" = 401
           test "$(status --path-as-is "$web/documents/..%2f..%2f..%2f..%2fready" -H "$auth")" = 404
+
+          # A new password: the old login ends, and this one continues with a new cookie.
+          cp cookies.txt old.txt
+          curl --fail-with-body -sS -c cookies.txt "$web/auth/password" -H "$auth" -H "$json" \
+            -d '{"current_password":"web-password-123","new_password":"seven purple kettles"}' > /dev/null
+          test "$(status -b old.txt -X POST "$web/auth/refresh" -H "$origin")" = 401
+          test "$(status -b cookies.txt -c cookies.txt -X POST "$web/auth/refresh" -H "$origin")" = 200
 
           curl --fail-with-body -sS -b cookies.txt -X POST "$web/auth/logout" -H "$origin"
           test "$(status -b cookies.txt -X POST "$web/auth/refresh" -H "$origin")" = 401
@@ -269,6 +315,29 @@ jobs:
           docker compose exec -T db psql -U examsaathi -d examsaathi -c "UPDATE processing_jobs SET next_check_at = now() WHERE status = 'pending'"
           docker compose start worker
           wait_until_completed "$second"
+      - name: Check that a break-in would not get far
+        run: |
+          connect() { docker compose exec -T "$1" python -c "import socket; socket.create_connection(('$2', $3), 5)"; }
+          # The worker opens PDFs from strangers. It reaches the database, but not the internet.
+          connect worker db 5432
+          if connect worker 1.1.1.1 443; then exit 1; fi
+          connect api 1.1.1.1 443  # So the test above really shows a blocked network.
+          docker compose exec -T worker sh -c 'case "$JWT_SECRET" in a-worker-never-*) ;; *) exit 1;; esac'
+          for service in api worker study-worker; do
+            docker compose exec -T $service sh -c '! touch /app/x && touch /tmp/x && grep -E "^CapPrm:\s+0+$" /proc/1/status && grep -E "^NoNewPrivs:\s+1$" /proc/1/status'
+          done
+          docker compose exec -T frontend sh -c '! touch /app/x && grep -E "^NoNewPrivs:\s+1$" /proc/1/status'
+          # Every request really runs with the limited database role.
+          docker compose exec -T api python -c "
+          import uuid
+          from sqlalchemy import text
+          from sqlalchemy.orm import Session
+          from app.core.database import act_as, get_engine
+          with Session(get_engine()) as session:
+              assert session.scalar(text('SELECT count(*) FROM documents')) > 0
+              act_as(session, uuid.uuid4())
+              assert session.scalar(text('SELECT count(*) FROM documents')) == 0
+          "
       - name: Send a real job through the queue to the worker
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"

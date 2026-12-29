@@ -3,6 +3,7 @@
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import pytest
 from argon2 import PasswordHasher
@@ -11,13 +12,17 @@ from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.api import deps
 from app.api.deps import require_admin
+from app.core import security
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.errors import AppError
+from app.core.rate_limit import RateLimit
 from app.core.security import needs_rehash
 from app.main import create_app
 from app.models import RefreshToken, User
+from app.repositories import refresh_tokens
 from app.services import auth
 from tests.integration.conftest import PASSWORD, bearer, login, register
 
@@ -85,7 +90,7 @@ def test_two_registrations_at_the_same_moment_create_one_user() -> None:
     def attempt(_: int) -> str:
         with Session(get_engine()) as own_session:
             try:
-                auth.register(own_session, email="a@example.com", password="x" * 12, full_name="A")
+                auth.register(own_session, email="a@example.com", password=PASSWORD, full_name="A")
             except AppError as exc:
                 return exc.code
             return "created"
@@ -349,3 +354,124 @@ def test_deleting_a_user_deletes_their_tokens(client: TestClient, session: Sessi
     session.execute(text("DELETE FROM users"))
     session.commit()
     assert session.scalar(select(func.count()).select_from(RefreshToken)) == 0
+
+
+# --- Changing the password ---
+
+NEW_PASSWORD = "seven purple kettles"
+
+
+def _change(client: TestClient, token: str, current: str, new: str) -> Any:
+    body = {"current_password": current, "new_password": new}
+    return client.post("/api/v1/auth/password", headers=bearer(token), json=body)
+
+
+def test_changing_the_password_ends_all_other_logins(client: TestClient) -> None:
+    register(client)
+    login(client)
+    phone = _cookie(client)
+    client.cookies.clear()
+    token = login(client)
+    laptop = _cookie(client)
+
+    changed = _change(client, token, PASSWORD, NEW_PASSWORD)
+    assert changed.status_code == 200, changed.text
+    assert client.get(ME, headers=bearer(changed.json()["access_token"])).status_code == 200
+    here = _cookie(client)
+    assert _refresh_with(client, phone) == 401
+    assert _refresh_with(client, laptop) == 401
+    assert _refresh_with(client, here) == 200
+
+    body = {"email": "asha@example.com", "password": PASSWORD}
+    assert client.post("/api/v1/auth/login", json=body).status_code == 401
+    body["password"] = NEW_PASSWORD
+    assert client.post("/api/v1/auth/login", json=body).status_code == 200
+
+
+def test_changing_the_password_leaves_other_students_alone(client: TestClient) -> None:
+    register(client, "ravi@example.com")
+    login(client, "ravi@example.com")
+    other = _cookie(client)
+    register(client)
+    assert _change(client, login(client), PASSWORD, NEW_PASSWORD).status_code == 200
+    assert _refresh_with(client, other) == 200
+
+
+def test_the_query_itself_ends_only_the_logins_of_one_student(
+    client: TestClient, session: Session
+) -> None:
+    """Here without the rules of PostgreSQL, which would hide a missing filter."""
+    for email in ("asha@example.com", "ravi@example.com"):
+        register(client, email)
+        login(client, email)
+    asha = session.scalar(select(User.id).where(User.email == "asha@example.com"))
+    assert asha
+    refresh_tokens.revoke_all(session, asha, datetime.now(UTC))
+    ended = select(RefreshToken.user_id).where(RefreshToken.revoked_at.is_not(None))
+    assert session.scalars(ended).all() == [asha]
+
+
+def test_a_wrong_or_easy_password_changes_nothing(client: TestClient) -> None:
+    register(client)
+    token = login(client)
+    cookie = _cookie(client)
+    wrong = _change(client, token, "not my password", NEW_PASSWORD)
+    assert (wrong.status_code, wrong.json()["error"]["code"]) == (403, "WRONG_PASSWORD")
+    easy = _change(client, token, PASSWORD, "AshaRao2005!")
+    assert (easy.status_code, easy.json()["error"]["code"]) == (422, "PASSWORD_TOO_EASY")
+    assert _change(client, token, PASSWORD, "short").status_code == 422
+    assert client.post("/api/v1/auth/password", json={}).status_code == 401
+    assert _refresh_with(client, cookie) == 200
+    login(client)
+
+
+def test_the_current_password_cannot_be_guessed_forever(client: TestClient) -> None:
+    register(client)
+    token = login(client)
+    for _ in range(10):
+        assert _change(client, token, "not my password", NEW_PASSWORD).status_code == 403
+    assert _change(client, token, PASSWORD, NEW_PASSWORD).status_code == 429
+
+
+def test_an_easy_password_cannot_be_registered(client: TestClient) -> None:
+    body = {"email": "a@example.com", "password": "Password2026!", "full_name": "Asha"}
+    response = client.post("/api/v1/auth/register", json=body)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "PASSWORD_TOO_EASY"
+    assert "Password2026" not in response.text
+
+
+def test_a_login_with_the_old_password_loses_against_a_change(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Somebody logs in with the old password at the very moment it is changed."""
+    register(client)
+    verify = security.verify_password
+
+    def slow(password: str, password_hash: str | None) -> bool:
+        result: bool = verify(password, password_hash)
+        with Session(get_engine()) as other:
+            other.execute(update(User).values(password_hash="changed"))
+            other.commit()
+        return result
+
+    monkeypatch.setattr(security, "verify_password", slow)
+    body = {"email": "asha@example.com", "password": PASSWORD}
+    assert client.post("/api/v1/auth/login", json=body).status_code == 401
+    assert session.scalar(select(func.count()).select_from(RefreshToken)) == 0
+
+
+# --- The limit for everything together ---
+
+
+def test_a_script_cannot_keep_the_server_busy(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(deps, "ALL_PER_USER", RateLimit("all-user", limit=3, window_seconds=60))
+    register(client)
+    register(client, "ravi@example.com")
+    token = login(client)
+    codes = [client.get(ME, headers=bearer(token)).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+    other = login(client, "ravi@example.com")
+    assert client.get(ME, headers=bearer(other)).status_code == 200

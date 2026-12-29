@@ -4,9 +4,22 @@ import uuid
 
 import structlog
 
-from app.services import evaluation_work, jobs, processing, study_work
+from app.services import (
+    cleaning,
+    evaluation_work,
+    jobs,
+    monitoring,
+    processing,
+    study_work,
+)
 from app.worker.celery_app import celery_app
-from app.worker.queue import EVALUATE, MAKE_STUDY_MATERIAL, PROCESS_DOCUMENT, REQUEUE_OVERDUE
+from app.worker.queue import (
+    CLEAN_UP,
+    EVALUATE,
+    MAKE_STUDY_MATERIAL,
+    PROCESS_DOCUMENT,
+    REQUEUE_OVERDUE,
+)
 
 
 @celery_app.task(name=PROCESS_DOCUMENT)  # type: ignore[untyped-decorator]
@@ -22,6 +35,14 @@ def requeue_overdue() -> None:
     jobs.requeue_overdue()
     study_work.requeue_overdue()
     evaluation_work.requeue_overdue()
+    monitoring.log_queues()
+
+
+@celery_app.task(name=CLEAN_UP)  # type: ignore[untyped-decorator]
+def clean_up() -> None:
+    structlog.contextvars.clear_contextvars()
+    cleaning.remove_expired_logins()
+    cleaning.remove_unused_files()
 
 
 @celery_app.task(name=MAKE_STUDY_MATERIAL)  # type: ignore[untyped-decorator]

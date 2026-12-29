@@ -15,6 +15,8 @@ import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException
 
 logger = structlog.get_logger()
@@ -79,6 +81,19 @@ def _handle_http_exception(request: Request, exc: Exception) -> JSONResponse:
     )
 
 
+def _handle_database_error(request: Request, exc: Exception) -> JSONResponse:
+    """The database is down, or every connection is busy. Trying again later can help, so this is
+    not "something went wrong". Only the type: the text can contain addresses and names."""
+    logger.error("database_unavailable", error_type=type(exc).__name__)
+    return error_response(
+        503,
+        "SERVICE_UNAVAILABLE",
+        "The service is busy. Please try again soon.",
+        _request_id(request),
+        {"Retry-After": "5"},
+    )
+
+
 def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)  # noqa: S101
     # Name the bad fields, but never repeat the values: one of them could be a password.
@@ -91,4 +106,6 @@ def _handle_validation_error(request: Request, exc: Exception) -> JSONResponse:
 def register_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AppError, _handle_app_error)
     app.add_exception_handler(HTTPException, _handle_http_exception)
+    app.add_exception_handler(OperationalError, _handle_database_error)
+    app.add_exception_handler(PoolTimeout, _handle_database_error)
     app.add_exception_handler(RequestValidationError, _handle_validation_error)

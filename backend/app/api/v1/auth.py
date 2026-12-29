@@ -5,16 +5,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Cookie, Depends, Request, Response
 
-from app.api.deps import SessionDep, check_origin
+from app.api.deps import CurrentUser, SessionDep, check_origin
+from app.api.routing import ReleasingRoute
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.models import User
-from app.schemas.auth import LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse
 from app.schemas.users import UserResponse
 from app.services import auth
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(prefix="/auth", tags=["auth"], route_class=ReleasingRoute)
 
 COOKIE_NAME = "refresh_token"
 # The browser sends the cookie only to these endpoints, not with every request.
@@ -28,6 +29,8 @@ LOGIN_PER_IP = RateLimit("login-ip", limit=200, window_seconds=QUARTER_HOUR)
 LOGIN_PER_IP_AND_EMAIL = RateLimit("login-ip-email", limit=10, window_seconds=QUARTER_HOUR)
 # Stops guessing one account from many addresses.
 LOGIN_PER_EMAIL = RateLimit("login-email", limit=50, window_seconds=QUARTER_HOUR)
+# Somebody at an unlocked computer must not be able to guess the password there.
+PASSWORD_PER_USER = RateLimit("password-user", limit=10, window_seconds=QUARTER_HOUR)
 REFRESH_PER_IP = RateLimit("refresh-ip", limit=600, window_seconds=QUARTER_HOUR)
 
 RefreshCookie = Annotated[str | None, Cookie(alias=COOKIE_NAME)]
@@ -88,6 +91,21 @@ def refresh(
     if refresh_token is None:
         raise AppError("SESSION_EXPIRED", "Your session has ended. Please log in again.", 401)
     return _token_response(response, auth.refresh(session, refresh_token))
+
+
+@router.post("/password", summary="Change your password")
+def change_password(
+    body: ChangePasswordRequest, user: CurrentUser, response: Response, session: SessionDep
+) -> TokenResponse:
+    """Ends all logins of this account, and gives this browser a new one."""
+    enforce(PASSWORD_PER_USER, str(user.id))
+    tokens = auth.change_password(
+        session,
+        user,
+        current=body.current_password.get_secret_value(),
+        new=body.new_password.get_secret_value(),
+    )
+    return _token_response(response, tokens)
 
 
 @router.post("/logout", status_code=204, dependencies=[Depends(check_origin)], summary="Log out")

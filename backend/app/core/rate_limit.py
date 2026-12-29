@@ -19,8 +19,11 @@ class RateLimit:
     window_seconds: int
 
 
-def enforce(rule: RateLimit, identity: str) -> None:
-    """Count one attempt and raise an error if there were too many in this time window."""
+def enforce(rule: RateLimit, identity: str, *, needed: bool = True) -> None:
+    """Count one attempt and raise an error if there were too many in this time window.
+
+    needed=False: if Redis is down, continue without counting. Only for harmless requests.
+    """
     # Hashed, so emails and IP addresses are not readable in Redis.
     digest = hashlib.sha256(identity.encode()).hexdigest()[:32]
     key = f"ratelimit:{rule.name}:{digest}"
@@ -32,6 +35,8 @@ def enforce(rule: RateLimit, identity: str) -> None:
             pipe.ttl(key)
             _, count, seconds_left = pipe.execute()
     except RedisError as exc:
+        if not needed:
+            return
         # Refuse instead of allowing unlimited password guesses while Redis is down.
         logger.error("rate_limit_unavailable", error_type=type(exc).__name__)
         raise AppError(

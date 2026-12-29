@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.core import security
 from app.core.config import get_settings
+from app.core.easy_passwords import is_easy
 from app.core.errors import AppError
 from app.models import RefreshToken, User
 from app.repositories import refresh_tokens, users
@@ -36,6 +37,7 @@ class Tokens:
 
 
 def register(session: Session, *, email: str, password: str, full_name: str) -> User:
+    _check_strength(password, email=email, full_name=full_name)
     user = User(email=email, password_hash=security.hash_password(password), full_name=full_name)
     session.add(user)
     try:
@@ -57,7 +59,7 @@ def register(session: Session, *, email: str, password: str, full_name: str) -> 
 def login(session: Session, *, email: str, password: str) -> Tokens:
     user = users.get_by_email(session, email)
     password_ok = security.verify_password(password, user.password_hash if user else None)
-    if user is None or not password_ok or not user.is_active:
+    if user is None or not password_ok or not user.is_active or not _still_has(session, user):
         logger.info("login_failed")
         # The same message for every reason, so it does not reveal which emails exist.
         raise AppError("INVALID_CREDENTIALS", "Email or password is incorrect.", 401)
@@ -71,6 +73,42 @@ def login(session: Session, *, email: str, password: str) -> Tokens:
     session.commit()
     logger.info("login_succeeded", user_id=str(user.id))
     return tokens
+
+
+def change_password(session: Session, user: User, *, current: str, new: str) -> Tokens:
+    """Also ends every login of this account, because somebody else may know the old password.
+    Only this browser gets a new one."""
+    if not security.verify_password(current, user.password_hash):
+        logger.warning("password_change_refused", user_id=str(user.id))
+        raise AppError("WRONG_PASSWORD", "Your current password is not correct.", 403)
+    _check_strength(new, email=user.email, full_name=user.full_name)
+    new_hash = security.hash_password(new)
+    now = datetime.now(UTC)
+    # Locked, so that no login or refresh at this moment can save one with the old password.
+    if not _still_has(session, user):
+        raise AppError("WRONG_PASSWORD", "Your password was changed a moment ago.", 403)
+    user.password_hash = new_hash
+    refresh_tokens.revoke_all(session, user.id, now)
+    tokens = _issue(session, user.id, uuid.uuid4(), now + get_settings().refresh_token_lifetime)
+    session.commit()
+    logger.info("password_changed", user_id=str(user.id))
+    return tokens
+
+
+def _still_has(session: Session, user: User) -> bool:
+    """Lock the account. False if its password changed while we were checking the old one."""
+    checked = user.password_hash
+    locked = users.get_locked(session, user.id)
+    return locked is not None and locked.password_hash == checked
+
+
+def _check_strength(password: str, *, email: str, full_name: str) -> None:
+    if is_easy(password, email=email, full_name=full_name):
+        raise AppError(
+            "PASSWORD_TOO_EASY",
+            "This password is easy to guess. Use a few unusual words that do not belong together.",
+            422,
+        )
 
 
 def refresh(session: Session, raw_token: str) -> Tokens:

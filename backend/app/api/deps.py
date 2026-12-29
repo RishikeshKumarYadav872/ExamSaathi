@@ -8,13 +8,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
-from app.core.database import get_session
+from app.core.database import act_as, get_session
 from app.core.errors import AppError
+from app.core.rate_limit import RateLimit, enforce
 from app.core.security import read_access_token
 from app.models import User
 from app.repositories import users
 
 SessionDep = Annotated[Session, Depends(get_session)]
+
+# Everything together. The page itself needs far less, but a script could keep the server busy.
+# What costs money or a lot of work has its own, much stricter limit.
+ALL_PER_USER = RateLimit("all-user", limit=600, window_seconds=60)
 
 _bearer = HTTPBearer(auto_error=False, description="The access_token from /auth/login")
 
@@ -34,6 +39,11 @@ def get_current_user(
             401,
             headers={"WWW-Authenticate": "Bearer"},
         )
+    enforce(ALL_PER_USER, str(user.id), needed=False)
+    # Gives the connection back. The endpoint may have to wait for a free thread, and the threads
+    # may all be waiting for a connection. If we kept ours, both would wait for each other.
+    session.commit()
+    act_as(session, user.id)
     return user
 
 

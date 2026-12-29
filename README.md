@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 13.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 14.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -67,6 +67,14 @@ Tests that need real services (start `docker compose up` first):
 ```powershell
 cd backend
 uv run --env-file ../.env pytest -m integration
+```
+
+To see how the app behaves with up to 80 students at once, start it with the fake Gemini and run `load_test.py`. It makes its own accounts and deletes them again:
+
+```powershell
+$env:COMPOSE_FILE = "docker-compose.yml;.github/docker-compose.ci.yml"
+docker compose up --build --detach
+Get-Content backend/scripts/load_test.py | docker compose exec -T api python -
 ```
 
 These tests use their own database, `examsaathi_test`, and a temporary folder for files. They never touch your normal data. Without `--env-file`, tests use addresses that never work.

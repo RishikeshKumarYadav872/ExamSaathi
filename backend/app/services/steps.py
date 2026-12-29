@@ -7,7 +7,12 @@ how the Stop button works.
 """
 
 from collections.abc import Generator
+from functools import lru_cache
+from threading import BoundedSemaphore
 from typing import Literal, NamedTuple
+
+from app.core.config import get_settings
+from app.core.errors import AppError
 
 Stage = Literal["understanding", "searching", "writing", "checking", "saving"]
 
@@ -21,6 +26,28 @@ class Step(NamedTuple):
 
 
 type Steps[T] = Generator[Step, None, T]
+
+
+@lru_cache
+def answer_slots() -> BoundedSemaphore:
+    return BoundedSemaphore(get_settings().answers_at_once)
+
+
+def with_slot[T](steps: Steps[T]) -> Steps[T]:
+    """Refuses at once if too many answers are being written. Waiting in a line would only make
+    everybody slower, and at the end nobody would get an answer."""
+    slots = answer_slots()
+    if not slots.acquire(blocking=False):
+        raise AppError(
+            "TOO_BUSY",
+            "Many students are asking something right now. Please try again in a minute.",
+            503,
+            headers={"Retry-After": "30"},
+        )
+    try:
+        return (yield from steps)
+    finally:  # Also after an error, and after the student pressed Stop.
+        slots.release()
 
 
 def run[T](steps: Steps[T]) -> T:

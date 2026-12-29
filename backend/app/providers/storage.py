@@ -1,6 +1,6 @@
 """Where uploaded files are kept.
 
-Development uses a folder. Hosting (Phase 16) can add an S3 version with the same three
+Development uses a folder. Hosting (Phase 16) can add an S3 version with the same
 methods, and no other code has to change.
 """
 
@@ -8,6 +8,8 @@ import os
 import re
 import shutil
 import uuid
+from contextlib import suppress
+from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 from typing import Protocol
@@ -25,10 +27,14 @@ class FileStorage(Protocol):
     def delete(self, key: str) -> None:
         """Delete the file. Deleting a file that is already gone is fine."""
 
+    def list_older_than(self, moment: datetime) -> list[str]:
+        """All files saved before this moment, also unfinished ones. For cleaning up."""
+
 
 class LocalFileStorage:
-    # Exactly the keys that new_storage_key() makes, so "../../etc/passwd" cannot pass.
-    _KEY = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}\.pdf")
+    # Exactly the keys that new_storage_key() makes, so "../../etc/passwd" cannot pass. An
+    # unfinished copy ends with ".part".
+    _KEY = re.compile(r"[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|part)")
 
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
@@ -60,6 +66,17 @@ class LocalFileStorage:
 
     def delete(self, key: str) -> None:
         self._path(key).unlink(missing_ok=True)
+
+    def list_older_than(self, moment: datetime) -> list[str]:
+        keys = []
+        for path in self._root.glob("*/*"):
+            key = path.relative_to(self._root).as_posix()
+            # Only what we made ourselves. Anything else in this folder is not ours to delete.
+            if self._KEY.fullmatch(key):
+                with suppress(FileNotFoundError):  # Deleted a moment ago.
+                    if path.stat().st_mtime < moment.timestamp():
+                        keys.append(key)
+        return keys
 
 
 def new_storage_key(user_id: uuid.UUID) -> str:
