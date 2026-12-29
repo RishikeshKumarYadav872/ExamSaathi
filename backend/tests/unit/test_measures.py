@@ -103,14 +103,14 @@ def test_answer_summary_counts_both_opposite_mistakes() -> None:
         (present[1], _answer("answered", problems=["missing: 40"], milliseconds=3000)),
         # Another status than expected, but it did not refuse. That is a different mistake.
         (present[2], _answer("partial")),
-        (absent[2], _answer("not_found")),
+        (absent[2], _answer("answered", problems=["wrong"])),
     ]
     (summary,) = summarize_answers(rows).answers
-    assert (summary.without_problems.count, summary.without_problems.of) == (3, 6)
+    assert (summary.without_problems.count, summary.without_problems.of) == (2, 6)
     right = summary.right_to_answer_or_refuse
-    assert (right.count, right.of) == (4, 6)
+    assert (right.count, right.of) == (3, 6)
     assert summary.wrongly_answered and summary.wrongly_refused
-    assert (summary.wrongly_answered.count, summary.wrongly_answered.of) == (1, 3)
+    assert (summary.wrongly_answered.count, summary.wrongly_answered.of) == (2, 3)
     assert (summary.wrongly_refused.count, summary.wrongly_refused.of) == (1, 3)
     assert summary.latency.average_ms == pytest.approx(8000 / 6)
     assert summary.average_input_tokens == 1000

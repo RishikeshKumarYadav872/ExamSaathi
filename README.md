@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 12.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 13.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. From your PDFs you can also make summaries, revision notes, quizzes, flashcards and comparisons, with a page number for every fact. Admins can measure the quality of search and answers and see the results on a page. Not tried with the real Gemini or the real web search yet. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -37,6 +37,12 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page, with the quote marked. **Learn** makes summaries, quizzes and flashcards.
 
+To see the **evaluation page** with the measured quality, make your account an admin. Only somebody with access to the server can do this:
+
+```powershell
+docker compose exec api python -m app.make_admin you@example.com
+```
+
 More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 
 To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
@@ -50,7 +56,8 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and Node.js 
 | Install | `uv sync` | `npm ci` |
 | Get the two local models (133 and 91 MB, once) | `uv run python scripts/download_model.py` | |
 | Tests | `uv run pytest` | `npm test` |
-| Small evaluation | `uv run python scripts/evaluate.py` | |
+| Measure search (free) | `uv run python scripts/evaluate.py search` | |
+| Measure answers (needs a Gemini key) | `uv run python scripts/evaluate.py answers` | |
 | Lint | `uv run ruff check .` | `npm run lint` |
 | Types | `uv run mypy` | `npm run typecheck` |
 | Build | | `npm run build` |

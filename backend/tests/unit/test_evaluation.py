@@ -9,6 +9,7 @@ from app.evaluation.dataset import Question, load_dataset, load_documents
 from app.evaluation.library import Library
 from app.evaluation.measures import check_answer, compare, contains, score_retrieval
 from app.repositories.chunks import SearchHit
+from app.services.evaluation import questions_for
 from scripts.compare_search import load_search_questions, load_unanswerable_questions
 from scripts.evaluate import load_cases, prepare
 
@@ -105,6 +106,12 @@ def test_the_combined_order_keeps_its_measured_quality(library: Library) -> None
     assert mean["hybrid"] >= 0.86
     assert mean["hybrid+"] >= 0.89
     assert [score["recall"] for score in scores["hybrid+"]].count(1.0) >= 52
+
+
+def test_search_is_only_measured_where_something_can_be_found() -> None:
+    assert all(question.evidence for question in questions_for("search"))
+    assert len(questions_for("search")) == 42
+    assert questions_for("answers") == DATASET.questions
 
 
 def test_there_are_questions_without_an_answer() -> None:

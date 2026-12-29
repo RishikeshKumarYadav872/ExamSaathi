@@ -73,7 +73,7 @@ The browser talks only to the page's own server, which passes requests on to the
 | Decision | Why |
 |---|---|
 | One address for the page and the API | The login cookie can stay `SameSite=strict`, and CORS stays off |
-| Only five areas of the API are reachable, and `..` is refused | The page's server must not become a way to internal addresses |
+| Only the areas of the API on a fixed list are reachable, and `..` is refused | The page's server must not become a way to internal addresses |
 | Only named headers are passed on; the login cookie goes only to `/auth` | The API gets nothing that it does not need |
 | Access token only in memory | After a reload, the cookie gives a new one |
 | Tabs take turns to refresh | Each cookie works once, so two tabs at the same moment would disturb each other |
@@ -96,6 +96,8 @@ The worst possible bug is showing one student another student's notes. There are
 4. Every selected `document_id` is checked before retrieval.
 5. Tests: user B tries to reach user A's resources on **every** endpoint and must get 404.
 6. Study material and its documents must have the same owner. The database refuses anything else.
+
+**Admins** can only start and read quality measurements, which contain no data of students. They cannot open anybody's documents or chats. The check is on the whole group of endpoints, so a new one cannot forget it, and it reads the role from the database for every request. There is no button to become an admin: it needs a command on the server.
 
 PostgreSQL Row-Level Security could be another layer. We decide in Phase 14, because it needs care with connection pooling.
 

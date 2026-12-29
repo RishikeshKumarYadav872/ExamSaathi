@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 12 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
+Status: the tests of Phases 1 to 13, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -12,7 +12,7 @@ Status: the tests of Phases 1 to 12 and the comparison of search methods (6.4) e
 | Unit | Chunking, RRF, BM25, quote checks, decision rules | No network, very fast |
 | Integration | API, database, ownership, upload-to-answer | Real PostgreSQL and Redis in Docker |
 | Live | A few calls to real Gemini | Run by hand; costs quota |
-| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand in Phases 11 and 12 with a stand-in for the API |
+| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand in Phases 11 to 13 with a stand-in for the API |
 
 **A fake LLM and a fake web search** return prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
 
@@ -33,37 +33,38 @@ Status: the tests of Phases 1 to 12 and the comparison of search methods (6.4) e
 
 ## 6.2 Evaluation dataset
 
-50 questions, written and checked by hand, on PDFs we wrote ourselves or that have an open licence.
+51 questions about 20 short documents (105 pages). We wrote all of them ourselves, in `backend/evaluation/`.
 
-| Type | Count |
-|---|---|
-| Answer in one chunk | 15 |
-| Needs several chunks | 8 |
-| Needs several documents | 7 |
-| Conflicting documents | 6 |
-| Answer absent | 10 |
-| Partial answer | 4 |
-| **Total** | **50** |
+| Type | Development | Test |
+|---|---|---|
+| Answer in one passage | 5 | 8 |
+| Needs several passages | 2 | 5 |
+| Needs several documents | 2 | 5 |
+| Conflicting documents | 2 | 3 |
+| Answer absent | 3 | 5 |
+| Partial answer | 2 | 2 |
+| Two documents agree | 1 | 1 |
+| Document with instructions for AI systems | 1 | 1 |
+| Follow-up question | 3 | 0 |
+| **Total** | **21** | **30** |
 
-Each question stores the expected answer, status and **supporting page plus quote**. We do not store chunk IDs, because they change whenever we change chunking.
+Each question stores the expected answer, status and **supporting page plus quote**. We do not store passage IDs, because they change whenever we change how we split texts. A test checks that every quote is really on its page.
 
-**20 development questions, 30 test questions.** We tune settings on the first group and report only the second. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
+**Why two groups?** We saw the 21 development questions while we chose settings. The 30 test questions were written and committed to Git **before the first measurement with them**, and the history proves it. Only they count. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
 
-### What exists today (Phase 9)
+Two more sets for single steps:
 
-Three sets about 14 short documents (77 pages) that we wrote ourselves, in `backend/evaluation/`:
-
-- **21 questions** (`questions.json`): two conflicts, one case where documents agree, three missing answers, two partial ones, three follow-up questions, invented facts that no model can know, and a page with an instruction for AI systems.
-- **14 labelled statements** (`statements.json`): these test only the checking call. All quotes are real, but 8 of them do not support their statement.
-- **36 search questions** (`search_questions.json`): these only measure search. 12 ask for an exact name, code or number, 12 avoid the words of the text on purpose, and 12 are ordinary. The file also has 10 questions that our documents cannot answer.
+- **14 labelled statements** (`statements.json`) test only the checking call. All quotes are real, but 8 of them do not support their statement.
+- **36 search questions** (`search_questions.json`) only measure search. 12 ask for an exact name, code or number, 12 avoid the words of the text on purpose, and 12 are ordinary. The file also has 10 questions that our documents cannot answer.
 
 ```powershell
 cd backend
-uv run python scripts/evaluate.py --retrieval-only
-uv run python scripts/evaluate.py
+uv run python scripts/evaluate.py search
+uv run python scripts/evaluate.py answers
+uv run python scripts/evaluate.py checker
 ```
 
-The first command is free and sends nothing away. The second one asks Gemini and needs a key. Both save a report in `backend/evaluation/results/`.
+`search` is free and sends nothing away. The other two ask Gemini and need a key. All save a file in `backend/evaluation/results/`. The evaluation page starts the same measurements for admins and saves them in the database.
 
 The script checks answers with simple word lists, so **read the answers too**. A word check can miss a wrong sentence.
 
@@ -86,9 +87,15 @@ The script checks answers with simple word lists, so **read the answers too**. A
 | Context precision | Are useful chunks ranked first? |
 | Context recall | Does the context contain what is needed? |
 
-RAGAS uses an LLM as the judge, so its scores can be wrong and can vary between runs. We hand-check a sample and record the judge model.
+RAGAS uses an LLM as the judge, so its scores can be wrong and can vary between runs. Read some of the graded answers yourself.
+
+- **The judge is the same model as the writer** unless `EVALUATION_JUDGE_MODEL` says otherwise. A model may like its own answers too much. Every run records both names.
+- **Answer relevancy** compares questions with our embedding model. There, two unrelated questions of our set already have a similarity of about 0.5. So this grade can only be compared with other runs of this app, not with numbers from other projects.
+- A question that should be refused, and was, gets no grade. A question without an answer in the documents gets no context grades.
 
 **System:** latency (average and p95), retrieval latency, tokens, cost, and abstention accuracy.
+
+**Latency** is the time of the app itself. The pauses that we make between calls for the free limit are subtracted. Search times are measured in memory, without PostgreSQL.
 
 **Abstention has two opposite failures**, so we report both:
 
@@ -136,7 +143,7 @@ Everything else stays the same: chunks, questions, K and model. Only then can we
 
 **Decision:** we use both, because Gemini reads all 8 passages, so finding the evidence matters more than its position. The order is the job of the reranker (setup D, next section).
 
-**Limits:** we wrote the documents and the questions ourselves. We did not tune any setting on these questions, but we chose the rule for ties after a first measurement; it changed the overall MRR by 0.001. We have not split them into development and test questions yet; that comes in Phase 13.
+**Limits:** we wrote the documents and the questions ourselves. We did not tune any setting on these questions, but we chose the rule for ties after a first measurement; it changed the overall MRR by 0.001. They were not split into development and test questions; the next measurement (Phase 13) is.
 
 ```powershell
 cd backend
@@ -217,12 +224,48 @@ uv run python scripts/compare_reranking.py --extra ../frontend/node_modules/next
 uv run python scripts/benchmark_reranker.py
 ```
 
-**Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics run first on A and the best setup, then on the rest if the budget allows. One full answering pass is about 50 × 3 = 150 LLM calls, before RAGAS.
+### Results on the test questions (Phase 13)
 
-**Being honest about a small dataset:** with 30 test questions and a score near 80%, the 95% margin is roughly **±14 points**. A 3-point gain would prove nothing. We will report the margin and compare setups question by question.
+The 25 test questions that have an answer in the documents; 105 passages; measured once, with the code of the first commit that could do it.
+
+| | Meaning (A) | Words (B) | Both (C) | Both + reranker (D) |
+|---|---|---|---|---|
+| Recall@1 | 0.66 | 0.68 | 0.68 | 0.68 |
+| Recall@3 | 0.96 | 0.98 | 0.98 | 0.98 |
+| Recall@8 (what Gemini reads) | 0.98 | 1.00 | 0.98 | 1.00 |
+| Precision@8 | 0.19 | 0.24 | 0.19 | 0.20 |
+| MRR | 0.95 | 0.98 | 0.98 | 0.97 |
+| Average time, without the database | 17 ms | 18 ms | 19 ms | 131 ms |
+
+**What this shows: no method wins.** The biggest differences are 1 or 2 questions of 25, and every 95% interval contains 0. All four find almost everything.
+
+- **The questions are too easy to separate the methods.** They use many of the same words as the texts, and with 105 passages there is little to confuse. This is also why searching by words alone looks so good here, while it was clearly the weakest with reworded questions in Phase 8.
+- **We keep the reranker**, but its reason is the larger library (1,000 passages, above), not this table. Here it costs 0.1 seconds and gains nothing that we can prove.
+- Recall@1 cannot reach 1, because many questions need two passages. Precision@8 cannot be high, because most need only one of the eight.
+
+With the six new documents we also repeated the comparison of Phases 8 and 9 (53 questions):
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| 105 passages: Recall@8 | 98.1% | 90.6% | 98.1% | 98.1% |
+| 105 passages: MRR | 0.893 | 0.799 | 0.867 | 0.898 |
+| 1,143 passages: Recall@8 | 94.3% | 81.1% | **98.1%** | **98.1%** |
+| 1,143 passages: MRR | 0.862 | 0.792 | 0.854 | **0.887** |
+
+In the larger library, the reranker still improves the order of C (MRR +0.033, 95% interval 0.005 to 0.067). For all other steps, the interval contains 0.
+
+### Results for answers
+
+**Not measured yet.** This needs a real Gemini key. The way there is tested with a fake Gemini, which answers every question. So exactly the 5 test questions without an answer must be counted as wrongly answered, and they are.
+
+**Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics run first on A and the best setup, then on the rest if the budget allows. One full answering pass is about 51 × 3 = 150 LLM calls. The judge needs about 14 more for each question, so together about 850. If the free limit ends in the middle, the run stops, keeps its results and can be continued the next day.
+
+**Being honest about a small dataset:** with 30 test questions and a score near 80%, the 95% margin is roughly **±14 points**. A 3-point gain would prove nothing. The dashboard shows this range for every share (Wilson interval), and compares setups question by question: it draws the questions again 5,000 times and looks at how much the difference changes (bootstrap).
 
 If hybrid search or reranking does **not** help, we report that. *"I measured it and it did not help on my data, so I removed it"* is an excellent interview answer.
 
 ## 6.5 Reproducible results
 
-Each run saves its settings, dataset version, model names, Git commit and the result of every question. The dashboard reads only these saved runs. With no run, it shows "No results yet".
+Each run saves its settings, dataset version, model names, Git commit and the result of every question. If any of these change, a stopped run refuses to continue, so one table never mixes two versions of the app.
+
+The dashboard reads only these saved runs. With no run, it shows "No results yet", and a value that was not measured says "Not measured", never 0. The test questions come first, and the development questions stay folded away.

@@ -2,6 +2,7 @@
 tests call the same function as the worker. Search is real, only Gemini is fake."""
 
 import json
+import time
 import uuid
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -15,13 +16,17 @@ from pydantic import SecretStr
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from structlog.testing import capture_logs
 
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.evaluation.dataset import load_dataset
+from app.evaluation.library import Library, Method
 from app.make_admin import make_admin
 from app.models import EvaluationResult, EvaluationRun, User
 from app.providers.llm import LlmReply, LlmUnavailable
+from app.repositories import evaluation as runs
+from app.repositories.chunks import SearchHit
 from app.services import evaluation, evaluation_work
 from app.worker import queue
 from tests.fake_gemini import fill_form, obedient_reply
@@ -197,6 +202,19 @@ def test_answers_run_with_judge(admin: Admin, gemini: FakeGemini) -> None:
     assert absent["search"] is None
 
 
+def test_the_chosen_method_is_really_used(admin: Admin, monkeypatch: pytest.MonkeyPatch) -> None:
+    used: list[Method | None] = []
+    search = Library.search
+
+    def spy(self: Library, text: str, limit: int, method: Method | None = None) -> list[SearchHit]:
+        used.append(method)
+        return search(self, text, limit, method)
+
+    monkeypatch.setattr(Library, "search", spy)
+    admin.work(admin.start("answers", method="keywords"))
+    assert used == ["keywords"] * 6  # Once to answer and once to judge, for three questions.
+
+
 def test_answers_run_without_judge(admin: Admin) -> None:
     run = admin.work(admin.start("answers", judge=False))
     assert (run["status"], run["steps_total"], run["method"]) == ("completed", 3, "hybrid+")
@@ -220,7 +238,18 @@ def test_wrong_requests_are_refused(admin: Admin, body: dict[str, Any]) -> None:
     assert admin.call("POST", "/run", json=body).status_code == 422
 
 
-def test_only_one_run_at_a_time(admin: Admin, session: Session) -> None:
+def test_only_one_run_at_a_time(
+    admin: Admin, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    has_active = runs.has_active
+
+    def slowly(session: Session) -> bool:
+        result = has_active(session)
+        time.sleep(0.1)  # Long enough for the others to look at the same moment.
+        return result
+
+    monkeypatch.setattr(runs, "has_active", slowly)
+
     def start(_: int) -> int:
         status: int = admin.call("POST", "/run", json={"kind": "search"}).status_code
         return status
@@ -310,13 +339,12 @@ def test_a_long_run_lets_others_go_first(
     assert admin.work(run_id)["status"] == "completed"
 
 
-def test_an_old_worker_cannot_write(admin: Admin, gemini: FakeGemini, session: Session) -> None:
+def test_an_old_worker_cannot_write(admin: Admin, gemini: FakeGemini) -> None:
     run_id = admin.start("answers", judge=False)
 
     def another_worker_takes_over(call: int) -> None:
         if call == 3:
-            session.execute(update(EvaluationRun).values(attempts=EvaluationRun.attempts + 1))
-            session.commit()
+            assert evaluation_work._claim(uuid.UUID(run_id))
 
     gemini.before_reply = another_worker_takes_over
     run = admin.work(run_id)
@@ -340,11 +368,16 @@ def test_an_unexpected_error_is_tried_again_and_not_shown(
 
     monkeypatch.setattr(evaluation_work, "measure_search", broken)
     run_id = admin.start("search")
-    for _ in range(evaluation_work.MAX_FAILURES - 1):
-        assert admin.work(run_id)["status"] == "pending"
-    run = admin.work(run_id)
+    with capture_logs() as logs:
+        for _ in range(evaluation_work.MAX_FAILURES - 1):
+            assert admin.work(run_id)["status"] == "pending"
+        run = admin.work(run_id)
     assert (run["status"], run["error_code"]) == ("failed", "EVALUATION_FAILED")
     assert "secret" not in json.dumps(run)
+    # An error can repeat private text, so only its type is written down.
+    assert [log["error_type"] for log in logs if log["event"] == "evaluation_error"] == [
+        "RuntimeError"
+    ] * evaluation_work.MAX_FAILURES
 
 
 def test_the_timer_finds_a_forgotten_run(
@@ -360,6 +393,11 @@ def test_the_timer_finds_a_forgotten_run(
     assert evaluation_work.requeue_overdue() == 1
     assert evaluation_work.requeue_overdue() == 0
     assert sent == [run_id]
+
+    admin.work(str(run_id))
+    session.execute(update(EvaluationRun).values(next_check_at=datetime.now(UTC)))
+    session.commit()
+    assert evaluation_work.requeue_overdue() == 0  # A finished run stays finished.
 
 
 def test_a_run_survives_a_broken_queue(
@@ -381,6 +419,18 @@ def test_a_finished_run_is_not_measured_again(admin: Admin, session: Session) ->
     first = admin.work(run_id)
     assert admin.work(run_id) == first
     assert _count(session, run_id) == 2
+
+
+def test_a_new_run_measures_everything_again(admin: Admin, gemini: FakeGemini) -> None:
+    first_id = admin.start("answers", judge=False)
+    first = admin.work(first_id)
+    gemini.calls = 0
+    second = admin.work(admin.start("answers", judge=False))
+    assert gemini.calls == 9
+    assert len(second["results"]) == 3
+    times = [[r["answer"]["milliseconds"] for r in run["results"]] for run in (first, second)]
+    assert times[0] != times[1]
+    assert admin.get(first_id) == first
 
 
 def test_the_newest_runs_come_first(admin: Admin) -> None:
