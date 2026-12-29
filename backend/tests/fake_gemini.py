@@ -157,13 +157,48 @@ class FakeGemini:
         return server
 
 
-def slow_if_asked(request: Request) -> dict[str, Any]:
-    """Gives CI the time to press Stop."""
+def play_scenarios(request: Request) -> dict[str, Any]:
+    """Words in the question decide what happens, so a browser test can reach every result.
+
+    "slowly": 3 seconds for each step, enough to press Stop.
+    "dinosaurs": the documents say nothing about it. Web pages do.
+    "disagree": another document says something else.
+    " and also ": a question with two parts.
+    "And ...": a follow-up question, which needs the first question of the chat.
+    """
     if "slowly" in request["input"]:
         time.sleep(3)
-    return repeat_best_passage(request)
+    try:
+        data = json.loads(request["input"])
+    except ValueError:
+        return repeat_best_passage(request)
+    reply = obedient_reply(data)
+    if "earlier_messages" in data:
+        if data["earlier_messages"] and data["question"].startswith("And "):
+            first = data["earlier_messages"][0]["text"]
+            reply["full_question"] = f"{data['question']} (about: {first})"
+        reply["parts"] = data["question"].split(" and also ")
+    elif "statements" in data and "parts" in data:
+        for part, coverage in zip(data["parts"], reply["coverage"], strict=True):
+            if "dinosaurs" in part["text"] and _from_documents(data):
+                coverage["statements"] = []
+        if "disagree" in data["parts"][0]["text"]:
+            used = data["passages"][data["statements"][0]["quotes"][0]["passage"] - 1]
+            reply["conflicts"] = [
+                {"statement": 1, "passage": other["number"], "quote": other["text"]}
+                for other in data["passages"]
+                if other["document"] != used["document"]
+            ]
+    elif "question" in data and "dinosaurs" in data["question"]:
+        if _from_documents(data) and " and also " not in data["question"]:
+            reply["statements"] = []
+    return completed(json.dumps(reply))
+
+
+def _from_documents(data: dict[str, Any]) -> bool:
+    return "document" in data["passages"][0]
 
 
 if __name__ == "__main__":
-    FakeGemini(slow_if_asked).start("0.0.0.0", 9000)  # noqa: S104 - only inside a test container
+    FakeGemini(play_scenarios).start("0.0.0.0", 9000)  # noqa: S104 - only inside a test container
     threading.Event().wait()

@@ -1,4 +1,4 @@
-const PAGES = /^\/(dashboard|documents|chat|history|settings)(?=[/?]|$)/;
+const PAGES = /^\/(dashboard|documents|chat|learn|history|settings|evaluation)(?=[/?]|$)/;
 
 /**
  * Where to go after the login. The address comes from the URL, so anybody can write a link

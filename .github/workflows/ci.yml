@@ -109,6 +109,40 @@ jobs:
         working-directory: frontend
         run: npm audit
 
+  browser:
+    # Uses the whole system like a student does, in a real Chrome.
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_FILE: docker-compose.yml:.github/docker-compose.ci.yml
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cp .env.example .env
+      - run: npm ci
+        working-directory: frontend
+      - run: docker compose up --build --detach
+      - name: Wait until everything is ready
+        run: |
+          curl --fail -sS --retry 30 --retry-delay 3 --retry-all-errors http://127.0.0.1:8000/ready
+          curl --fail -sS --retry 20 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/status | grep "All services are ready" > /dev/null
+      - name: What students do
+        working-directory: frontend
+        run: npm run e2e
+      - name: What students see when a part of the system is down
+        if: success() || failure()
+        working-directory: frontend
+        run: npm run e2e:outages
+      - name: Show logs if something failed
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --tail 200 api worker study-worker frontend
+
   full-stack:
     # Builds the real images and starts everything together.
     runs-on: ubuntu-latest
