@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7) and hybrid search (Phase 8) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8) and reranking (Phase 9) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -81,9 +81,9 @@ flowchart TD
     A --> B["Query processing<br/>standalone question + required parts"]
     B --> V["Vector search<br/>top 30"]
     B --> K["BM25 search<br/>top 30"]
-    V --> F["RRF fusion<br/>top 20"]
+    V --> F["RRF fusion"]
     K --> F
-    F --> R["Cross-encoder reranking<br/>top 6"]
+    F --> R["Reranking<br/>cross-encoder helps to order the top 10"]
     R --> G1{"Gate 1: anything<br/>relevant at all?"}
     G1 -->|No| NF["Not found"]
     G1 -->|Yes| C["Build context<br/>add neighbour chunks"]
@@ -97,12 +97,12 @@ flowchart TD
     NF --> S
 ```
 
-### What is built today (Phase 7)
+### What is built today
 
 ```mermaid
 flowchart LR
     Q["Question"] --> U["Call 1: understand<br/>full question + parts"]
-    U --> V["Vector search<br/>best 8 passages"]
+    U --> V["Vector + keyword search,<br/>then reranking:<br/>best 8 passages"]
     V --> W["Call 2: write<br/>statements with quotes"]
     W --> C{"Code: is the quote<br/>really there?"}
     C -->|No| X["Statement removed"]
@@ -137,7 +137,7 @@ flowchart LR
 | **Vector search** | Finds similar *meaning* | Handles different wording |
 | **BM25** | Finds matching *words*; rare words count more | Handles exact terms such as "RFC 793" |
 | **RRF** | Merges the two lists | See below |
-| **Reranking** | Reads the question and chunk *together* and scores them again | More accurate, but slow, so it runs only on the top 20 |
+| **Reranking** | Reads the question and chunk *together* and scores them again | Better with other wording, but slow, so it runs only on the top 10 |
 
 **Why RRF and not adding the scores?** Vector scores and BM25 scores use different scales, like adding marks out of 10 to marks out of 500. RRF uses only the *position* in each list:
 
@@ -155,9 +155,13 @@ Position 1 in one list and position 3 in the other gives `1/61 + 1/63 = 0.0323`.
 
 We do not use PostgreSQL's own word splitter. It reads "CS-204" as `cs` and the negative number `-204`, and "TCP/IP" as a file path.
 
-**The weakness of RRF:** it does not know *how good* a position is. If the only shared word is "data", the first keyword result is almost worthless, but it counts as much as a perfect match. So combining helps with codes and hurts with reworded questions ([measured in 6.4](06-testing-evaluation.md)). Reranking in Phase 9 should repair the order, because it reads the text again.
+**The weakness of RRF:** it does not know *how good* a position is. If the only shared word is "data", the first keyword result is almost worthless, but it counts as much as a perfect match. So combining helps with codes and hurts with reworded questions ([measured in 6.4](06-testing-evaluation.md)). Reranking repairs most of that, because it reads the text again.
 
-**Bi-encoder and cross-encoder.** The embedding model reads the question and chunk *separately*, so chunk vectors can be prepared in advance: fast. The cross-encoder reads both together: accurate, but nothing can be prepared. That is why we retrieve with one and rerank with the other.
+**Bi-encoder and cross-encoder.** The embedding model reads the question and chunk *separately*, so chunk vectors can be prepared in advance: fast. The cross-encoder reads both together: accurate, but nothing can be prepared. That is why we retrieve with one and rerank with the other. It costs about 0.6 seconds for each question.
+
+**The reranker does not decide alone.** It learned from web searches and is weak at codes. For the question "E61" it often preferred pages about *other* error codes, because it does not see that "E61" and "E-61" are the same. It pushed the right page out of the best 8 for 5 of 40 codes. So we combine two orders with RRF again: the order of the search and the order of the reranker. A passage must look good to both. With that, no code was lost ([measured in 6.4](06-testing-evaluation.md)).
+
+*Interview line: "The standard recipe lets the reranker decide. I tested it with exact codes, saw it lose the right page, and combined both orders instead."*
 
 ### Chat history is never evidence
 
@@ -169,12 +173,14 @@ Asking an LLM "are you confident?" is not reliable, and neither is one similarit
 
 | Signal | Who checks | How |
 |---|---|---|
-| **Relevance** (Phase 9) | Reranker | Gate 1 stops only clearly irrelevant results. The limit is tuned on development questions and is never the only check |
+| **Relevance** | **Not built** | The plan was Gate 1: stop if the reranker's best score is very low. We measured it, and no limit works (see below) |
 | **Real source** | Plain code | The chunk ID must be one we retrieved |
 | **Real quote** | Plain code | The quote must exist in that chunk, after normalising spaces and hyphens |
 | **Support** | Separate LLM call | Sees each claim with its quotes and their passages, and answers: supported, partly, contradicted or not supported |
 | **Coverage** | Code | Compares supported claims with the required parts, listed **before** the model saw any evidence |
 | **Agreement** | The same separate call, then code | Names a passage that gives a different answer. Code checks its quote |
+
+**Why there is no Gate 1.** A minimum score only works if answerable and unanswerable questions get different scores. They do not: "Who teaches CS-999?" has no answer in our documents and gets a high score, while "How can I complain about a grade that seems unfair?" has one and gets a very low score. Any limit would hide real answers or stop almost nothing ([numbers in 6.4](06-testing-evaluation.md)). So a question without an answer still costs Gemini calls, and Gates 2 and 3 decide.
 
 Claims that fail are **removed**. Page numbers and document names always come from our database, never from the LLM, so it cannot invent them.
 
@@ -263,6 +269,6 @@ The provider sits behind `WebSearchProvider.search(query)`. Tavily is one candid
 | Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
 | Gemini has no key | Everything except answering works |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
-| Reranker fails | Use RRF order, log it, and still run Gates 2 and 3 |
+| Reranker fails | Use the order of the search, log it, and still run Gates 2 and 3 |
 | User presses Stop | Browser cancels, server stops work, message saved as `stopped` |
 | Document deleted mid-chat | Its chunks are gone, so it cannot be cited in new answers |

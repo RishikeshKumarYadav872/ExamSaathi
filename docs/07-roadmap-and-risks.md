@@ -72,7 +72,7 @@ Size compares phases with each other. I have not given dates, because they depen
 | Scanned PDFs | Detect and explain; add OCR later if needed |
 | Hindi or Hinglish notes | The chosen embedding model is English only; see question 1 |
 | Quote cannot be highlighted | Still open the correct page; highlighting is a bonus |
-| Models use too much memory when hosted | Measure in Phase 9; try ONNX versions; load once per process |
+| Models use too much memory when hosted | Measured in Phase 9: about 500 MB for the API and 560 MB for the worker, so 512 MB is too little. Load once per process; ONNX versions may need less (not tried) |
 | Google retires a model | Model name is a setting; the evaluation set checks the replacement |
 | Hosting costs | Decide in Phase 16; see [architecture 1.7](01-architecture.md) |
 | Libraries do not work together | Lock versions; CI installs from the lock file |

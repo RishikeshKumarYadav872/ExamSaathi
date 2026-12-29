@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 8 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
+Status: the tests of Phases 1 to 9 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -49,13 +49,13 @@ Each question stores the expected answer, status and **supporting page plus quot
 
 **20 development questions, 30 test questions.** We tune settings on the first group and report only the second. Tuning and reporting on the same questions is like seeing the exam paper before the exam.
 
-### What exists today (Phase 8)
+### What exists today (Phase 9)
 
 Three sets about 14 short documents (77 pages) that we wrote ourselves, in `backend/evaluation/`:
 
 - **21 questions** (`questions.json`): two conflicts, one case where documents agree, three missing answers, two partial ones, three follow-up questions, invented facts that no model can know, and a page with an instruction for AI systems.
 - **14 labelled statements** (`statements.json`): these test only the checking call. All quotes are real, but 8 of them do not support their statement.
-- **36 search questions** (`search_questions.json`): these only measure search. 12 ask for an exact name, code or number, 12 avoid the words of the text on purpose, and 12 are ordinary.
+- **36 search questions** (`search_questions.json`): these only measure search. 12 ask for an exact name, code or number, 12 avoid the words of the text on purpose, and 12 are ordinary. The file also has 10 questions that our documents cannot answer.
 
 ```powershell
 cd backend
@@ -134,7 +134,7 @@ Everything else stays the same: chunks, questions, K and model. Only then can we
 - The *order* did not improve. In the larger library, 7 questions got a better first position and 7 a worse one.
 - Exact codes improve and reworded questions get worse, as expected.
 
-**Decision:** we use both, because Gemini reads all 8 passages, so finding the evidence matters more than its position. The order is the job of the reranker (setup D, Phase 9). If D does not help, we should think again about C.
+**Decision:** we use both, because Gemini reads all 8 passages, so finding the evidence matters more than its position. The order is the job of the reranker (setup D, next section).
 
 **Limits:** we wrote the documents and the questions ourselves. We did not tune any setting on these questions, but we chose the rule for ties after a first measurement; it changed the overall MRR by 0.001. We have not split them into development and test questions yet; that comes in Phase 13.
 
@@ -142,6 +142,79 @@ Everything else stays the same: chunks, questions, K and model. Only then can we
 cd backend
 uv run python scripts/compare_search.py
 uv run python scripts/compare_search.py --extra ../frontend/node_modules/next/dist/docs
+```
+
+### Results for D: with the reranker (Phase 9)
+
+Same questions, same libraries. The reranker reads the first 10 results of the search. Its order and the order of the search are combined with RRF.
+
+| | Search alone (C) | With reranker (D) |
+|---|---|---|
+| **Small library** (77 passages): evidence among the best 8 | 98.1% | 98.1% |
+| Evidence among the best 3 | 90.6% | **96.2%** |
+| MRR | 0.881 | **0.907** |
+| **Larger library** (1,115 passages): evidence among the best 8 | 98.1% | 98.1% |
+| Evidence among the best 3 | 88.7% | **98.1%** |
+| MRR, all questions | 0.868 | **0.912** |
+| MRR, exact names and codes (12) | 1.000 | 1.000 |
+| MRR, reworded questions (12) | 0.418 | **0.611** |
+
+**What this shows**
+
+- **The order gets better.** In the larger library, 7 questions got a better first position and none a worse one (95% interval for the MRR gain: 0.014 to 0.079). In the small library it was 6 better and 2 worse, which may be luck.
+- **Gemini gets the same evidence as before.** It reads 8 passages, and for no question did that evidence change. We do not know yet whether a better order gives better *answers*. That needs the real Gemini.
+- **A possible saving:** in both libraries, the best 5 passages with the reranker hold as much evidence as the best 8 without it. Sending 5 would save tokens. We did not change this, because it must be tested on real answers first.
+
+**Why the reranker does not decide alone.** That is the usual recipe, so we tested it (`compare_reranking.py`). 40 pages differ only in an error code, and the question is just the code, for example "E61". The page has "E-61".
+
+| | Right page among the best 8 | MRR, larger library | Questions with a worse first position |
+|---|---|---|---|
+| Search alone | 40 of 40 | 0.868 | |
+| Reranker decides, reads 10 | 35 of 40 | 0.912 | 4 |
+| Reranker decides, reads 20 | 32 of 40 | 0.907 | 4 |
+| **Combined, reads 10 (chosen)** | **40 of 40** | 0.912 | **0** |
+| Combined, reads 20 | 39 of 40 | 0.921 | 1 |
+
+With the full question "What does error E-61 mean?", all variants found all 40.
+
+**Is keyword search still worth it?** Meaning plus reranker, without keywords:
+
+| | Meaning + reranker | Both searches + reranker |
+|---|---|---|
+| Small library: evidence among the best 8 | 98.1% | 98.1% |
+| Small library: MRR | **0.962** | 0.907 |
+| Larger library: evidence among the best 8 | 94.3% | **98.1%** |
+| Larger library: MRR | 0.915 | 0.912 |
+
+In a small library, keyword search makes the order **worse**. In a larger one it finds the evidence for 2 more questions, and a passage that is not found cannot be repaired later. So we keep both, but 2 questions are weak proof.
+
+**A minimum score does not work.** We hoped that a low best score means "no answer here". We compared the 53 questions with 14 that our documents cannot answer (small library):
+
+| Stop below | Real answers hidden (of 53) | Unanswerable questions stopped (of 14) |
+|---|---|---|
+| -10.9 | 0 | 4 |
+| -10 | 4 | 5 |
+| -5 | 10 | 9 |
+| 0 | 17 | 11 |
+
+The limit -10.9 looks harmless, but it hides 1 real answer in the larger library. So there is no such limit in the app.
+
+**Cost for each question**, with passages of full size:
+
+| Passages read | Our PC (10 threads) | GitHub's Linux machine (1 thread) |
+|---|---|---|
+| 10 | 0.6 to 0.7 s | 0.6 s |
+| 20 | 1.1 to 1.3 s | 1.2 s |
+
+It needs about 130 MB more memory. These times are for one question at a time. Several at the same moment share the processor and wait longer; we have not measured that.
+
+**Limits:** we chose "combined" and "reads 10" **after** seeing these results on the same questions, so the gain is probably a little too optimistic. The limits of Phase 8 above apply too.
+
+```powershell
+cd backend
+uv run python scripts/compare_reranking.py
+uv run python scripts/compare_reranking.py --extra ../frontend/node_modules/next/dist/docs
+uv run python scripts/benchmark_reranker.py
 ```
 
 **Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics run first on A and the best setup, then on the rest if the budget allows. One full answering pass is about 50 × 3 = 150 LLM calls, before RAGAS.

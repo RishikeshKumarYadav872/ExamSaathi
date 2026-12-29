@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 8, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 9, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words, and a second model improves the order. Not tried with the real Gemini yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -46,7 +46,7 @@ You need [uv](https://docs.astral.sh/uv/) (it installs Python 3.13) and Node.js 
 | Task | In `backend/` | In `frontend/` |
 |---|---|---|
 | Install | `uv sync` | `npm ci` |
-| Get the embedding model (133 MB, once) | `uv run python scripts/download_model.py` | |
+| Get the two local models (133 and 91 MB, once) | `uv run python scripts/download_model.py` | |
 | Tests | `uv run pytest` | `npm test` |
 | Small evaluation | `uv run python scripts/evaluate.py` | |
 | Lint | `uv run ruff check .` | `npm run lint` |
