@@ -35,7 +35,8 @@ main() {
   migrate_new_database
   new_database
   in_db 'pg_restore --exit-on-error --username "$POSTGRES_USER" --dbname restored' < "$backup/database.dump"
-  migrate_new_database  # The backup can be older than the app.
+  # The backup can be older than the app. If this update fails, the current data is still there.
+  migrate_new_database
 
   echo "2/3 Reading the PDFs"
   app 'cd /data/storage; rm -rf .restore; mkdir .restore; tar --directory .restore --extract --file -' \

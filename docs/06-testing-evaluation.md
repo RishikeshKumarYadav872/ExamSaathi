@@ -42,6 +42,21 @@ Two rules keep them useful:
 
 They find things by the words and labels that a student sees, not by names in the code. So they also fail when a button has no name for a screen reader.
 
+### Tests of a public server
+
+The job `production` in [ci.yml](../.github/workflows/ci.yml) plays the life of a server on every push. It uses the same scripts as [the deployment guide](08-deployment.md):
+
+| Step | What must be true |
+|---|---|
+| Deploy to an empty server | Random secrets, which are never replaced by accident |
+| Look from outside | Only the ports 80 and 443 are open, `http://` leads to `https://`, and the certificate is checked |
+| Two visitors | A stranger who guesses a password 10 times is stopped, also with a made-up address. The student can still log in |
+| Browser tests | `journey` to `phone` from the list above, over HTTPS |
+| Backup and restore | Newer data is gone, older data is back. A damaged backup changes nothing |
+| Lose the server | An empty one with other secrets has the student, the PDF and the chat again |
+| Update and go back | A version that changes the database, a refused way back, and the right way back with a backup |
+| Restart | Everything starts by itself |
+
 ### Required document-only tests
 
 | Case | Test setup | Must happen |

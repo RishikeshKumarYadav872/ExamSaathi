@@ -40,14 +40,14 @@ flowchart LR
 
 ## 8.2 Where to host it
 
-The app needs about **4 GB of memory**, because the API and both workers load AI models ([numbers](#memory-and-disk)). Prices from the providers' own pages on 2026-12-29, without tax:
+The app needs about **4 GB of memory**, because the API and both workers load AI models ([measured](#87-memory-and-disk)). Prices from the providers' own pages on 2026-12-29, without tax:
 
 | Option | Memory | Price per month | Good | Bad |
 |---|---|---|---|---|
 | **Azure for Students** (suggested) | 4 GB, `B2als_v2`, Central India | About $34 with disk and address, paid from **$100 free credit** | No credit card, so it cannot cost you money by surprise. Close to India. You can renew the credit every year while you study | The credit lasts about 3 months without a break. Stop the server when nobody needs it: then only disk and address cost, about $9 |
 | DigitalOcean | 4 GB | $24, backups from $4.80 | The simplest to use, fixed price, a data centre in Bangalore | Needs a payment method. We could not confirm on their pages that the old student credit still exists |
 | Hetzner | 8 GB, `CX33` | €8.99 | By far the cheapest | Only in Europe, and marked "not available" on that day |
-| Oracle Always Free | 12 GB, Arm | $0 | Free without an end date | Often "out of capacity", and Oracle may take back a server that is not busy. Needs an Arm processor, see 8.7 |
+| Oracle Always Free | 12 GB, Arm | $0 | Free without an end date | Often "out of capacity", and Oracle may take back a server that is not busy. It has an Arm processor. We ran the whole server test once on Arm, and it passed |
 | Render | 2 GB for each service | $56 to $69 ([details](01-architecture.md#17-running-costs-to-expect)) | No server to look after | The most expensive. The API and the worker cannot share a disk there, so we would first need another file storage |
 
 **Suggestion:** Azure for Students. Put the app online for the weeks when you apply for jobs, and stop the server in between. The same commands work on every Linux server, so you can move later: make a backup, and restore it on the new server.
@@ -158,7 +158,7 @@ It first reads the whole backup into a second database next to the current one. 
 deploy/deploy.sh origin/main backups/2027-01-31T21-30-01Z
 ```
 
-`.env` is not in the backup, because it contains your keys. The new server gets new secrets. Everybody has to log in again, and you add your Gemini key again.
+`.env` is not in the backup, because it contains your keys. The new server gets new secrets. Passwords stay the same, but some students have to log in again. You add your Gemini key again.
 
 ## 8.6 Is it working? Logs and health
 
@@ -172,3 +172,27 @@ deploy/deploy.sh origin/main backups/2027-01-31T21-30-01Z
 | Why is there no certificate? | `docker compose logs caddy`. Usually the domain does not point to the server yet, or port 80 is closed |
 
 Logs are one JSON object per line. They never contain questions, answers or text from PDFs. Each service keeps at most 100 MB of logs.
+
+## 8.7 Memory and disk
+
+Measured on GitHub on 2026-12-29:
+
+| Service | Memory after the server test |
+|---|---|
+| Worker (opens PDFs) | 570 to 720 MB |
+| API | 460 to 540 MB |
+| Study worker | 220 to 270 MB, and 870 MB after a quality measurement (Phase 13) |
+| Page server, PostgreSQL, Redis and Caddy together | About 120 MB |
+
+**Are 4 GB really enough?** We blocked the rest of the memory on a test machine, so that 3.9 GB were left, and ran the whole server test there. It passed. At least 1 GB stayed free, also while the page was built again with the app running. Not included: large PDFs, a quality measurement at the same time, and building every package again. The swap from step 3 of 8.3 is for such moments.
+
+**Disk:** one backend image has 3.35 GB. With the build cache and three versions, plan about 25 GB plus the PDFs and backups. That is why we suggest 64 GB.
+
+## 8.8 Known limits
+
+- **Not online yet.** The real certificate, a real domain, a real firewall and Azure itself have not been tried.
+- Only one server. While it is down, the app is down. An update takes the app away for about half a minute.
+- Nobody gets an alarm when something breaks or a nightly backup fails. Use a monitoring service for `/status`, and look into `backups` from time to time.
+- Backups are not encrypted, and copying them away is your job.
+- IPv4 only. Nearly every network can reach that, also mobile networks that use IPv6 themselves.
+- Anybody can register. The limits per student are in [Security](05-security.md), but there is no limit for all students together. So a Gemini key with billing needs a spending limit at Google.

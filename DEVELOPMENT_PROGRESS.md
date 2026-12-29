@@ -765,3 +765,54 @@ We compared the test list of the project brief with our tests. All 19 subjects a
 - The browser tests compare no pictures. A page that works but looks wrong would pass.
 - 97% coverage means that a test runs the line, not that it checks the result. That is why we also break the code on purpose.
 - If Gemini cannot be reached at all, we do not try again by ourselves. The student sees an error at once and can press Ask again; the question is still there.
+
+## Phase 16 (2026-12-29)
+
+The app can now move to a public server with a few commands. **It is not online yet:** that needs an account and a domain, which only you can create.
+
+### Built
+
+- **[Deployment guide](docs/08-deployment.md):** a comparison of five providers with current prices, every step from an empty server to a running app, updates, backups and logs.
+- **HTTPS with Caddy.** Only the ports 80 and 443 are open. The page's server, the API and the databases can be reached only inside.
+- **Failed logins are counted for each visitor**, not for everybody together. A made-up address does not help.
+- **Scripts:** `create-env.sh` (settings with random secrets), `deploy.sh` (build, back up, update the database, start, or go back), `backup.sh` and `restore.sh`.
+- **Safe settings:** in production, the app does not start with the example password, the example secret or an `http://` address.
+- **Limits** for the memory and the logs of every service, and all of them start again after a restart of the server.
+
+### Decisions
+
+- **One server with Docker Compose** instead of a service for each part on Render: less than half the price, and the API and the worker can share the folder with the PDFs. So the planned S3 storage was not built.
+- **The address travels in three steps** (Caddy, page server, API), and each believes only the one before it. In the API this needed no new code, only a setting of Uvicorn.
+- **Going back over a database change needs a backup.** Undoing the change with Alembic would silently delete what is in the new tables.
+- **A restore first fills a second database.** Only when everything has worked, the two change places.
+
+### Tested
+
+[CI run 52538523591](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52538523591):
+
+| Check | Result |
+|---|---|
+| The life of a server: deploy, two visitors, backup, lost server, update, going back, restart | Passed |
+| Browser tests over HTTPS, on that server | 25 passed |
+| Browser tests as before, including outages | 33 passed |
+| Backend unit tests | 572 passed |
+| Tests with real PostgreSQL and Redis | 386 passed |
+| Page tests | 144 passed |
+| Code that the backend tests run | 98.7% of the lines |
+
+Once, by hand: the whole server test with only 4 GB of memory, and on an Arm processor. Both passed.
+
+**Can the tests fail?** We broke 30 things, one at a time. 28 are caught. The other two change nothing for a user: the page's server protects the address a second time after Caddy, and the start of the app updates a restored database a second time.
+
+### Mistakes found
+
+- `restore.sh` said "Restored" a moment before visitors could use the app. It now waits until everything can be reached.
+- Our guide said that new secrets log everybody out. They do not, because the login cookie does not depend on them.
+
+### Known limitations
+
+- **Not online.** A real certificate from Let's Encrypt, a real domain and a real provider are not tried.
+- One server: if it breaks, the app is offline until a backup is restored on a new one.
+- No alarm if the app or a nightly backup fails, and backups are not encrypted.
+- Real Gemini and real Tavily: still not tried, because there are no keys.
+- Anybody can register, and there is no limit for all students together. A Gemini key with billing needs a spending limit at Google.

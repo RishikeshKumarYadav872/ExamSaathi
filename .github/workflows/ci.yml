@@ -417,6 +417,9 @@ jobs:
       - run: npm ci
         working-directory: frontend
       - run: shellcheck --severity=warning deploy/*.sh .github/*.sh
+      - name: Make space
+        # GitHub's machine comes with programs that fill most of the disk. We need none of these.
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet && df -h /
       - name: Deploy to an empty server
         run: |
           # For an address that ends with .localhost, Caddy signs the certificate itself. All the
@@ -585,6 +588,7 @@ jobs:
         run: |
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
           docker image ls --format '{{.Repository}}:{{.Tag}} {{.Size}}'
+          docker system df
           du -sh backups || true
           df -h /
           docker compose logs caddy | tail -20
