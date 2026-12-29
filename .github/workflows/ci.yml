@@ -65,7 +65,8 @@ jobs:
         run: uv run --locked --no-dev --isolated celery --app app.worker.celery_app report
       - run: uv run alembic upgrade head
       - name: Integration tests
-        run: uv run pytest -m integration --cov=app --cov-report=term-missing
+        # The coverage counts both kinds of tests together, and may not fall below the limit.
+        run: uv run pytest -m integration --cov=app --cov-append --cov-report=term-missing:skip-covered --cov-fail-under=97
 
   frontend:
     runs-on: ubuntu-latest
@@ -115,6 +116,7 @@ jobs:
     timeout-minutes: 25
     env:
       COMPOSE_FILE: docker-compose.yml:.github/docker-compose.ci.yml
+      COMPOSE_PROJECT_NAME: examsaathi-test # Like in the README: with its own, empty database.
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-node@v7.2.0

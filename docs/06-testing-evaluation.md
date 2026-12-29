@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 14, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
+Status: the tests of Phases 1 to 15, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -13,11 +13,34 @@ Status: the tests of Phases 1 to 14, the question set, the dashboard and the com
 | Integration | API, database, ownership, upload-to-answer | Real PostgreSQL and Redis in Docker |
 | Load | Up to 80 students at the same moment ([results](../DEVELOPMENT_PROGRESS.md)) | `scripts/load_test.py` with the fake Gemini, run by hand |
 | Live | A few calls to real Gemini | Run by hand; costs quota |
-| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand in Phases 11 to 14 with a stand-in for the API |
+| End-to-end | What students do, and what they see when a part of the system is down ([list below](#tests-in-a-real-browser)) | Real Chrome and the whole system in Docker, with a fake Gemini and a fake Tavily |
 
 **A fake LLM and a fake web search** return prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
 
 **We use real PostgreSQL, not SQLite**, because SQLite has no pgvector or `tsvector`. Tests would pass against something we never ship.
+
+### Tests in a real browser
+
+They run on every push, in `frontend/e2e/`. Every test makes its own student.
+
+| File | What it checks |
+|---|---|
+| `journey` | From a new account to the marked line in the PDF; follow-up question; renaming and deleting |
+| `answers` | Not found, partial, conflict; the web only with permission; chosen documents; Stop |
+| `learning` | Quiz, revision notes, flashcards and comparison, with their sources |
+| `safety` | Nobody opens the documents, chats or study material of others; shared computer; harmful text in a PDF; new password |
+| `problems` | Wrong login, unusable files, too many questions |
+| `phone` | The main journey on a small screen |
+| `outages` | Gemini, Tavily, the API, the database, Redis or the worker stops |
+
+**Why so few?** A browser test is slow, and when it fails, it does not say which line is wrong. So the many special cases are unit and integration tests, and the browser tests check that all parts work together. This is called the *test pyramid*.
+
+Two rules keep them useful:
+
+- **Any script error on a page fails the test**, also one that the test does not look for.
+- **No second try.** A test that fails only sometimes has found something, so we do not hide it.
+
+They find things by the words and labels that a student sees, not by names in the code. So they also fail when a button has no name for a screen reader.
 
 ### Required document-only tests
 
