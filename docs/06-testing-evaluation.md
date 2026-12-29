@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests of Phases 1 to 10 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
+Status: the tests of Phases 1 to 11 and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**. RAGAS, the full question set and the dashboard come in Phase 13.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -12,7 +12,7 @@ Status: the tests of Phases 1 to 10 and the comparison of search methods (6.4) e
 | Unit | Chunking, RRF, BM25, quote checks, decision rules | No network, very fast |
 | Integration | API, database, ownership, upload-to-answer | Real PostgreSQL and Redis in Docker |
 | Live | A few calls to real Gemini | Run by hand; costs quota |
-| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand for the first page |
+| End-to-end | Register, upload, ask, click citation | Real browser, automatic in Phase 15; tried by hand in Phase 11 with a stand-in for the API |
 
 **A fake LLM and a fake web search** return prepared replies in normal tests. This keeps them free and repeatable, and lets us force bad behaviour, such as a fake citation, to prove our checks catch it.
 

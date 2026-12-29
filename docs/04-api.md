@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 10). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 11). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -156,20 +156,21 @@ The reply has the `conversation`, the saved `question` and the saved `answer`:
 | `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
 | `TOO_MANY_REQUESTS` | 429 | More than 10 questions in a minute, or 200 in a day |
 
-**Not built yet:** streaming.
+### Live progress
 
-### Stream events (planned)
-
-When the chat page is built, `POST /chat` will send its reply as a stream of events, so the student sees progress.
+An answer takes several seconds. A client that sends the header `Accept: text/event-stream` gets the progress as Server-Sent Events from `POST /chat` and `POST /chat/{answer_id}/web-search`. Without it, the reply is normal JSON, which is easier for scripts and tests.
 
 | Event | Data | Meaning |
 |---|---|---|
-| `status` | `{"stage": "retrieving"}` | Progress |
-| `delta` | `{"text": "..."}` | A piece of the **already verified** answer |
-| `citation` | document, page, excerpt | One source |
-| `web_permission_required` | `{"message_id": "..."}` | Show the permission question |
-| `done` | message ID, `answer_status`, `source_type` | Finished |
-| `error` | code, safe message | Failed |
+| `status` | `{"stage": "writing", "reading": ["os.pdf"]}` | What happens now: `understanding`, `searching`, `writing`, `checking` or `saving`. `reading` has the names of the documents or websites, only for `writing` |
+| `done` | The same JSON as the normal reply | Always the last event |
+| `error` | The same shape as every error | Failed after the start. Nothing was saved |
+
+- **There is no event with unchecked text.** The check needs the whole answer ([why](02-rag-pipeline.md)).
+- Everything that can be checked first is checked **before** the stream starts. So a wrong request still gets a normal error with its status code.
+- If there is nothing to wait for, such as a web answer that exists already, the reply is normal JSON. A client must look at the `Content-Type`.
+- **Stop:** the client closes the connection. The server does no further step and saves nothing.
+- `Cache-Control: no-transform` keeps servers in between from compressing the stream, because they would hold it back for that.
 
 **Why SSE and not WebSockets?** Data flows only from server to browser. SSE is normal HTTP and simpler. The browser's built-in `EventSource` supports only GET, so we read the stream with `fetch`, which also gives us the Stop button through `AbortController`.
 

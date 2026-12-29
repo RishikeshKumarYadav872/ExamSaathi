@@ -79,8 +79,12 @@ The browser talks only to the page's own server, which passes requests on to the
 | Tabs take turns to refresh | Each cookie works once, so two tabs at the same moment would disturb each other |
 | If another student logs in in a second tab, the first tab asks for a login | Otherwise it would show one student's answers while working as another |
 | Answers and quotes are shown as plain text | HTML inside a PDF never becomes part of the page |
+| Logging out loads the whole page again | Next.js keeps the last pages in memory. On a shared computer, nobody may find the notes of the student before them. The "Back" button is covered too |
+| After the login, only our own pages can be opened | The address to return to is part of the link, so anybody could write one that leads to a copy of our login page |
+| The quote to mark is never part of the address | Addresses stay in the browser history and in server logs |
+| The PDF viewer shows no links, buttons or scripts from a file | A PDF is untrusted, and it could contain a link to a harmful website |
 | PDFs are opened with the type fixed to `application/pdf` | A file can never run as a web page of our site |
-| Content Security Policy | Even a successful script attack could not load code from elsewhere or send data to another website directly. Scripts inside the page itself are still allowed, because Next.js needs them; a stricter rule is work for Phase 14 |
+| Content Security Policy | Even a successful script attack could not load code from elsewhere or send data to another website directly. Scripts inside the page itself are still allowed, because Next.js needs them. WebAssembly is blocked, so the PDF viewer decodes some pictures with slower JavaScript. A stricter rule for scripts is work for Phase 14 |
 
 ## 5.2 Keeping users apart
 

@@ -250,6 +250,10 @@ html.dark {
 .pdfViewer .textLayer.selecting .endOfContent {
   top: 0;
 }
+/* Links and buttons that a PDF brings along. Anybody can write a PDF, so none of them work. */
+.pdfViewer .annotationLayer {
+  display: none;
+}
 .pdfViewer .quote-marks {
   position: absolute;
   inset: 0;

@@ -59,11 +59,14 @@ export function PdfViewer({ documentId, name, target, onClose }: Props) {
       if (isClosed) return;
 
       const eventBus = new parts.EventBus();
+      const linkService = new parts.SimpleLinkService({ eventBus });
+      linkService.externalLinkEnabled = false;
       const created = new parts.PDFViewer({
         container: element,
         eventBus,
-        linkService: new parts.SimpleLinkService({ eventBus }),
-        // Draws notes and forms, but without links, buttons or scripts from the file.
+        linkService,
+        // Draws notes and forms as a picture. globals.css hides the layer that would make
+        // links and buttons from the file work.
         annotationMode: pdfjs.AnnotationMode.ENABLE,
         enableAutoLinking: false,
         removePageBorders: true,

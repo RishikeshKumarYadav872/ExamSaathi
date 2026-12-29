@@ -32,7 +32,7 @@ OneDrive would try to sync tens of thousands of small dependency files and can l
 |---|---|
 | Docker Compose in **Phase 1**; Phase 16 keeps production images and deployment | We need PostgreSQL and Redis from the start |
 | About 15 evaluation questions in **Phase 6**; grow to 50 in Phase 13 | Phases 7 to 9 make tuning decisions, which need measurements |
-| A very simple upload and chat page after **Phase 7**; full UI stays in Phase 11 | Finds streaming and citation problems early, and gives you a demo sooner. **Built;** streaming still waits for Phase 11 |
+| A very simple upload and chat page after **Phase 7**; full UI stays in Phase 11 | Finds streaming and citation problems early, and gives you a demo sooner. **Built,** and replaced by the full pages in Phase 11 |
 | Tests in **every** phase; Phase 15 adds end-to-end tests and fills gaps | Your own rule 13 |
 
 ## 7.3 Roadmap

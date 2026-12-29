@@ -114,7 +114,6 @@ def _answer(
     )
     if not passages:
         raise _no_documents()  # Deleted a moment ago.
-    session.commit()
     searched = time.monotonic()
     # In the order of the search, each name once.
     yield Step("writing", tuple(dict.fromkeys(p.document_name for p in passages)))

@@ -1,6 +1,6 @@
 # 2. RAG Pipeline
 
-Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9) and web search (Phase 10) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
+Status: section 2.1 (Phases 4 and 5), vector search (Phase 5), answers (Phase 6), their checks (Phase 7), hybrid search (Phase 8), reranking (Phase 9), web search (Phase 10) and live progress (Phase 11) are built. The rest is a plan. All numbers here are **starting values** kept in settings. We tune them with measurements.
 
 ## 2.1 PDF ingestion
 
@@ -93,7 +93,7 @@ flowchart TD
     G3 --> D{"Decision"}
     D --> OK["Answered / Partial / Conflict<br/>with citations"]
     D --> NF
-    OK --> S["Save, then stream to user"]
+    OK --> S["Save, then send to user"]
     NF --> S
 ```
 
@@ -197,9 +197,9 @@ Claims that fail are **removed**. Page numbers and document names always come fr
 
 Real token-by-token streaming would show text *before* we checked it. Strict grounding is the main promise, so we:
 
-1. Stream progress straight away: "Searching your documents", "Checking evidence".
+1. Stream progress straight away: "Searching your documents", "Reading os.pdf", "Checking that the sources really say this".
 2. Generate and verify on the server.
-3. Stream only the verified answer.
+3. Send the verified answer in one piece. Letting it appear word by word would look nicer, but it would be a fake effect: the text is complete already.
 
 The first words appear later, but the student never sees a claim that is then taken back.
 *Interview line: "I accepted a slower first word because showing an unsupported claim breaks the product's main promise."*
@@ -292,5 +292,5 @@ The provider sits behind `WebSearchProvider.search(query)`, so it can be replace
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
 | Web search fails or has no credits left | A clear error, never "nothing found on the web". The answer from the documents stays |
 | Reranker fails | Use the order of the search, log it, and still run Gates 2 and 3 |
-| User presses Stop | Browser cancels, server stops work, message saved as `stopped` |
+| User presses Stop or closes the page | The server does no further step and **saves nothing**, so no chat contains half an answer. One call to Gemini that is already running cannot be taken back; the tokens used so far are logged. The question goes back into the box |
 | Document deleted mid-chat | Its chunks are gone, so it cannot be cited in new answers |

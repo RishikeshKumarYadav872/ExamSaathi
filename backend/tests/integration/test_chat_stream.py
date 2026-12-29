@@ -1,6 +1,7 @@
 """Live progress and the Stop button, from the request to the database."""
 
 import json
+import uuid
 from typing import Any
 
 import pytest
@@ -12,7 +13,7 @@ from structlog.testing import capture_logs
 from app.core.database import get_engine
 from app.models import Conversation, Message, User
 from app.providers.web_search import get_web_search
-from app.services import chat
+from app.services import chat, web_answers
 from app.services.steps import Steps
 from tests.integration.test_chat import (
     BANANA,
@@ -145,3 +146,27 @@ def test_progress_of_a_web_search(asha: ChatStudent, model: FakeModel, app: Any)
     assert (last, message["source_type"]) == ("done", "web")
     # The answer exists already, so there is no progress to show.
     assert _stream(asha, path, permission=True).json() == message
+
+
+@pytest.mark.parametrize("steps_before_stop", [1, 2, 3, 4, 5])
+def test_stop_a_web_search_at_every_step(
+    asha: ChatStudent, model: FakeModel, session: Session, steps_before_stop: int
+) -> None:
+    model.found = False
+    answer_id = uuid.UUID(asha.chat_ok(mode="document_web")["answer"]["id"])
+    model.found = True
+    web = FakeWeb()
+    user = session.scalars(select(User)).one()
+    calls = len(model.understood) + len(model.seen) + len(model.checked)
+    work = web_answers.answer_from_web(session, model, web, user, answer_id, permission=True)
+    for _ in range(steps_before_stop):
+        step = next(work)
+        assert get_engine().pool.checkedout() == 0, step  # type: ignore[attr-defined]
+    calls = len(model.understood) + len(model.seen) + len(model.checked) - calls
+    # Stopping before the search means that nothing was sent to the search service.
+    assert len(web.queries) == (steps_before_stop > 2)
+    with capture_logs() as logs:
+        work.close()
+    assert _count(session, Message) == 2  # The question and the answer from the documents.
+    [log] = [log for log in logs if log["event"] == "answer_stopped"]
+    assert log["input_tokens"] == 300 * calls
