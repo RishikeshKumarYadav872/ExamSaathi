@@ -4,14 +4,14 @@ they can stop it at exact moments. Only the writing itself is fake."""
 import json
 import uuid
 from collections.abc import Callable, Iterator
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor, wait
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from structlog.testing import capture_logs
@@ -21,9 +21,9 @@ from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.rate_limit import RateLimit
 from app.core.redis import get_redis
-from app.models import Document, StudyItem, StudyMaterial
+from app.models import Document, DocumentChunk, StudyItem, StudyMaterial
 from app.providers.llm import LlmReply, LlmUnavailable, get_llm
-from app.services import study, study_work
+from app.services import search, study, study_work
 from app.worker import queue
 from tests.fake_gemini import obedient_reply
 from tests.integration.test_search import Student, _process_all
@@ -349,6 +349,29 @@ def test_only_a_few_can_run_at_once(asha: Learner, book: str, session: Session) 
     assert asha.ask_for("overview", book).status_code == 202
 
 
+def test_a_retry_is_limited_too(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    writer.verdict = "partly"
+    failed = asha.make("overview", book)["id"]
+    for _ in range(study.MAX_ACTIVE):
+        assert asha.ask_for("overview", book).status_code == 202
+    response = asha.call("POST", f"/{failed}/retry")
+    assert response.json()["error"]["code"] == "TOO_MANY_RUNNING"
+
+
+def test_the_limits_count_only_my_own_material(
+    client: TestClient, asha: Learner, book: str, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ravi = Learner(client, "ravi@example.com")
+    ravis = ravi.upload("notes.pdf", OTHER)
+    _process_all(session)
+    monkeypatch.setattr(study, "MAX_MATERIALS", study.MAX_ACTIVE)
+    for _ in range(study.MAX_ACTIVE):
+        assert asha.ask_for("overview", book).status_code == 202
+    assert ravi.ask_for("overview", ravis).status_code == 202
+
+
 def test_there_are_limits_for_storage_and_time(
     asha: Learner, book: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -388,15 +411,28 @@ def test_a_busy_model_costs_nothing_twice(
     assert writer.read == PAGES[2:]
     assert _texts(result) == PAGES
 
+    # Finished material is left alone, even if an old message is still in the queue.
+    before = _row(session, result["id"]).attempts
+    session.execute(update(StudyMaterial).values(next_check_at=datetime.now(UTC)))
+    session.commit()
+    assert study_work.requeue_overdue() == 0
+    asha.work(result["id"])
+    assert _row(session, result["id"]).attempts == before
+
 
 def test_after_several_failures_it_waits_for_the_student(
     asha: Learner, book: str, writer: FakeWriter, session: Session
 ) -> None:
     writer.before_reply = _busy_from(3)
     material_id = asha.make("notes", book)["id"]
+    waits = []
     for _ in range(study_work.MAX_FAILURES - 1):
         assert asha.get(material_id)["status"] == "pending"
+        left = _row(session, material_id).next_check_at - datetime.now(UTC)
+        waits.append(round(left.total_seconds() / 60))
+        session.rollback()
         asha.work(material_id)
+    assert waits == [1, 1, 2]  # The first attempt made progress, so its failure was number zero.
     asha.work(material_id)
     failed = asha.get(material_id)
     assert (failed["status"], failed["error_code"]) == ("failed", "MODEL_UNAVAILABLE")
@@ -418,6 +454,8 @@ def test_progress_resets_the_count_of_failures(
     asha: Learner, book: str, writer: FakeWriter, session: Session
 ) -> None:
     material_id = asha.ask_for("notes", book).json()["id"]
+    session.execute(update(StudyMaterial).values(failures=study_work.MAX_FAILURES - 1))
+    session.commit()
     for _ in range(3):  # One part works, then the model is busy.
         writer.calls.clear()
         writer.before_reply = _busy_from(3)
@@ -473,6 +511,81 @@ def test_only_the_newest_worker_may_save(
     assert _count(session, StudyItem) == len(PAGES)
 
 
+def test_an_old_worker_cannot_disturb_a_running_one(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    material_id = asha.ask_for("notes", book).json()["id"]
+
+    def die(_: int) -> None:
+        raise SystemExit
+
+    def second_worker(call: int) -> None:
+        if call == 3:  # The first worker is slow with the second part.
+            writer.before_reply = die
+            with pytest.raises(SystemExit):
+                study_work.make(uuid.UUID(material_id))
+            writer.before_reply = None
+
+    writer.before_reply = second_worker
+    result = asha.work(material_id)
+    assert (result["status"], result["steps_done"]) == ("processing", 1)
+    assert _count(session, StudyItem) == 2
+
+
+def test_a_slow_worker_cannot_change_material_that_was_given_up(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    material_id = asha.ask_for("notes", book).json()["id"]
+
+    def give_up(call: int) -> None:
+        if call == 3:
+            session.execute(update(StudyMaterial).values(failures=study_work.MAX_FAILURES))
+            session.commit()
+            study_work.make(uuid.UUID(material_id))
+
+    writer.before_reply = give_up
+    result = asha.work(material_id)
+    assert (result["status"], result["steps_done"]) == ("failed", 1)
+
+
+def test_a_working_worker_is_not_overdue(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    material_id = asha.ask_for("overview", book, first_page=1, last_page=1).json()["id"]
+    left = []
+
+    def look(_: int) -> None:
+        left.append(_row(session, material_id).next_check_at - datetime.now(UTC))
+        session.rollback()
+
+    writer.before_reply = look
+    asha.work(material_id)
+    assert len(left) == 2
+    assert min(left) > study.QUEUE_PATIENCE + timedelta(minutes=5)
+
+
+def test_text_that_disappears_costs_no_calls(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    other = asha.upload("exam.pdf", OTHER)
+    _process_all(session)
+
+    def remove_text(call: int) -> None:
+        if call == 2:
+            session.execute(
+                delete(DocumentChunk).where(DocumentChunk.document_id == uuid.UUID(book))
+            )
+            session.commit()
+
+    writer.before_reply = remove_text
+    assert _texts(asha.make("notes", book)) == PAGES[:2]
+    assert len(writer.calls) == 2
+    body = {"document_ids": [other, book], "topic": "deadlock"}
+    result = asha.work(asha.call("POST", "/compare", json=body).json()["id"])
+    assert result["error_code"] == "NOTHING_SUPPORTED"
+    assert len(writer.calls) == 2
+
+
 def test_unsupported_text_is_never_shown(asha: Learner, book: str, writer: FakeWriter) -> None:
     writer.verdict = "partly"
     failed = asha.make("notes", book)
@@ -513,6 +626,26 @@ def test_deleting_stops_the_work(
     assert len(writer.calls) == 4  # The third part was never read.
     assert asha.call("GET", f"/{material_id}").status_code == 404
     assert _count(session, StudyItem) == 0
+
+
+def test_a_document_cannot_disappear_while_a_request_is_saved(
+    client: TestClient, asha: Learner, book: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    check = search.check_selection
+    url = f"/api/v1/documents/{book}"
+
+    with ThreadPoolExecutor(1) as pool:
+
+        def check_slowly(*args: Any) -> None:
+            check(*args)
+            deleting.append(pool.submit(client.delete, url, headers=asha.headers))
+            wait(deleting, timeout=1)
+
+        deleting: list[Future[Any]] = []
+        monkeypatch.setattr(search, "check_selection", check_slowly)
+        assert asha.ask_for("overview", book).status_code == 202
+        assert deleting[0].result().status_code == 204
+    assert asha.call("GET").json()["total"] == 0
 
 
 def test_a_deleted_document_takes_its_material_along(

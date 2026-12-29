@@ -66,7 +66,6 @@ def make(material_id: uuid.UUID) -> None:
         if plan is None:
             return
         for step in range(claim.steps_done, plan.steps):
-            usage = Usage()
             if step == len(plan.parts) and plan.choose_best:
                 is_saved = _keep_best(claim, llm, usage, step)
             else:

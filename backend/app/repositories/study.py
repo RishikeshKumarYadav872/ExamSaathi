@@ -12,16 +12,12 @@ from app.models import Document, StudyItem, StudyMaterial, StudyMaterialDocument
 ACTIVE = ("pending", "processing")
 
 
-def get(
-    session: Session, user_id: uuid.UUID, material_id: uuid.UUID, *, lock: bool = False
-) -> StudyMaterial | None:
+def get(session: Session, user_id: uuid.UUID, material_id: uuid.UUID) -> StudyMaterial | None:
     query = (
         select(StudyMaterial)
         .where(StudyMaterial.id == material_id, StudyMaterial.user_id == user_id)
         .options(selectinload(StudyMaterial.documents))
     )
-    if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
     return session.scalars(query).one_or_none()
 
 

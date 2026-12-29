@@ -149,7 +149,7 @@ def list_page(
 def retry(session: Session, user_id: uuid.UUID, material_id: uuid.UUID) -> StudyMaterial:
     # Locked, so two clicks at the same moment cannot start it twice.
     users.get_locked(session, user_id)
-    material = study.get(session, user_id, material_id, lock=True)
+    material = study.get(session, user_id, material_id)
     if material is None:
         raise _not_found()
     if material.status != "failed":
@@ -173,7 +173,7 @@ def retry(session: Session, user_id: uuid.UUID, material_id: uuid.UUID) -> Study
 
 def delete(session: Session, user_id: uuid.UUID, material_id: uuid.UUID) -> None:
     """Also stops the work: a worker saves nothing for material that is gone."""
-    material = study.get(session, user_id, material_id, lock=True)
+    material = study.get(session, user_id, material_id)
     if material is None:
         raise _not_found()
     session.delete(material)
