@@ -22,7 +22,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 14. Security and performance | Approved (2026-12-29) |
 | 15. Testing | Approved (2026-12-29) |
 | 16. Docker and deployment | Approved (2026-12-29); tested on GitHub, not online yet |
-| 17. Final audit and documentation | **Waiting for approval** |
+| 17. Final audit and documentation | Approved (2026-12-29) |
 
 ## Phase 0 (2026-12-28)
 

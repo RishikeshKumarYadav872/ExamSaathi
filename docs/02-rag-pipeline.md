@@ -114,6 +114,7 @@ flowchart LR
 - **Quotes are compared by code.** Only spaces, line breaks, capital letters and the shape of quotes and dashes may differ. "5 percent" is not a quote of "2.5 percent".
 - **The student sees our text, not the model's copy.** We use the model's quote only to find the place.
 - **A conflict needs a real quote too.** If the writer hid the other version, our code adds it with its source.
+- **Gemini has to compare the passages with each other.** The first test with the real Gemini showed why: when the answer already said "three hours in 2025" and "two hours in 2026", it saw two correct statements and no conflict, so the student got no warning. The rule now says that two supported statements can still disagree.
 - **"Not found" and "not checked" are different.** A timeout, a cut-off reply or a broken form, even in the last check, is an error. An unchecked answer is never shown.
 - **Rules and data are separate.** The rules never contain text from a PDF. Everything else is sent as JSON, so a passage cannot end its own field and pretend to be a rule.
 - **Google is asked not to keep the request** (`store: false`). The rules of the [free tier](01-architecture.md) still apply.
