@@ -17,8 +17,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 9. Reranking | Approved (2026-12-29) |
 | 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
 | 11. Frontend and chat | Approved (2026-12-29); not yet used in a browser with the real API |
-| 12. Learning features | **Waiting for approval:** built and tested; not yet tried with the real Gemini |
-| 13. Evaluation | Not started |
+| 12. Learning features | Approved (2026-12-29); not yet tried with the real Gemini |
+| 13. Evaluation | **Waiting for approval:** search is measured; answers are not measured yet, because there is no Gemini key |
 | 14. Security and performance | Not started |
 | 15. Testing | Not started |
 | 16. Docker and deployment | Not started |
@@ -583,3 +583,62 @@ We also tried the finished build by hand in a real browser, with a stand-in API:
 - A comparison looks at the passages found for one topic, not at whole documents.
 - If Gemini's reply for one part is never usable, the material fails there, and trying again asks for the same part.
 - The second worker needs its own memory, which matters for hosting in Phase 16.
+
+## Phase 13 (2026-12-29)
+
+### Built
+
+- **51 questions** with known answers and exact quotes: the 21 old ones for development and 30 new ones for the test. The new ones were committed before the first measurement ([why](docs/06-testing-evaluation.md)). Six new sample documents, so there are 20 now with 105 pages.
+- **Search measurement:** Recall, Precision, MRR and time for vector search, keyword search, both, and both with the reranker.
+- **Answer measurement:** right and wrong refusals, a word check, the four RAGAS grades (faithfulness, answer relevancy, context precision, context recall), time, tokens and price.
+- **Honest numbers:** every share has a 95% range, methods are compared question by question, and "not measured" is never shown as 0.
+- **Runs in the background**, saved question by question. If the free Gemini limit ends, the run can continue the next day. It refuses to continue if the settings, questions or code changed.
+- **Dashboard** for admins at `/evaluation`, with every question and its problems. The API checks the role; a command on the server makes an account an admin.
+- `scripts/evaluate.py` does the same measurements without the app.
+
+Two new tables (migration 0011). One new package, RAGAS, which brings about 40 others.
+
+### Measured results
+
+**Search**, on the 25 test questions that have an answer, 105 passages:
+
+| | Meaning | Words | Both | Both + reranker |
+|---|---|---|---|---|
+| Recall@8 | 0.98 | 1.00 | 0.98 | 1.00 |
+| MRR | 0.95 | 0.98 | 0.98 | 0.97 |
+| Average time, without the database | 17 ms | 18 ms | 19 ms | 131 ms |
+
+**No method is provably better here.** The library is small and the questions are easy. Only in the larger library (1,143 passages, 53 other questions) the reranker clearly improves the order. [All numbers and what they mean](docs/06-testing-evaluation.md).
+
+**Answers, RAGAS grades, tokens and cost: not measured yet.** There is no Gemini key.
+
+### Tested
+
+[CI run 52481826934](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52481826934):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 529 passed |
+| Tests with real PostgreSQL and Redis | 301 passed |
+| Page tests | 129 passed |
+| The whole system in Docker, with a fake Gemini | Passed. New: a student gets 403, an admin starts a real search measurement and an answers measurement with the real RAGAS, through the page's server |
+
+We also tried the finished page by hand in a real browser, with a stand-in API: results, a stopped and continued run, starting a run, no results, no key, a normal student, phone and desktop, light and dark.
+
+**Can the tests fail?** We broke the code in 114 ways, one at a time. At first 22 were not noticed. After better tests, all 114 are caught. The most important gap: no test noticed when a new run used the saved answers of an older run.
+
+**Mistakes found on the way**
+
+- The API loaded a slow text library at every start, only because one file needed the name of a type. An old test found it.
+- A continued run could use up its time without measuring a new question. Now every turn measures at least one.
+- The page's server did not know the new addresses, as in Phase 12. The Docker test found it before the page existed.
+
+### Known limitations
+
+- **Nobody knows yet how good the answers are.** The fake Gemini only proves that the counting is right.
+- We wrote the documents and questions ourselves. They are short, clean and in English. Real PDFs are harder.
+- 30 test questions show big differences only. With 27 of 30 right, the true value is probably between 74% and 97%.
+- The judge is by default the same model as the writer, and may like its own answers. `EVALUATION_JUDGE_MODEL` can change that.
+- A full answers measurement with the judge needs about 850 calls to Gemini, so probably several days with a free key.
+- RAGAS makes the backend image 600 MB bigger (3.35 GB), and the study worker used 870 MB of memory after a measurement. This matters for hosting in Phase 16.
+- The questions are used up slowly: every setting that we change *because of* the test results makes them less honest. Then we need new questions.
