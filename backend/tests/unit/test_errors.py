@@ -4,6 +4,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from app.core.errors import AppError
 
@@ -69,6 +71,37 @@ def test_crash_is_hidden_from_the_user_but_logged(
     logs = capsys.readouterr().out
     assert "secret database detail" in logs
     assert error["request_id"] in logs
+
+
+@pytest.mark.parametrize(
+    "problem",
+    [
+        OperationalError("SELECT 1", {}, Exception("could not reach db-host as user admin")),
+        PoolTimeout("QueuePool limit of size 20 reached for db-host"),
+    ],
+)
+def test_a_busy_database_is_not_called_a_bug(
+    app: FastAPI, capsys: pytest.CaptureFixture[str], problem: Exception
+) -> None:
+    @app.get("/busy")
+    def busy() -> None:
+        raise problem
+
+    response = TestClient(app).get("/busy")
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
+    assert response.headers["Retry-After"] == "5"
+    assert "db-host" not in response.text
+    logs = capsys.readouterr().out
+    assert "database_unavailable" in logs
+    assert "db-host" not in logs
+
+
+@pytest.mark.parametrize("path", ["/health", "/nope", "/boom", "/expected"])
+def test_every_reply_tells_browsers_to_be_careful(client: TestClient, path: str) -> None:
+    headers = client.get(path).headers
+    assert headers["X-Content-Type-Options"] == "nosniff"
+    assert headers["Cache-Control"] == "no-store"
 
 
 def test_every_request_gets_its_own_id(client: TestClient) -> None:

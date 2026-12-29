@@ -6,6 +6,7 @@ from app.worker.celery_app import celery_app
 
 PROCESS_DOCUMENT = "documents.process"
 REQUEUE_OVERDUE = "documents.requeue_overdue"
+CLEAN_UP = "system.clean_up"
 MAKE_STUDY_MATERIAL = "study.make"
 EVALUATE = "study.evaluate"
 

@@ -9,13 +9,16 @@ from app.schemas.users import FullName
 Email = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
+# Length matters more than special characters. The maximum stops someone from sending a huge
+# password to keep the server busy.
+NewPassword = Annotated[SecretStr, Field(min_length=10, max_length=128)]
+
+
 class RegisterRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     email: Email
-    # Length matters more than special characters. The maximum stops someone from
-    # sending a huge password to keep the server busy.
-    password: SecretStr = Field(min_length=10, max_length=128)
+    password: NewPassword
     full_name: FullName
 
 
@@ -25,6 +28,13 @@ class LoginRequest(BaseModel):
     email: Email
     # No minimum here: a short password is simply a wrong one.
     password: SecretStr = Field(max_length=128)
+
+
+class ChangePasswordRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    current_password: SecretStr = Field(max_length=128)
+    new_password: NewPassword
 
 
 class TokenResponse(BaseModel):

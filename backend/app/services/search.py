@@ -60,6 +60,9 @@ def rerank(question: str, hits: list[SearchHit], candidates: int) -> list[Search
     first, rest = hits[:candidates], hits[candidates:]
     try:
         scores = reranker.score(question, [hit.content for hit in first])
+    except reranker.RerankerBusy:
+        logger.warning("rerank_skipped")
+        return hits
     except Exception as exc:
         # A worse order is better than no answer. The error can contain the student's text.
         logger.error("rerank_failed", error_type=type(exc).__name__)

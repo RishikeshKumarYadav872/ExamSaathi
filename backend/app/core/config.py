@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     # SecretStr prints as ********, so passwords in these URLs cannot leak into logs.
     database_url: SecretStr
     redis_url: SecretStr
+    database_connections: int = Field(default=20, ge=1, le=200)
 
     # Signs access tokens. Anyone who knows it can log in as any user.
     jwt_secret: SecretStr = Field(min_length=32)
@@ -32,6 +33,12 @@ class Settings(BaseSettings):
 
     # Web addresses that may use the login cookie, separated by commas.
     allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+
+    # Requests that wait for something, such as Gemini, keep a thread. Threads are cheap.
+    request_threads: int = Field(default=100, ge=10, le=1000)
+    # How many answers may be written at the same moment. Less than the threads, so that all other
+    # pages still work when everybody asks something.
+    answers_at_once: int = Field(default=60, ge=1)
 
     # Uploaded files. The default is the storage/ folder next to backend/.
     storage_dir: Path = Path("../storage")
@@ -104,6 +111,12 @@ class Settings(BaseSettings):
     def _reject_example_secret(self) -> Self:
         if self.is_production and self.jwt_secret.get_secret_value().startswith("change"):
             raise ValueError("jwt_secret is still the example value")
+        return self
+
+    @model_validator(mode="after")
+    def _keep_threads_free(self) -> Self:
+        if self.answers_at_once >= self.request_threads:
+            raise ValueError("answers_at_once must be smaller than request_threads")
         return self
 
     @model_validator(mode="after")

@@ -57,6 +57,12 @@ def lock_existing(
     return set(session.scalars(query))
 
 
+def existing_storage_keys(session: Session, storage_keys: Collection[str]) -> set[str]:
+    """Which of these files belong to a document. Only for the worker: it looks at all users."""
+    query = select(Document.storage_key).where(Document.storage_key.in_(storage_keys))
+    return set(session.scalars(query))
+
+
 def erase_excerpts(session: Session, document: Document) -> None:
     """Remove the text of this document from old answers' citations."""
     session.execute(

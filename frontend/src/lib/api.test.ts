@@ -250,3 +250,21 @@ test.each([
   const [url, init] = fetchMock.mock.calls[0];
   expect([url, init?.method, bodies()[0]]).toEqual([`/api/v1${path}`, "PATCH", body]);
 });
+
+test("after a password change, this page continues with its new login", async () => {
+  fetchMock
+    .mockResolvedValueOnce(token("old"))
+    .mockResolvedValueOnce(token("new"))
+    .mockResolvedValueOnce(Response.json({ items: [] }));
+  await api.login("a@example.com", "password");
+  await api.changePassword("password", "seven purple kettles");
+  await api.listDocuments();
+  expect(sent().slice(1)).toEqual([
+    ["/auth/password", "Bearer old"],
+    ["/documents?limit=100", "Bearer new"],
+  ]);
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({
+    current_password: "password",
+    new_password: "seven purple kettles",
+  });
+});

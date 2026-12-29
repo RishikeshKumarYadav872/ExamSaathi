@@ -5,6 +5,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from pathlib import Path
+from threading import BoundedSemaphore
 
 import numpy as np
 import pytest
@@ -108,6 +109,24 @@ def test_the_right_code_stays_among_the_best_8() -> None:
 def test_equal_scores_keep_the_order_of_the_search(monkeypatch: pytest.MonkeyPatch) -> None:
     _use_scores(monkeypatch, {"a": 1, "b": 1, "c": 1})
     assert [hit.content for hit in rerank("?", _hits("c", "a", "b"), 20)] == ["c", "a", "b"]
+
+
+def test_with_too_many_waiting_the_search_continues_without_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    slots = BoundedSemaphore(1)
+    monkeypatch.setattr(reranker, "_slots", slots)
+    monkeypatch.setattr(reranker, "MAX_WAIT_SECONDS", 0.05)
+    hits = _hits("a", "b")
+    with slots:
+        assert rerank("?", hits, 20) == hits
+    assert "rerank_skipped" in capsys.readouterr().out
+    # Afterwards it works again, also after a failure.
+    rerank("?", hits, 20)
+    monkeypatch.setattr(reranker, "_model", lambda: None)
+    rerank("?", hits, 20)
+    assert "rerank_failed" in capsys.readouterr().out
+    assert slots.acquire(blocking=False)
 
 
 def test_a_broken_reranker_does_not_stop_the_search(

@@ -40,7 +40,12 @@ celery_app.conf.update(
             "schedule": 60.0,
             # While the worker is busy with a long PDF, old copies must not pile up.
             "options": {"expires": 50},
-        }
+        },
+        "clean-up": {
+            "task": "system.clean_up",
+            "schedule": 60 * 60.0,
+            "options": {"expires": 3000},
+        },
     },
     # Celery would wrap our log lines in its own text, and they would stop being valid JSON.
     worker_redirect_stdouts=False,

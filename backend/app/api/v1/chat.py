@@ -25,7 +25,7 @@ from app.schemas.chat import (
     WebSearchRequest,
 )
 from app.services import chat, web_answers
-from app.services.steps import Steps
+from app.services.steps import Steps, with_slot
 from app.services.web_answers import STATUSES_FOR_WEB
 
 router = APIRouter(tags=["chat"])
@@ -77,7 +77,7 @@ def ask(
         _require(web)  # Do not offer something that cannot work.
     enforce(CHAT_PER_MINUTE, str(user.id))
     enforce(CHAT_PER_DAY, str(user.id))
-    return reply(request, _ask(body, user, session, llm))
+    return reply(request, with_slot(_ask(body, user, session, llm)))
 
 
 def _ask(
@@ -128,7 +128,7 @@ def search_web(
     steps = web_answers.answer_from_web(
         session, llm, _require(web), user, answer_id, permission=body.permission
     )
-    return reply(request, _to_message(steps))
+    return reply(request, with_slot(_to_message(steps)))
 
 
 def _to_message(steps: Steps[Message]) -> Steps[MessageResponse]:

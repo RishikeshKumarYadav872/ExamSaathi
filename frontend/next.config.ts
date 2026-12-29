@@ -1,34 +1,33 @@
 import type { NextConfig } from "next";
 
-// Limits what a script attack could do: load code from elsewhere, send data to another website,
-// or show this site inside one. Next.js itself needs inline scripts on pages built in advance.
-const contentSecurityPolicy = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data:",
-  "object-src 'none'",
-  "base-uri 'none'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-].join("; ");
+import { API_POLICY, FILE_POLICY } from "./src/lib/csp";
 
 const nextConfig: NextConfig = {
   // Builds a small folder with only what the server needs, for a smaller Docker image.
   output: "standalone",
-  // Pages are static by default. Parts that need live data opt in, inside <Suspense>.
-  cacheComponents: true,
-  partialPrefetching: true,
   poweredByHeader: false,
   async headers() {
     return [
       {
         source: "/(.*)",
         headers: [
-          { key: "Content-Security-Policy", value: contentSecurityPolicy },
           { key: "Referrer-Policy", value: "no-referrer" },
           { key: "X-Content-Type-Options", value: "nosniff" },
+          // We use none of these, so no script may ask for them either.
+          { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=()" },
+          // From the first visit on, the browser uses only HTTPS. Browsers ignore this on plain
+          // HTTP, so it changes nothing on your own PC.
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
         ],
+      },
+      // Pages get their policy in src/proxy.ts, because it is different for every reply.
+      {
+        source: "/:folder(_next|pdfjs)/(.*)",
+        headers: [{ key: "Content-Security-Policy", value: FILE_POLICY }],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [{ key: "Content-Security-Policy", value: API_POLICY }],
       },
     ];
   },

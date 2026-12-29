@@ -1,5 +1,9 @@
 """Creates the FastAPI application."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from anyio.to_thread import current_default_thread_limiter
 from fastapi import FastAPI
 
 from app.api import health
@@ -12,6 +16,14 @@ from app.core.middleware import RequestContextMiddleware
 from app.providers import embeddings, reranker
 
 
+@asynccontextmanager
+async def _lifespan(_: FastAPI) -> AsyncIterator[None]:
+    # Every request that waits keeps a thread, and the default is only 40. So 40 students who
+    # wait for an answer would stop the app for everybody else.
+    current_default_thread_limiter().total_tokens = get_settings().request_threads
+    yield
+
+
 def create_app() -> FastAPI:
     """A function instead of a global, so each test can build a fresh app."""
     settings = get_settings()
@@ -21,6 +33,7 @@ def create_app() -> FastAPI:
         title="ExamSaathi API",
         version="0.1.0",
         description="Answers questions from your own documents, with page-level citations.",
+        lifespan=_lifespan,
     )
     app.add_middleware(
         BodyLimitMiddleware,

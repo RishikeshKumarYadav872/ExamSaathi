@@ -19,10 +19,11 @@ def test_settings_that_protect_jobs_and_logs() -> None:
 
 def test_queue_names_and_timer_match_real_tasks() -> None:
     celery_app.loader.import_default_modules()  # What a worker does when it starts.
-    names = {queue.PROCESS_DOCUMENT, queue.REQUEUE_OVERDUE, queue.MAKE_STUDY_MATERIAL}
+    names = {value for name, value in vars(queue).items() if name.isupper()}
+    assert len(names) == 5
     assert names <= set(celery_app.tasks)
     scheduled = {entry["task"] for entry in celery_app.conf.beat_schedule.values()}
-    assert scheduled == {queue.REQUEUE_OVERDUE}
+    assert scheduled == {queue.REQUEUE_OVERDUE, queue.CLEAN_UP}
 
 
 def test_only_study_material_goes_to_the_worker_with_the_key() -> None:
@@ -31,6 +32,7 @@ def test_only_study_material_goes_to_the_worker_with_the_key() -> None:
 
     assert queue_of(queue.MAKE_STUDY_MATERIAL) == queue_of(queue.EVALUATE) == "study"
     assert queue_of(queue.PROCESS_DOCUMENT) == queue_of(queue.REQUEUE_OVERDUE) == "celery"
+    assert queue_of(queue.CLEAN_UP) == "celery"  # Only that worker has the files.
 
 
 def test_a_running_job_is_never_seen_as_dead() -> None:

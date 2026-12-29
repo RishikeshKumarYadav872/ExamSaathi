@@ -396,6 +396,13 @@ export async function register(fullName: string, email: string, password: string
   await login(email, password);
 }
 
+/** Ends all other logins of this account. This page gets a new one. */
+export async function changePassword(current: string, wanted: string): Promise<void> {
+  const body = asJson({ current_password: current, new_password: wanted });
+  const response = await call("/auth/password", body);
+  accessToken = ((await response.json()) as { access_token: string }).access_token;
+}
+
 export async function logout(): Promise<void> {
   const response = await send("/auth/logout", { method: "POST" });
   // Otherwise the student leaves a shared computer and is still logged in.

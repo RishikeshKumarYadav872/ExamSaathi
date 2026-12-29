@@ -2,8 +2,9 @@
 
 import uuid
 from datetime import datetime
+from typing import Any, cast
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import CursorResult, delete, select, update
 from sqlalchemy.orm import Session
 
 from app.models import RefreshToken
@@ -21,6 +22,20 @@ def revoke_family(session: Session, family_id: uuid.UUID, now: datetime) -> None
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
         .values(revoked_at=now)
     )
+
+
+def revoke_all(session: Session, user_id: uuid.UUID, now: datetime) -> None:
+    session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+    )
+
+
+def delete_all_expired(session: Session, now: datetime) -> int:
+    """Of all users. Only for the worker."""
+    result = session.execute(delete(RefreshToken).where(RefreshToken.expires_at <= now))
+    return cast(CursorResult[Any], result).rowcount
 
 
 def delete_expired(session: Session, user_id: uuid.UUID, now: datetime) -> None:

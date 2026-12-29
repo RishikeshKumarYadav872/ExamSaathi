@@ -8,7 +8,7 @@ import { useWorkspace } from "@/components/app/workspace";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { messageOf, saveProfile } from "@/lib/api";
+import { changePassword, messageOf, saveProfile } from "@/lib/api";
 import { applyTheme, readTheme, type Theme, THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = {
@@ -60,6 +60,9 @@ export function SettingsPage() {
           </Button>
         </form>
       </Section>
+      <Section title="Password">
+        <PasswordForm email={profile.email} />
+      </Section>
       <Section title="Theme">
         <ThemeChoice />
       </Section>
@@ -110,6 +113,58 @@ export function SettingsPage() {
         </Button>
       </Section>
     </Page>
+  );
+}
+
+function PasswordForm({ email }: { email: string }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [changed, setChanged] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    setBusy(true);
+    setError(null);
+    setChanged(false);
+    try {
+      await changePassword(String(form.get("current")), String(form.get("wanted")));
+      element.reset();
+      setChanged(true);
+    } catch (reason) {
+      setError(messageOf(reason));
+    }
+    setBusy(false);
+  }
+
+  return (
+    // method="post": if the script has not loaded, the passwords must not go into the URL.
+    <form method="post" onSubmit={submit} className="max-w-sm space-y-3">
+      {error && <Alert>{error}</Alert>}
+      {changed && <p role="status">Password changed. Your other logins have ended.</p>}
+      {/* Tells a password manager which account this is. */}
+      <input type="hidden" name="username" autoComplete="username" value={email} />
+      <Field
+        label="Current password"
+        name="current"
+        type="password"
+        autoComplete="current-password"
+        maxLength={128}
+      />
+      <Field
+        label="New password"
+        name="wanted"
+        type="password"
+        autoComplete="new-password"
+        minLength={10}
+        maxLength={128}
+        hint="At least 10 characters. This also logs you out on all other devices."
+      />
+      <Button type="submit" disabled={busy}>
+        {busy ? "Please wait…" : "Change password"}
+      </Button>
+    </form>
   );
 }
 
