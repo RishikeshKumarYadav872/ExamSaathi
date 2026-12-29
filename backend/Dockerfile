@@ -29,6 +29,12 @@ COPY --from=models /models ./models
 COPY alembic.ini ./
 COPY alembic ./alembic
 COPY app ./app
+# The questions and sample documents that quality is measured with.
+COPY evaluation/questions.json ./evaluation/
+COPY evaluation/documents ./evaluation/documents
+# Which code is inside, so that a measurement can say what it measured.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=$GIT_COMMIT
 USER examsaathi
 EXPOSE 8000
 CMD ["uvicorn", "app.main:start", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

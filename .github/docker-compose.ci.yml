@@ -15,6 +15,7 @@ services:
 
   study-worker:
     environment:
+      EVALUATION_SECONDS_BETWEEN_CALLS: "0"
       GEMINI_API_KEY: fake-key
       GEMINI_BASE_URL: http://fake-gemini:9000
 

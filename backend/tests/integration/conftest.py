@@ -34,7 +34,7 @@ def test_database() -> Iterator[None]:
 @pytest.fixture(autouse=True)
 def empty_services(test_database: None) -> None:
     with get_engine().begin() as connection:
-        connection.execute(text("TRUNCATE users CASCADE"))
+        connection.execute(text("TRUNCATE users, evaluation_runs CASCADE"))
     get_redis().flushdb()
     for folder in Path(TEST_STORAGE.name).iterdir():
         shutil.rmtree(folder)

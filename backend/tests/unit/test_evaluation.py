@@ -100,9 +100,10 @@ def test_the_combined_order_keeps_its_measured_quality(library: Library) -> None
         method: sum(score["reciprocal_rank"] for score in rows) / len(rows)
         for method, rows in scores.items()
     }
-    # Measured when this test was written: 0.881 and 0.907. One question of 53 is not found.
-    assert mean["hybrid"] >= 0.87
-    assert mean["hybrid+"] >= 0.90
+    # Measured with 20 documents: 0.867 and 0.898. One question of 53 is not found. With the
+    # first 14 documents it was 0.881 and 0.907: more documents make finding harder.
+    assert mean["hybrid"] >= 0.86
+    assert mean["hybrid+"] >= 0.89
     assert [score["recall"] for score in scores["hybrid+"]].count(1.0) >= 52
 
 
