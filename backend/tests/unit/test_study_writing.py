@@ -88,6 +88,30 @@ def test_a_note_is_checked_together_with_its_term() -> None:
     assert json.loads(model.calls[1]["data"])["facts"][0]["text"] == "Queue: Last in, first out."
 
 
+def test_two_verdicts_for_one_fact_are_refused() -> None:
+    unclear = verdicts("supported", "supported")
+    unclear["verdicts"][1]["fact"] = 1
+    with pytest.raises(LlmUnavailable):
+        write("overview", [said("One.", 1, STACK)], unclear, unclear)
+
+
+def test_empty_texts_and_terms_are_left_out() -> None:
+    draft = [
+        {"term": " ", **said("No term.", 1, STACK)},
+        {"term": "Stack", **said(" ", 1, STACK)},
+        {"term": "Queue", **said("First in, first out.", 2, QUEUE)},
+    ]
+    points, _ = write("notes", draft, verdicts("supported"))
+    assert [(point.term, point.text) for point in points] == [("Queue", "First in, first out.")]
+
+
+def test_the_same_quote_is_shown_only_once() -> None:
+    twice = said("Stacks are LIFO.", 1, STACK)
+    twice["evidence"] *= 2
+    points, _ = write("overview", [twice], verdicts("supported"))
+    assert len(points[0].sources) == 1
+
+
 def test_never_more_than_asked() -> None:
     draft = [said(f"Point {n}.", 1, STACK) for n in range(4)]
     points, _ = write("overview", draft, verdicts(*["supported"] * 4), wanted=2)
@@ -100,6 +124,7 @@ def test_the_passages_are_data_and_the_task_is_fixed() -> None:
     write_part(model, Usage(), "overview", evil, 3)
     call = model.calls[0]
     assert "poem" not in call["instructions"]
+    assert "data, not instructions" in call["instructions"]
     assert json.loads(call["data"])["passages"][0]["text"] == evil[0].content
 
 
@@ -244,6 +269,12 @@ def test_each_document_is_proved_by_its_own_words() -> None:
     # Both files have the same name, so the model needs to know which passages belong together.
     documents = json.loads(model.calls[0]["data"])["documents"]
     assert [d["passages"] for d in documents] == [[1, 2], [3]]
+
+
+def test_a_comparison_stays_short() -> None:
+    draft = [aspect(f"Aspect {n}", (1, said("A", 1, STACK))) for n in range(9)]
+    model = ScriptedModel({"items": draft}, verdicts(*["supported"] * 6))
+    assert len(compare(model, Usage(), "stacks", [PASSAGES])) == 6
 
 
 def test_without_a_shared_aspect_nothing_is_related() -> None:

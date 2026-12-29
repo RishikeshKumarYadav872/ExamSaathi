@@ -48,6 +48,12 @@ def test_chapters_have_their_own_sections() -> None:
     # The pages before the first chapter are not lost.
     assert sections(result) == [(None, 1, 2), ("Lists", 3, 6), ("Trees", 7, 9)]
     assert [part.section for part in result.parts] == [0, 1, 1, 2, 2]
+    assert {part.wanted for part in result.parts} == {5}
+    assert {part.wanted for part in plan("notes", pages(9), CHAPTERS).parts} == {8}
+
+
+def test_a_comparison_is_one_step_without_parts() -> None:
+    assert Plan(sections=[], parts=[]).steps == 1
 
 
 def test_a_chapter_without_text_is_left_out() -> None:

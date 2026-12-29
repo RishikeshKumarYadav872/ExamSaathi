@@ -145,7 +145,7 @@ function BottomBar() {
           onClick={href === "/chat" ? startNewChat : undefined}
           aria-current={path.startsWith(href) ? "page" : undefined}
           className={cn(
-            "flex min-w-0 flex-1 flex-col items-center gap-1 px-1 py-2 text-[0.7rem] text-muted-foreground",
+            "flex min-w-0 flex-1 flex-col items-center gap-1 py-2 text-[0.6875rem] text-muted-foreground",
             path.startsWith(href) && "font-medium text-foreground",
           )}
         >

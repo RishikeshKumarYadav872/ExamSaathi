@@ -103,7 +103,7 @@ def _plan_questions(passages: Sequence[Position], count: int, part_size: int) ->
     shares = [count // len(parts) + (i < count % len(parts)) for i in range(len(parts))]
     return Plan(
         sections=[_section(None, passages)],
-        parts=[_part(0, part, share) for part, share in zip(parts, shares, strict=True) if share],
+        parts=[_part(0, part, share) for part, share in zip(parts, shares, strict=True)],
     )
 
 

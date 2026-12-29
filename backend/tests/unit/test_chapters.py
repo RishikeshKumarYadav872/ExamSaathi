@@ -38,11 +38,13 @@ def test_headings_are_used_if_there_are_no_bookmarks() -> None:
         "UNIT 1\nmore about processes",
         "Unit 2 - Memory\nVirtual memory uses the disk.",
         "Chapter IV\nThis one has only a sentence after it.",
+        "Chapter V\n" + "a long line of normal text without a full stop " * 3,
     ]
     assert find_chapters(pages, []) == [
         ("UNIT 1: Processes and threads", 2),
         ("Unit 2: Memory", 4),
         ("Chapter IV", 5),
+        ("Chapter V", 6),
     ]
 
 
