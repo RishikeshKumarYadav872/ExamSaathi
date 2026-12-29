@@ -4,7 +4,7 @@ Status: the whole path on this page is tested on GitHub with every push, on a se
 
 ## 8.1 What runs on the server
 
-One server runs everything with Docker Compose. It uses the same `docker-compose.yml` as your PC, plus [docker-compose.prod.yml](../docker-compose.prod.yml), which holds only the differences.
+One server runs everything with Docker Compose. It uses the same `docker-compose.yml` as a developer's computer, plus [docker-compose.prod.yml](../docker-compose.prod.yml), which holds only the differences.
 
 ```mermaid
 flowchart LR
@@ -25,7 +25,7 @@ flowchart LR
     S -. "study material" .-> G
 ```
 
-| Difference to your PC | Why |
+| Difference to a developer's computer | Why |
 |---|---|
 | **Caddy** in front, on the ports 80 and 443 | It gets a free HTTPS certificate, renews it, and sends `http://` visitors to `https://`. With Nginx we would have to set this up ourselves |
 | No other port is open, not even on the server itself | The database and the API can only be reached by our own containers |
@@ -72,17 +72,10 @@ exit
 
 Then log in again, so that you may use Docker.
 
-**4. Let the server read the code.** The repository is private, so the server gets its own key that can read this one repository and nothing else:
+**4. Get the code.** The repository is public, so no key is needed:
 
 ```bash
-ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
-cat ~/.ssh/id_ed25519.pub
-```
-
-Add the line you see on GitHub under **Settings → Deploy keys**, and leave "Allow write access" off. Then:
-
-```bash
-git clone git@github.com:RishikeshKumarYadav872/ExamSaathi.git
+git clone https://github.com/RishikeshKumarYadav872/ExamSaathi.git
 cd ExamSaathi
 ```
 

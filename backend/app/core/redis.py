@@ -1,4 +1,4 @@
-"""Redis client. Redis holds the job queue and, from Phase 2, the rate limits."""
+"""Redis client. Redis holds the job queue and the rate limits."""
 
 from functools import lru_cache
 

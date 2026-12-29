@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 16 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: everything on this page is built, unless it says otherwise. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -79,15 +79,15 @@ flowchart LR
 | Repository | Database queries, **always filtered by `user_id`** | Make business decisions |
 | Provider interface | Hide an outside service | Leak vendor types into services |
 
-**Interview line:** "Each outside service sits behind an interface, so tests use a fake LLM and I can replace Gemini or the search provider without touching business logic."
+**In short:** "Each outside service sits behind an interface, so tests use a fake LLM and I can replace Gemini or the search provider without touching business logic."
 
 ## 1.4 Technology choices
 
-Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are decided in Phase 1, once they install and work together.
+Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. The exact versions are in the lock files.
 
 | Choice | Why | Cost / alternative |
 |---|---|---|
-| **Python 3.13** | FastAPI, PyTorch and Celery support it. Your PC has 3.14.0; one release behind is safer for ML libraries. | Needs a second Python; `uv` installs it |
+| **Python 3.13** | FastAPI, PyTorch and Celery support it. Version 3.14 is out, but one release behind is safer for ML libraries. | `uv` installs it |
 | **FastAPI + Pydantic** | Validates input, generates API docs, supports streaming | Django has more built in, but is heavier for an API |
 | **PostgreSQL 17 + pgvector** | Users, chunks, vectors and keyword search in **one** database, so one transaction covers all of them | Pinecone or Qdrant scale further, but add a second system to keep in sync |
 | **SQLAlchemy 2 + Alembic** | Typed queries, versioned schema changes | Learning curve |
@@ -95,14 +95,14 @@ Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are 
 | **`BAAI/bge-small-en-v1.5`** embeddings | 384 dimensions, 33M parameters, MIT licence, runs on a CPU | **English only**; reads at most 512 tokens |
 | **`cross-encoder/ms-marco-MiniLM-L6-v2`** reranker | 23M parameters, Apache-2.0, CPU-friendly | Trained on web search and weak at codes, so it does not decide the order alone ([measured](06-testing-evaluation.md)) |
 | **`pypdfium2`** extraction | Permissive licence, uses the PDF engine from Chrome | PyMuPDF is excellent, but AGPL: its terms would affect a closed-source version |
-| **Gemini** via `google-genai` | Your choice; has a free tier | See 1.5 |
+| **Gemini** via `google-genai` | Good at filling in forms (JSON with a schema); has a free tier | See 1.5 |
 | **Tavily** for web search (Phase 10) | Returns exact pieces of page text, which our quote check needs. 1,000 free searches a month, no credit card | It may use questions to improve its products. See 1.5 |
 | **JWT + Argon2id** | Standard token auth, modern password hashing | See the [security document](05-security.md) |
-| **Next.js + TypeScript + Tailwind + shadcn/ui + PDF.js** | Your choice; typed UI, accessible components | Next.js is more than a pure SPA needs, but is valued by employers |
+| **Next.js + TypeScript + Tailwind + shadcn/ui + PDF.js** | Typed UI, accessible components | Next.js is more than a pure SPA needs, but is valued by employers |
 
-### Where I recommend differing from the brief
+### Where the project differs from the first plan
 
-**LangChain: only its text splitter package.** Our verification and citation logic is custom, and hiding it inside a framework makes it harder to debug and explain. *Interview line: "I wrote the pipeline myself so I could test each step."*
+**LangChain: only its text splitter package.** Our verification and citation logic is custom, and hiding it inside a framework makes it harder to debug and explain. *In short: "I wrote the pipeline myself so I could test each step."*
 
 **BM25: calculated ourselves from PostgreSQL data.** This one needs care, because PostgreSQL's built-in `ts_rank` is **not** BM25: it ignores how rare a word is across the collection.
 
@@ -117,7 +117,7 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 
 **File storage: an interface, today with one version.** Files are in a folder (built in Phase 3), which the API and the worker share. That is enough on one server, so Phase 16 did not add the planned S3 version. It would be needed for several servers, or on Render, where a disk can be used by **only one service**.
 
-### Decisions made in Phase 1
+### Decisions made while building
 
 | Decision | Why |
 |---|---|
@@ -156,12 +156,12 @@ The model name is a setting, never hard-coded. Prices are from Google's pricing 
 
 Both also list a free tier.
 
-**Cost estimate, not a measurement:** one question makes about 3 calls. Assuming 6,500 input and 900 output tokens in total, that is about **$0.004** on Flash-Lite and **$0.017** on Helium. Thinking tokens would add to this. Real usage is logged from Phase 6.
+**Cost estimate, not a measurement:** one question makes about 3 calls. Assuming 6,500 input and 900 output tokens in total, that is about **$0.004** on Flash-Lite and **$0.017** on Helium. Thinking tokens would add to this. The app logs the real usage.
 
 > **Privacy:** Google's terms say content sent through the *unpaid* tier may be used to improve its products and may be read by human reviewers, and they ask you not to submit personal or confidential information.
 > Use the free tier only with sample PDFs. Before real students upload notes, switch to the paid tier and show a clear notice.
 
-**Free limits:** Google shows your actual limits only in AI Studio. Blogs disagree widely, so check [your own page](https://aistudio.google.com/rate-limit) before Phase 6.
+**Free limits:** Google shows your actual limits only in AI Studio. Blogs disagree widely, so check [your own page](https://aistudio.google.com/rate-limit) first.
 
 ## 1.6 Folder structure
 

@@ -19,7 +19,7 @@ class RequestContextMiddleware:
     """Plain ASGI middleware.
 
     Starlette's simpler BaseHTTPMiddleware has known limits around streaming and
-    context variables. Chat answers will be streamed, so we use the plain form.
+    context variables. Chat answers are streamed, so we use the plain form.
     """
 
     def __init__(self, app: ASGIApp) -> None:
