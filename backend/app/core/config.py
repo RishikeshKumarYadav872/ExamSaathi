@@ -56,6 +56,13 @@ class Settings(BaseSettings):
     # Only for tests: the address of a fake Gemini. Empty means the real one.
     gemini_base_url: str = ""
 
+    # Searches the web, only with the student's permission. Without a key there is no web mode.
+    tavily_api_key: SecretStr = SecretStr("")
+    # Only tests change this address.
+    tavily_base_url: str = "https://api.tavily.com"
+    web_search_timeout_seconds: float = Field(default=15, gt=0)
+    web_search_results: int = Field(default=5, ge=1, le=10)
+
     # Search by meaning always runs. Keyword search adds exact names and codes.
     keyword_search: bool = True
     # How many passages each of the two searches passes on. Not less than one search may return.

@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { useDocuments } from "@/components/use-documents";
 import {
-  type Citation,
+  type DocumentCitation,
   loadPdf,
   logout,
   messageOf,
@@ -60,7 +60,7 @@ function Workspace({ onLogout }: { onLogout: () => void }) {
   const [error, setError] = useState<string | null>(null);
 
   const isAvailable = useCallback(
-    ({ document_id: id }: Citation) => documents?.some((document) => document.id === id) ?? false,
+    ({ document_id: id }: DocumentCitation) => documents?.some((document) => document.id === id) ?? false,
     [documents],
   );
 

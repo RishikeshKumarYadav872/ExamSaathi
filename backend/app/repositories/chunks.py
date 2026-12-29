@@ -21,6 +21,14 @@ class SearchHit(NamedTuple):
     content: str
     similarity: float
 
+    @property
+    def name(self) -> str:
+        return self.document_name
+
+    @property
+    def place(self) -> tuple[uuid.UUID, int]:
+        return self.document_id, self.page_number
+
 
 class WordMatch(NamedTuple):
     """How often one word of a question is in one chunk."""

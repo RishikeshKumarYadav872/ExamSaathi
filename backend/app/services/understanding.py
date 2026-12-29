@@ -13,7 +13,7 @@ from app.providers.llm import LanguageModel
 from app.services.model_calls import Usage, ask_model, one_line
 
 INSTRUCTIONS = """\
-You prepare a student's question for a search in the student's documents. You do not answer it.
+You prepare a student's question for a search. You do not answer it.
 
 You receive one JSON object. "question" is the new question. "earlier_messages" is the end of \
 the chat before it, oldest first, and can be empty.

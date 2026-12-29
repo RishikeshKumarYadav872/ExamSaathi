@@ -10,7 +10,10 @@ export type StudyDocument = {
   error_message: string | null;
 };
 
-export type Citation = {
+export type AnswerMode = "document_only" | "document_web";
+
+export type DocumentCitation = {
+  source_type: "documents";
   position: number;
   /** Both are null after the document was deleted. */
   document_id: string | null;
@@ -19,16 +22,33 @@ export type Citation = {
   page_number: number;
 };
 
+export type WebCitation = {
+  source_type: "web";
+  position: number;
+  url: string;
+  title: string;
+  excerpt: string;
+};
+
 export type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
   understood_as: string | null;
   answer_status: "answered" | "partial" | "conflict" | "not_found" | null;
-  citations: Citation[];
+  source_type: "documents" | "web" | null;
+  /** Only for web answers: exactly what the search service received. */
+  web_query: string | null;
+  citations: (DocumentCitation | WebCitation)[];
 };
 
-export type Exchange = { conversation: { id: string }; question: Message; answer: Message };
+export type Exchange = {
+  conversation: { id: string };
+  question: Message;
+  answer: Message;
+  /** "ask": ask the student first. "allowed": their setting already allows it. */
+  web_search: "no" | "ask" | "allowed";
+};
 
 export class ApiError extends Error {
   constructor(
@@ -199,9 +219,36 @@ export async function loadPdf(id: string): Promise<Blob> {
   return new Blob([await response.arrayBuffer()], { type: "application/pdf" });
 }
 
-export async function ask(question: string, conversationId: string | null): Promise<Exchange> {
-  const body = conversationId ? { question, conversation_id: conversationId } : { question };
+/** Never searches the web, in no mode. That needs a second step: searchWeb(). */
+export async function ask(
+  question: string,
+  conversationId: string | null,
+  mode: AnswerMode,
+): Promise<Exchange> {
+  const body = {
+    question,
+    mode,
+    ...(conversationId ? { conversation_id: conversationId } : {}),
+  };
   return (await (await call("/chat", asJson(body))).json()) as Exchange;
+}
+
+/**
+ * Searches the web for the question of this answer. `permission` is true only after the student
+ * clicked. Without it, the API checks the student's setting.
+ */
+export async function searchWeb(answerId: string, permission: boolean): Promise<Message> {
+  const response = await call(`/chat/${answerId}/web-search`, asJson({ permission }));
+  return (await response.json()) as Message;
+}
+
+export async function loadAllowWebSearch(): Promise<boolean> {
+  const response = await call("/users/me");
+  return ((await response.json()) as { allow_web_search: boolean }).allow_web_search;
+}
+
+export async function saveAllowWebSearch(allow: boolean): Promise<void> {
+  await call("/users/me", { ...asJson({ allow_web_search: allow }), method: "PATCH" });
 }
 
 /** Text that is safe and useful to show. */

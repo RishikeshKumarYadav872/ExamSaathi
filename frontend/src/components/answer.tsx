@@ -1,4 +1,4 @@
-import type { Citation, Message } from "@/lib/api";
+import type { DocumentCitation, Message } from "@/lib/api";
 import { parseAnswer } from "@/lib/answer";
 import { Badge } from "@/components/ui/badge";
 
@@ -13,15 +13,19 @@ const LABELS = {
 type Props = {
   answer: Message;
   /** False after the student deleted the document. */
-  isAvailable: (citation: Citation) => boolean;
+  isAvailable: (citation: DocumentCitation) => boolean;
   onOpen: (documentId: string, page: number) => void;
 };
 
-/** React shows all of this as plain text, so HTML inside a PDF never becomes part of the page. */
+/** An answer from the documents. Answers from the web have their own component.
+ *
+ * React shows all of this as plain text, so HTML inside a PDF never becomes part of the page.
+ */
 export function Answer({ answer, isAvailable, onOpen }: Props) {
-  const citations = new Map(answer.citations.map((citation) => [citation.position, citation]));
+  const sources = answer.citations.filter((citation) => citation.source_type === "documents");
+  const citations = new Map(sources.map((citation) => [citation.position, citation]));
 
-  function open({ document_id: id, page_number: page }: Citation) {
+  function open({ document_id: id, page_number: page }: DocumentCitation) {
     if (id) onOpen(id, page);
   }
 
@@ -54,9 +58,9 @@ export function Answer({ answer, isAvailable, onOpen }: Props) {
           </p>
         ))}
       </div>
-      {answer.citations.length > 0 && (
+      {sources.length > 0 && (
         <ol aria-label="Sources" className="space-y-2 border-t pt-3 text-sm">
-          {answer.citations.map((citation) => (
+          {sources.map((citation) => (
             <li key={citation.position} className="flex gap-2">
               <span className="text-muted-foreground">{citation.position}</span>
               <div className="min-w-0">

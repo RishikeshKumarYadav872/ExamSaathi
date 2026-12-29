@@ -91,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # The second file adds a fake Gemini: no key, no cost, always the same answers.
+      # The second file adds a fake Gemini and a fake Tavily: no key, no cost, always the same answers.
       COMPOSE_FILE: docker-compose.yml:.github/docker-compose.ci.yml
     steps:
       - uses: actions/checkout@v7.0.1
@@ -195,9 +195,22 @@ jobs:
           curl --fail-with-body -sS "$api/conversations/$(jq -r .conversation.id answer.json)" -H "$auth" \
             | jq -e '.messages | length == 2'
           docker compose logs api | grep question_answered
+
+          # The fake Gemini always finds an answer, so make this one "not found" by hand. Then
+          # the web search has to work, but only with permission.
+          post() { curl -sS "$api/$1" -H "$auth" -H 'Content-Type: application/json' -d "$2"; }
+          post chat '{"question":"When did the French Revolution begin?","mode":"document_web"}' > web.json
+          jq -e '.answer.source_type == "documents" and .web_search == "no"' web.json
+          answer=$(jq -er .answer.id web.json)
+          post "chat/$answer/web-search" '{"permission":true}' | jq -e '.error.code == "WEB_SEARCH_NOT_NEEDED"'
+          docker compose exec -T db psql -U examsaathi -d examsaathi -c "UPDATE messages SET answer_status = 'not_found' WHERE id = '$answer'"
+          post "chat/$answer/web-search" '{}' | jq -e '.error.code == "WEB_PERMISSION_REQUIRED"'
+          post "chat/$answer/web-search" '{"permission":true}' \
+            | jq -e '.source_type == "web" and .web_query == "When did the French Revolution begin?" and .citations[0].url == "https://history.example/revolution" and .citations[0].page_number == null'
+          docker compose stop fake-tavily
           docker compose stop fake-gemini
           ask | jq -e '.error.code == "ANSWER_UNAVAILABLE"'
-          docker compose exec -T worker sh -c 'test -z "$GEMINI_API_KEY"'  # Only the API gets the key.
+          docker compose exec -T worker sh -c 'test -z "$GEMINI_API_KEY$TAVILY_API_KEY"'  # Only the API gets the keys.
 
           docker compose stop worker
           second=$(upload Second)

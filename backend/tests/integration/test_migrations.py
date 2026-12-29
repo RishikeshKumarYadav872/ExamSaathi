@@ -49,6 +49,65 @@ def test_old_chunks_get_their_words(session: Session) -> None:
     assert all(words == ["error", "e", str(index)] for index, words in rows)
 
 
+OLD_CHAT = """
+WITH new_user AS (
+    INSERT INTO users (email, password_hash, full_name) VALUES ('a@example.com', 'x', 'Asha')
+    RETURNING id
+), chat AS (
+    INSERT INTO conversations (user_id, title) SELECT id, 'Chat' FROM new_user RETURNING id
+), question AS (
+    INSERT INTO messages (conversation_id, position, role, content)
+    SELECT id, 1, 'user', 'Why?' FROM chat
+), answer AS (
+    INSERT INTO messages (conversation_id, position, role, content, answer_status)
+    SELECT id, 2, 'assistant', 'Because. [1]', 'answered' FROM chat RETURNING id
+)
+INSERT INTO message_citations (message_id, position, document_name, page_number)
+SELECT id, 1, 'a.pdf', 3 FROM answer
+"""
+WEB_ANSWER = """
+WITH answer AS (
+    INSERT INTO messages (conversation_id, position, role, content, answer_status, source_type,
+                          web_answer_to, web_query)
+    SELECT conversation_id, 3, 'assistant', 'Web. [1]', 'answered', 'web', id, 'Why?'
+    FROM messages WHERE position = 2
+    RETURNING id
+)
+INSERT INTO message_citations (message_id, position, source_type, url, title, excerpt)
+SELECT id, 1, 'web', 'https://a.example/', 'A', 'Web' FROM answer
+"""
+
+
+def test_old_chats_get_their_source_and_the_old_version_never_sees_web_answers(
+    session: Session,
+) -> None:
+    def run(statement: str) -> None:
+        with get_engine().begin() as connection:
+            connection.execute(text(statement))
+
+    command.downgrade(ALEMBIC, "0008")
+    try:
+        run(OLD_CHAT)
+        command.upgrade(ALEMBIC, "head")
+        query = text("SELECT mode, source_type, web_answer_to FROM messages ORDER BY position")
+        assert session.execute(query).all() == [
+            ("document_only", None, None),
+            (None, "documents", None),
+        ]
+        citation = text("SELECT source_type, document_name, page_number FROM message_citations")
+        assert session.execute(citation).all() == [("documents", "a.pdf", 3)]
+        session.rollback()
+        run(WEB_ANSWER)
+        command.downgrade(ALEMBIC, "0008")
+        # It would show the web answer as if it came from the documents.
+        contents = session.scalars(text("SELECT content FROM messages ORDER BY position")).all()
+        assert contents == ["Why?", "Because. [1]"]
+        assert session.scalar(text("SELECT count(*) FROM message_citations")) == 1
+        session.rollback()
+    finally:
+        command.upgrade(ALEMBIC, "head")
+
+
 def test_vectors_are_stored_inside_the_row(session: Session) -> None:
     """Otherwise search is several times slower. The model check above does not see this."""
     query = "SELECT attstorage FROM pg_attribute WHERE attrelid = 'document_chunks'::regclass"

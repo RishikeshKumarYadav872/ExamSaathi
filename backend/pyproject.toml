@@ -10,6 +10,7 @@ dependencies = [
     "celery[redis]>=5.7,<6",
     "fastapi>=0.170,<0.171",
     "google-genai>=3.12,<4",
+    "httpx2>=2.18,<3",
     "langchain-text-splitters>=1.2,<2",
     "numpy>=2.5,<3",
     "pgvector>=0.5.1,<0.6",
@@ -30,7 +31,6 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.18",
     "mypy>=2.5",
     "pytest>=9.2",
     "pytest-cov>=7.1",

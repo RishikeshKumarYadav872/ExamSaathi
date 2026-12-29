@@ -3,8 +3,8 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import and_, func, select
+from sqlalchemy.orm import Session, aliased, selectinload
 
 from app.models import Conversation, Message
 
@@ -47,14 +47,72 @@ def list_messages(
     return session.scalars(query).all()
 
 
-def last_messages(
+def last_document_messages(
     session: Session, user_id: uuid.UUID, conversation_id: uuid.UUID, *, limit: int
 ) -> Sequence[Message]:
-    """The end of the chat, oldest first."""
+    """The end of the chat, oldest first, without answers from the web."""
     query = (
         select(Message)
         .join(Conversation, Message.conversation_id == Conversation.id)
-        .where(Conversation.user_id == user_id, Conversation.id == conversation_id)
+        .where(
+            Conversation.user_id == user_id,
+            Conversation.id == conversation_id,
+            Message.source_type.is_distinct_from("web"),  # Questions have no type.
+        )
+        .order_by(Message.position.desc())
+        .limit(limit)
+    )
+    return session.scalars(query).all()[::-1]
+
+
+def get_answer(
+    session: Session, user_id: uuid.UUID, answer_id: uuid.UUID
+) -> tuple[Message, Message] | None:
+    """An answer from the documents, with its question."""
+    question = aliased(Message)
+    query = (
+        select(question, Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .join(
+            question,
+            and_(
+                question.conversation_id == Message.conversation_id,
+                question.position == Message.position - 1,  # Both are saved together.
+            ),
+        )
+        .where(
+            Conversation.user_id == user_id,
+            Message.id == answer_id,
+            Message.source_type == "documents",
+        )
+    )
+    row = session.execute(query).one_or_none()
+    return (row[0], row[1]) if row else None
+
+
+def get_web_answer(session: Session, user_id: uuid.UUID, answer_id: uuid.UUID) -> Message | None:
+    query = (
+        select(Message)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(Conversation.user_id == user_id, Message.web_answer_to == answer_id)
+        .options(selectinload(Message.citations))
+    )
+    return session.scalars(query).one_or_none()
+
+
+def questions_before(
+    session: Session, user_id: uuid.UUID, question: Message, *, limit: int
+) -> Sequence[str]:
+    """What the student typed before this question, oldest first. No answers."""
+    query = (
+        select(Message.content)
+        .join(Conversation, Message.conversation_id == Conversation.id)
+        .where(
+            Conversation.user_id == user_id,
+            Message.conversation_id == question.conversation_id,
+            Message.role == "user",
+            Message.position < question.position,
+        )
         .order_by(Message.position.desc())
         .limit(limit)
     )

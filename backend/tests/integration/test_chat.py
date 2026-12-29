@@ -23,7 +23,7 @@ from app.models import Conversation, Document, Message, MessageCitation
 from app.providers.llm import LlmReply, LlmUnavailable, get_llm
 from app.repositories import conversations, documents
 from app.services import chat
-from app.services.answering import NOT_FOUND_MESSAGE
+from app.services.sources import NOT_FOUND_MESSAGE
 from tests.fake_gemini import obedient_reply
 from tests.integration.conftest import bearer, login, register
 from tests.integration.test_search import Student, _process_all
@@ -142,9 +142,12 @@ def test_from_pdf_to_saved_answer(asha: ChatStudent, model: FakeModel, session: 
     assert result["answer"]["citations"] == [
         {
             "position": 1,
+            "source_type": "documents",
             "document_id": document_id,
             "document_name": "os.pdf",
             "page_number": 1,
+            "url": None,
+            "title": None,
             "excerpt": DEADLOCK.rstrip("."),
         }
     ]
@@ -420,8 +423,8 @@ def test_the_queries_themselves_check_the_owner(
     owner = session.scalars(select(Conversation.user_id)).one()
     assert len(chat.list_messages(session, owner, mine)) == 2
     assert chat.list_messages(session, uuid.uuid4(), mine) == []
-    assert len(conversations.last_messages(session, owner, mine, limit=6)) == 2
-    assert conversations.last_messages(session, uuid.uuid4(), mine, limit=6) == []
+    assert len(conversations.last_document_messages(session, owner, mine, limit=6)) == 2
+    assert conversations.last_document_messages(session, uuid.uuid4(), mine, limit=6) == []
     document_id = session.scalars(select(Document.id)).one()
     assert documents.lock_existing(session, owner, [document_id]) == {document_id}
     assert documents.lock_existing(session, uuid.uuid4(), [document_id]) == set()
@@ -564,7 +567,7 @@ def test_the_limit_holds_for_questions_at_the_same_moment(
         {"question": "x" * 1001},
         {"question": "DNS?", "document_ids": []},
         {"question": "DNS?", "conversation_id": "1"},
-        {"question": "DNS?", "mode": "document_web"},  # Does not exist yet, so no silent web.
+        {"question": "DNS?", "mode": "web_only"},  # Documents always come first.
         {"question": "DNS?", "web_search": True},
     ],
 )
