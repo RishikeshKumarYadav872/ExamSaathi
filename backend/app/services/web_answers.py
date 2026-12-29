@@ -23,6 +23,7 @@ from app.services import chat
 from app.services.answering import Answer, write_answer
 from app.services.model_calls import Usage
 from app.services.sources import WEB, WebCitation
+from app.services.steps import Step, Steps
 from app.services.understanding import ChatLine, understand
 from app.services.web_pages import to_passages
 
@@ -39,9 +40,9 @@ def answer_from_web(
     answer_id: uuid.UUID,
     *,
     permission: bool,
-) -> Message:
+) -> Steps[Message]:
     """Search the web for the question behind this answer, and save the result as a separate
-    message. Asking twice returns the same answer."""
+    message. Asking twice returns the same answer. All checks happen before the first step."""
     found = conversations.get_answer(session, user.id, answer_id)
     if found is None:
         raise AppError("ANSWER_NOT_FOUND", "This answer does not exist.", 404)
@@ -64,7 +65,8 @@ def answer_from_web(
 
     usage = Usage()
     try:
-        query, answer, timings = _search_and_write(llm, web, usage, asked, earlier)
+        query, answer, timings = yield from _search_and_write(llm, web, usage, asked, earlier)
+        yield Step("saving")  # The last moment to stop.
     except LlmUnavailable as exc:
         raise chat.answer_unavailable(usage) from exc
     except WebSearchUnavailable as exc:
@@ -74,6 +76,9 @@ def answer_from_web(
             "The web search did not work, so there is no web answer. Please try again later.",
             503,
         ) from exc
+    except GeneratorExit:
+        chat.log_stopped(usage)
+        raise
     chat.log_answer("web", answer, usage, timings)
 
     conversation = chat.get(session, user_id, conversation_id, lock=True)
@@ -108,17 +113,20 @@ def _search_and_write(
     usage: Usage,
     asked: str,
     earlier: Sequence[str],
-) -> tuple[str, Answer[WebCitation], dict[str, int]]:
+) -> Steps[tuple[str, Answer[WebCitation], dict[str, int]]]:
+    yield Step("understanding")
     started = time.monotonic()
     # The documents' own version of a follow-up question can contain words from an answer, and
     # so from a PDF. Here the question is completed again, from the student's questions alone.
     understood = understand(llm, usage, asked, [ChatLine("user", text) for text in earlier])
     ready = time.monotonic()
+    yield Step("searching")
     pages = web.search(understood.question)
     searched = time.monotonic()
     passages = to_passages(pages)
     if passages:
-        answer = write_answer(llm, usage, understood, passages, WEB)
+        yield Step("writing", tuple(dict.fromkeys(p.site for p in passages)))
+        answer = yield from write_answer(llm, usage, understood, passages, WEB)
     else:
         answer = Answer("not_found", WEB.not_found)
     timings = {

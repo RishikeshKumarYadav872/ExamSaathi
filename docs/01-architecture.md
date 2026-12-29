@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 10 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 11 are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -124,6 +124,9 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **Google's Interactions API**, not `generateContent` (Phase 6) | Google recommends it for new projects and calls the other one legacy |
 | **No `temperature` setting** (Phase 6) | New Gemini models ignore it. So the same question can get different words each time |
 | **`httpx2` for Tavily**, not Tavily's own library (Phase 10) | We need one simple request, and Google's library already brings `httpx2`. So no new package is installed |
+| **Progress and Stop use one mechanism** (Phase 11) | The functions that write an answer are Python generators: they report a step before each slow part. If nobody asks for the next step, the rest never happens. So Stop needs no extra table, queue or endpoint |
+| **PDF.js in our own page**, not the browser's PDF viewer (Phase 11) | Only then can we mark the quote. We use its viewer part, which draws only the pages that are visible, and about 100 lines of its 6,500 lines of CSS |
+| **Our own search for the quote in the PDF**, not the one in PDF.js (Phase 11) | Theirs searches the whole document and could jump to a different page than the cited one. Ours looks only at the cited page, and says so if it finds nothing |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
 | **Our own ASGI middleware** for request IDs and errors | Starlette's simpler kind has known limits around streaming, which chat needs |
 | **System fonts** | The build does not depend on downloading fonts |

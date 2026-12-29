@@ -1,0 +1,147 @@
+"use client";
+
+import { type FormEvent, type ReactNode, useState, useSyncExternalStore } from "react";
+
+import { Page } from "@/components/app/page";
+import { useWorkspace } from "@/components/app/workspace";
+import { Alert } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { messageOf, saveProfile } from "@/lib/api";
+import { applyTheme, readTheme, type Theme, THEMES } from "@/lib/theme";
+
+const THEME_NAMES: Record<Theme, string> = {
+  light: "Light",
+  dark: "Dark",
+  system: "Same as my device",
+};
+
+export function SettingsPage() {
+  const { profile, setProfile, leave } = useWorkspace();
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function save(change: Parameters<typeof saveProfile>[0]) {
+    setBusy(true);
+    setError(null);
+    setSaved(false);
+    try {
+      setProfile(await saveProfile(change));
+      setSaved(true);
+    } catch (reason) {
+      setError(messageOf(reason));
+    }
+    setBusy(false);
+  }
+
+  function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void save({ full_name: String(new FormData(event.currentTarget).get("full_name")) });
+  }
+
+  return (
+    <Page title="Settings">
+      {error && <Alert>{error}</Alert>}
+      {saved && <p role="status">Saved.</p>}
+      <Section title="Profile">
+        <form onSubmit={saveName} className="max-w-sm space-y-3">
+          <Field
+            label="Name"
+            name="full_name"
+            autoComplete="name"
+            maxLength={100}
+            defaultValue={profile.full_name}
+          />
+          <p className="text-muted-foreground">Email: {profile.email}</p>
+          <Button type="submit" disabled={busy}>
+            Save name
+          </Button>
+        </form>
+      </Section>
+      <Section title="Theme">
+        <ThemeChoice />
+      </Section>
+      <Section title="Web search">
+        <label className="flex cursor-pointer items-start gap-2">
+          <input
+            type="checkbox"
+            checked={profile.allow_web_search}
+            disabled={busy}
+            onChange={(event) => void save({ allow_web_search: event.target.checked })}
+            className="mt-1 accent-primary"
+          />
+          <span>
+            Search the web without asking me each time
+            <span className="block text-muted-foreground">
+              Only for questions in the mode “Documents, then web”, and only if your documents do
+              not have the full answer. “Documents only” never searches the web.
+            </span>
+          </span>
+        </label>
+      </Section>
+      <Section title="What leaves this app">
+        <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+          <li>
+            Google Gemini writes the answers. It gets your question, the end of the chat and the
+            passages of your documents that fit best, never whole documents. On its free tier,
+            Google may use them to improve its products, so upload nothing private.
+          </li>
+          <li>
+            Tavily searches the web after you allow it. It gets only what you asked, never text from
+            your documents, and may use questions to improve its products.
+          </li>
+        </ul>
+      </Section>
+      <Section title="This device">
+        <Button
+          variant="outline"
+          onClick={() => leave().catch((reason) => setError(messageOf(reason)))}
+        >
+          Log out
+        </Button>
+      </Section>
+    </Page>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-3 rounded-xl border bg-card p-4 text-sm">
+      <h2 className="font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function ThemeChoice() {
+  // The server does not know the choice, so it starts with "system".
+  const theme = useSyncExternalStore(subscribe, readTheme, () => "system" as const);
+  return (
+    <fieldset className="flex flex-wrap gap-x-5 gap-y-2">
+      <legend className="sr-only">Theme</legend>
+      {THEMES.map((value) => (
+        <label key={value} className="flex cursor-pointer items-center gap-2">
+          <input
+            type="radio"
+            name="theme"
+            checked={theme === value}
+            onChange={() => {
+              applyTheme(value);
+              listeners.forEach((listener) => listener());
+            }}
+            className="accent-primary"
+          />
+          {THEME_NAMES[value]}
+        </label>
+      ))}
+    </fieldset>
+  );
+}

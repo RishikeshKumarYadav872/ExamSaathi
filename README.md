@@ -2,7 +2,7 @@
 
 A study assistant that answers questions from your own PDFs, with page-level citations, and says so honestly when the answer is not there.
 
-> **Status: Phase 10, plus a first simple page.** You can log in, upload PDFs and ask questions; every statement shows its page and quote. Search combines meaning and exact words, and a second model improves the order. If your documents do not have the answer, you can allow a web search. Not tried with the real Gemini or the real web search yet. The full design comes in Phase 11. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
+> **Status: Phase 11.** You can upload PDFs, ask questions, follow the progress live and stop an answer. Every statement shows its page and quote, and a click opens the PDF there with the quote marked. Old chats are kept. If your documents do not have the answer, you can allow a web search. Not tried with the real Gemini or the real web search yet. Summaries and quizzes come in Phase 12. The full Docker setup is tested in CI. See [DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md).
 
 ## Main ideas
 
@@ -11,9 +11,9 @@ A study assistant that answers questions from your own PDFs, with page-level cit
 - **Web search is optional**, needs permission, and is always labelled separately.
 - **Quality is measured**, never guessed.
 
-## Planned stack
+## Stack
 
-Next.js and TypeScript · FastAPI · PostgreSQL with pgvector · Redis and Celery · Sentence Transformers · Gemini · Docker
+Next.js, TypeScript and PDF.js · FastAPI · PostgreSQL with pgvector · Redis and Celery · Sentence Transformers · Gemini · Docker
 
 ## Run it
 
@@ -35,7 +35,7 @@ You need [Docker Desktop](https://www.docker.com/products/docker-desktop).
 
 4. Optional: to allow web searches, put a free [Tavily API key](https://app.tavily.com) after `TAVILY_API_KEY=` in `.env`. Tavily gets the question, never text from a PDF, and **may use questions to improve its products**.
 
-5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page.
+5. Open <http://localhost:3000>, create an account, upload a PDF, wait for **Ready** and ask a question. Click a source to open the PDF at that page, with the quote marked.
 
 More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 

@@ -93,6 +93,13 @@ class FakeGemini:
         return server
 
 
+def slow_if_asked(request: Request) -> dict[str, Any]:
+    """Gives CI the time to press Stop."""
+    if "slowly" in request["input"]:
+        time.sleep(3)
+    return repeat_best_passage(request)
+
+
 if __name__ == "__main__":
-    FakeGemini().start("0.0.0.0", 9000)  # noqa: S104 - only inside a test container
+    FakeGemini(slow_if_asked).start("0.0.0.0", 9000)  # noqa: S104 - only inside a test container
     threading.Event().wait()

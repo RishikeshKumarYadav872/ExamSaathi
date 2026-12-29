@@ -1,14 +1,17 @@
 """Ask questions about your documents, and manage your chats."""
 
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import StreamingResponse
+from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, SessionDep
+from app.api.streaming import EVENT_STREAM, reply
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
-from app.models import Conversation
+from app.models import Conversation, Message, User
 from app.providers.llm import LanguageModel, get_llm
 from app.providers.web_search import WebSearchProvider, get_web_search
 from app.schemas.chat import (
@@ -22,6 +25,7 @@ from app.schemas.chat import (
     WebSearchRequest,
 )
 from app.services import chat, web_answers
+from app.services.steps import Steps
 from app.services.web_answers import STATUSES_FOR_WEB
 
 router = APIRouter(tags=["chat"])
@@ -36,14 +40,29 @@ WEB_PER_DAY = RateLimit("web-day", limit=20, window_seconds=24 * 60 * 60)
 WebSearch = Annotated[WebSearchProvider | None, Depends(get_web_search)]
 
 
-@router.post("/chat", summary="Ask a question about your documents")
+ALSO_A_STREAM: dict[int | str, dict[str, Any]] = {
+    200: {
+        "description": "One JSON reply. With `Accept: text/event-stream`, a stream of `status` "
+        "events and then the same JSON in a `done` event (or an `error` event).",
+        "content": {EVENT_STREAM: {"schema": {"type": "string"}}},
+    }
+}
+
+
+@router.post(
+    "/chat",
+    summary="Ask a question about your documents",
+    response_model=ChatResponse,
+    responses=ALSO_A_STREAM,
+)
 def ask(
+    request: Request,
     body: ChatRequest,
     user: CurrentUser,
     session: SessionDep,
     llm: Annotated[LanguageModel, Depends(get_llm)],
     web: WebSearch,
-) -> ChatResponse:
+) -> ChatResponse | StreamingResponse:
     """Answers only from your documents, and shows the page for every statement.
 
     `answer_status`: `answered`, `partial` (the documents answer only some parts), `conflict`
@@ -51,12 +70,20 @@ def ask(
     "Supported by your documents" does not mean that a document is right.
 
     This never searches the web. In the mode `document_web`, `web_search` tells you whether the
-    student can allow a search as the next step."""
+    student can allow a search as the next step.
+
+    Closing the connection of a stream stops the work, and nothing is saved."""
     if body.mode == "document_web":
         _require(web)  # Do not offer something that cannot work.
     enforce(CHAT_PER_MINUTE, str(user.id))
     enforce(CHAT_PER_DAY, str(user.id))
-    exchange = chat.ask(
+    return reply(request, _ask(body, user, session, llm))
+
+
+def _ask(
+    body: ChatRequest, user: User, session: Session, llm: LanguageModel
+) -> Steps[ChatResponse]:
+    exchange = yield from chat.ask(
         session,
         llm,
         user.id,
@@ -79,15 +106,18 @@ def ask(
 @router.post(
     "/chat/{answer_id}/web-search",
     summary="Allow a web search for a question",
+    response_model=MessageResponse,
+    responses=ALSO_A_STREAM,
 )
 def search_web(
+    request: Request,
     answer_id: uuid.UUID,
     body: WebSearchRequest,
     user: CurrentUser,
     session: SessionDep,
     llm: Annotated[LanguageModel, Depends(get_llm)],
     web: WebSearch,
-) -> MessageResponse:
+) -> MessageResponse | StreamingResponse:
     """Only for a question in the mode `document_web` that your documents did not fully answer,
     and only with your permission.
 
@@ -95,10 +125,14 @@ def search_web(
     text from your documents."""
     enforce(WEB_PER_MINUTE, str(user.id))
     enforce(WEB_PER_DAY, str(user.id))
-    answer = web_answers.answer_from_web(
+    steps = web_answers.answer_from_web(
         session, llm, _require(web), user, answer_id, permission=body.permission
     )
-    return MessageResponse.model_validate(answer)
+    return reply(request, _to_message(steps))
+
+
+def _to_message(steps: Steps[Message]) -> Steps[MessageResponse]:
+    return MessageResponse.model_validate((yield from steps))
 
 
 def _require(web: WebSearchProvider | None) -> WebSearchProvider:

@@ -20,6 +20,7 @@ from app.services import search
 from app.services.answering import Answer, write_answer
 from app.services.model_calls import Usage
 from app.services.sources import DOCUMENTS, DOCUMENTS_BEFORE_WEB, AnswerMode, Citation, SourceType
+from app.services.steps import Step, Steps
 from app.services.understanding import ChatLine, Understood, understand
 
 logger = structlog.get_logger()
@@ -49,12 +50,13 @@ def ask(
     conversation_id: uuid.UUID | None,
     document_ids: Sequence[uuid.UUID] | None,
     mode: AnswerMode,
-) -> Exchange:
+) -> Steps[Exchange]:
     """Understand the question, search, write and check the answer, then save both messages.
 
     This never searches the web, in no mode. See web_answers.py.
 
-    If anything fails, nothing is saved, so a chat never contains a question without an answer.
+    If anything fails or the student presses Stop, nothing is saved, so a chat never contains a
+    question without an answer. All checks happen before the first step.
     """
     if conversation_id is not None:
         get(session, user_id, conversation_id)
@@ -68,11 +70,15 @@ def ask(
 
     usage = Usage()
     try:
-        understood, answer, timings = _answer(
+        understood, answer, timings = yield from _answer(
             session, llm, usage, user_id, question, history, document_ids, mode
         )
+        yield Step("saving")  # The last moment to stop.
     except LlmUnavailable as exc:
         raise answer_unavailable(usage) from exc
+    except GeneratorExit:
+        log_stopped(usage)
+        raise
     log_answer("documents", answer, usage, timings)
     return _save(
         session, user_id, conversation_id, question, mode, understood, answer, usage, timings
@@ -88,15 +94,17 @@ def _answer(
     history: Sequence[ChatLine],
     document_ids: Sequence[uuid.UUID] | None,
     mode: AnswerMode,
-) -> tuple[Understood, Answer[Citation], dict[str, int]]:
+) -> Steps[tuple[Understood, Answer[Citation], dict[str, int]]]:
     # The model takes seconds. Give the database connection back before every call, or a few
     # waiting students would use up all of them.
     session.commit()
+    yield Step("understanding")
     started = time.monotonic()
     # From here on, the chat is not used any more. It explains the question, but it is never
     # evidence: an old answer must not prove a new one.
     understood = understand(llm, usage, question, history)
     ready = time.monotonic()
+    yield Step("searching")
     passages = search.search(
         session,
         user_id,
@@ -106,9 +114,10 @@ def _answer(
     )
     if not passages:
         raise _no_documents()  # Deleted a moment ago.
-    session.commit()
     searched = time.monotonic()
-    answer = write_answer(
+    # In the order of the search, each name once.
+    yield Step("writing", tuple(dict.fromkeys(p.document_name for p in passages)))
+    answer = yield from write_answer(
         llm,
         usage,
         understood,
@@ -234,6 +243,13 @@ def log_answer(
         output_tokens=usage.output_tokens,
         citations=len(answer.citations),
         **{f"{name}_ms": value for name, value in timings.items()},
+    )
+
+
+def log_stopped(usage: Usage) -> None:
+    """The student pressed Stop or closed the page. The calls until then still cost money."""
+    logger.info(
+        "answer_stopped", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
     )
 
 

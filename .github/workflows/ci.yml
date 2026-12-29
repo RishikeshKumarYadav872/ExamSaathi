@@ -151,6 +151,27 @@ jobs:
           timeout 120 sh -c "until curl --fail-with-body -sS '$web/documents?limit=100' -H '$auth' | jq -e '.items[0] | .status == \"completed\" and .pages_with_text == 2'; do sleep 1; done"
           curl --fail-with-body -sS "$web/chat" -H "$auth" -H "$json" -d '{"question":"What if a bank transfer fails halfway?"}' \
             | jq -e '.conversation.id and .question.understood_as == null and .answer.answer_status == "answered" and .answer.citations[0].document_id == "'"$id"'" and .answer.citations[0].page_number == 2'
+
+          # The PDF viewer loads these while it runs, so a missing one would only break the viewer.
+          for file in pdf.worker.min.mjs wasm/openjpeg.wasm standard_fonts/LiberationSans-Regular.ttf cmaps/78-H.bcmap; do
+            curl --fail -sS -o /dev/null "http://127.0.0.1:3000/pdfjs/$file"
+          done
+
+          # Live progress. It must arrive while the fake Gemini is still busy (3 seconds a call),
+          # so nothing on the way may hold it back. Then the browser goes away, like after Stop.
+          stream() { curl -sS -N --compressed "$web/chat" -H "$auth" -H "$json" -H 'Accept: text/event-stream' "$@"; }
+          stream -d '{"question":"What is atomic?"}' > events.txt
+          grep -c '^event: status' events.txt | grep -x 5
+          grep -A1 '^event: done' events.txt | tail -1 | cut -c7- | jq -e '.answer.citations[0].page_number == 2'
+          chats() { curl --fail-with-body -sS "$web/conversations" -H "$auth" | jq -e .total; }
+          before=$(chats)
+          stream --max-time 2 -d '{"question":"Explain atomic slowly"}' > stopped.txt || test $? = 28
+          grep '"stage": "understanding"' stopped.txt
+          timeout 30 sh -c 'until docker compose logs api | grep answer_stopped; do sleep 1; done'
+          sleep 8  # Longer than the rest of the answer would take.
+          test "$(chats)" = "$before"
+          test "$(docker compose logs api | grep -c answer_stopped)" = 1
+
           curl --fail -sS "$web/documents/$id/file" -H "$auth" | cmp - web.pdf
           test "$(status "$web/documents/$id/file")" = 401
           test "$(status --path-as-is "$web/documents/..%2f..%2f..%2f..%2fready" -H "$auth")" = 404

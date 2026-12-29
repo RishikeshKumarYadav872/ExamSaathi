@@ -1,8 +1,12 @@
 /** Talks to our API from the browser. */
 
+import { readEvents } from "./events";
+
 export type StudyDocument = {
   id: string;
   display_name: string;
+  size_bytes: number;
+  created_at: string;
   page_count: number;
   pages_with_text: number | null;
   status: "pending" | "processing" | "completed" | "failed";
@@ -35,15 +39,28 @@ export type Message = {
   role: "user" | "assistant";
   content: string;
   understood_as: string | null;
+  mode: AnswerMode | null;
   answer_status: "answered" | "partial" | "conflict" | "not_found" | null;
   source_type: "documents" | "web" | null;
+  /** Only for web answers: the answer from the documents that was not enough. */
+  web_answer_to: string | null;
   /** Only for web answers: exactly what the search service received. */
   web_query: string | null;
   citations: (DocumentCitation | WebCitation)[];
 };
 
+export type Conversation = { id: string; title: string; updated_at: string };
+
+export type Profile = { full_name: string; email: string; allow_web_search: boolean };
+
+/** What the server does right now. `reading` has the names of the documents or websites. */
+export type Step = {
+  stage: "understanding" | "searching" | "writing" | "checking" | "saving";
+  reading: string[];
+};
+
 export type Exchange = {
-  conversation: { id: string };
+  conversation: Conversation;
   question: Message;
   answer: Message;
   /** "ask": ask the student first. "allowed": their setting already allows it. */
@@ -77,24 +94,35 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(`${BASE}${path}`, init);
   } catch {
+    if (init.signal?.aborted) throw stopped();
     throw new ApiError(0, "NETWORK", "No connection. Check your internet and try again.");
   }
 }
 
+function stopped(): ApiError {
+  return new ApiError(0, "STOPPED", "Stopped.");
+}
+
 async function toError(response: Response): Promise<ApiError> {
-  const body: unknown = await response.json().catch(() => null);
+  return readError(response.status, await response.json().catch(() => null));
+}
+
+function readError(status: number, body: unknown): ApiError {
   const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
   if (error?.code === "VALIDATION_ERROR") {
     // The API names the fields in a technical way, such as "body.email".
-    return new ApiError(response.status, error.code, "Please check what you typed.");
+    return new ApiError(status, error.code, "Please check what you typed.");
   }
   return new ApiError(
-    response.status,
+    status,
     typeof error?.code === "string" ? error.code : "UNKNOWN",
-    typeof error?.message === "string"
-      ? error.message
-      : "Something went wrong. Please try again.",
+    typeof error?.message === "string" ? error.message : "Something went wrong. Please try again.",
   );
+}
+
+/** False after a reload. Then restoreSession() can help. */
+export function hasSession(): boolean {
+  return accessToken !== null;
 }
 
 /** Whose token this is. Only to compare: the API checks the signature, we cannot. */
@@ -166,6 +194,38 @@ function asJson(body: unknown): RequestInit {
   };
 }
 
+/** Reports every step, and returns the result of the last event. */
+async function follow<T>(
+  path: string,
+  body: unknown,
+  onStep: (step: Step) => void,
+  signal: AbortSignal,
+): Promise<T> {
+  const json = asJson(body);
+  const headers = { ...json.headers, Accept: "text/event-stream" };
+  const response = await call(path, { ...json, headers, signal });
+  // Without anything to wait for, such as an answer that exists already, it is normal JSON.
+  if (!response.headers.get("content-type")?.startsWith("text/event-stream")) {
+    return (await response.json()) as T;
+  }
+  try {
+    for await (const { name, data } of readEvents(response.body!)) {
+      const value: unknown = JSON.parse(data);
+      if (name === "status") onStep(value as Step);
+      if (name === "done") return value as T;
+      if (name === "error") throw readError(response.status, value);
+    }
+  } catch (reason) {
+    if (signal.aborted) throw stopped();
+    if (reason instanceof ApiError) throw reason;
+  }
+  throw new ApiError(
+    0,
+    "NETWORK",
+    "The connection was lost before the answer was complete. Please try again.",
+  );
+}
+
 export async function login(email: string, password: string): Promise<void> {
   const response = await send("/auth/login", asJson({ email, password }));
   if (!response.ok) throw await toError(response);
@@ -173,10 +233,7 @@ export async function login(email: string, password: string): Promise<void> {
 }
 
 export async function register(fullName: string, email: string, password: string): Promise<void> {
-  const response = await send(
-    "/auth/register",
-    asJson({ full_name: fullName, email, password }),
-  );
+  const response = await send("/auth/register", asJson({ full_name: fullName, email, password }));
   if (!response.ok) throw await toError(response);
   await login(email, password);
 }
@@ -209,6 +266,10 @@ export async function retryDocument(id: string): Promise<void> {
   await call(`/documents/${id}/retry`, { method: "POST" });
 }
 
+export async function renameDocument(id: string, name: string): Promise<void> {
+  await call(`/documents/${id}`, { ...asJson({ display_name: name }), method: "PATCH" });
+}
+
 export async function deleteDocument(id: string): Promise<void> {
   await call(`/documents/${id}`, { method: "DELETE" });
 }
@@ -219,36 +280,73 @@ export async function loadPdf(id: string): Promise<Blob> {
   return new Blob([await response.arrayBuffer()], { type: "application/pdf" });
 }
 
+type AskOptions = {
+  conversationId: string | null;
+  /** null: all documents. */
+  documentIds: string[] | null;
+  mode: AnswerMode;
+  onStep: (step: Step) => void;
+  /** Ends the work on the server too. Then nothing is saved. */
+  signal: AbortSignal;
+};
+
 /** Never searches the web, in no mode. That needs a second step: searchWeb(). */
-export async function ask(
-  question: string,
-  conversationId: string | null,
-  mode: AnswerMode,
-): Promise<Exchange> {
+export async function ask(question: string, options: AskOptions): Promise<Exchange> {
+  const { conversationId, documentIds, mode, onStep, signal } = options;
   const body = {
     question,
     mode,
     ...(conversationId ? { conversation_id: conversationId } : {}),
+    ...(documentIds ? { document_ids: documentIds } : {}),
   };
-  return (await (await call("/chat", asJson(body))).json()) as Exchange;
+  return follow<Exchange>("/chat", body, onStep, signal);
 }
 
 /**
  * Searches the web for the question of this answer. `permission` is true only after the student
  * clicked. Without it, the API checks the student's setting.
  */
-export async function searchWeb(answerId: string, permission: boolean): Promise<Message> {
-  const response = await call(`/chat/${answerId}/web-search`, asJson({ permission }));
-  return (await response.json()) as Message;
+export async function searchWeb(
+  answerId: string,
+  permission: boolean,
+  onStep: (step: Step) => void,
+  signal: AbortSignal,
+): Promise<Message> {
+  return follow<Message>(`/chat/${answerId}/web-search`, { permission }, onStep, signal);
 }
 
-export async function loadAllowWebSearch(): Promise<boolean> {
-  const response = await call("/users/me");
-  return ((await response.json()) as { allow_web_search: boolean }).allow_web_search;
+export async function listConversations(
+  limit: number,
+  offset = 0,
+): Promise<{ items: Conversation[]; total: number }> {
+  const response = await call(`/conversations?limit=${limit}&offset=${offset}`);
+  return (await response.json()) as { items: Conversation[]; total: number };
 }
 
-export async function saveAllowWebSearch(allow: boolean): Promise<void> {
-  await call("/users/me", { ...asJson({ allow_web_search: allow }), method: "PATCH" });
+export async function loadConversation(
+  id: string,
+): Promise<Conversation & { messages: Message[] }> {
+  const response = await call(`/conversations/${encodeURIComponent(id)}`);
+  return (await response.json()) as Conversation & { messages: Message[] };
+}
+
+export async function renameConversation(id: string, title: string): Promise<void> {
+  await call(`/conversations/${id}`, { ...asJson({ title }), method: "PATCH" });
+}
+
+export async function deleteConversation(id: string): Promise<void> {
+  await call(`/conversations/${id}`, { method: "DELETE" });
+}
+
+export async function loadProfile(): Promise<Profile> {
+  return (await (await call("/users/me")).json()) as Profile;
+}
+
+export async function saveProfile(
+  change: Partial<Pick<Profile, "full_name" | "allow_web_search">>,
+): Promise<Profile> {
+  const response = await call("/users/me", { ...asJson(change), method: "PATCH" });
+  return (await response.json()) as Profile;
 }
 
 /** Text that is safe and useful to show. */
