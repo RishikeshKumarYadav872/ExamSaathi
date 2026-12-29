@@ -64,6 +64,22 @@ test("passes on the question, but only the headers that the API needs", async ()
   expect(received.headers["x-forwarded-for"]).toBeUndefined();
 });
 
+test.each([
+  ["203.0.113.7", "203.0.113.7"],
+  // The visitor wrote the first address, and our proxy added the real one.
+  ["1.2.3.4, 203.0.113.7", "203.0.113.7"],
+  ["2001:db8::7", "2001:db8::7"],
+  ["203.0.113.7, not-an-address", undefined],
+  ["", undefined],
+])("behind our proxy, passes on the visitor's address (%s)", async (header, expected) => {
+  vi.stubEnv("BEHIND_PROXY", "true");
+  await forward(new Request(`${PAGE}/auth/login`, { headers: { "X-Forwarded-For": header } }), [
+    "auth",
+    "login",
+  ]);
+  expect(received.headers["x-forwarded-for"]).toBe(expected);
+});
+
 test("login cookies travel in both directions, other cookies do not", async () => {
   const cookie = "refresh_token=new; HttpOnly; Path=/api/v1/auth; SameSite=strict";
   reply.headers["Set-Cookie"] = [cookie];

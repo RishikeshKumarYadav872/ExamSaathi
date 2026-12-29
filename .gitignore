@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Python
 .venv/
@@ -23,3 +24,6 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Backups of a server: private data of students
+/backups/

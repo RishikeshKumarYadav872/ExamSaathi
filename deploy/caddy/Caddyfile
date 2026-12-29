@@ -1,0 +1,5 @@
+# Caddy gets a free certificate from Let's Encrypt for this address, renews it, and sends
+# http:// visitors to https://. It replaces any X-Forwarded-For that a visitor made up.
+{$SITE_ADDRESS} {
+	reverse_proxy frontend:3000
+}

@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 import { getBackendUrl } from "./backend-url";
 
 /**
@@ -42,6 +44,18 @@ function readCookie(header: string | null): string | undefined {
     .find((part) => part.startsWith(`${COOKIE_NAME}=`));
 }
 
+/**
+ * The visitor's address, so that the API can count failed logins for each visitor on their own.
+ *
+ * Anyone can write any address into this header. So it counts only when we run behind our own
+ * proxy (docker-compose.prod.yml), and only the last address, which that proxy wrote itself.
+ */
+function readVisitorAddress(request: Request): string | undefined {
+  if (process.env.BEHIND_PROXY !== "true") return undefined;
+  const address = request.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  return address && isIP(address) ? address : undefined;
+}
+
 export async function forward(request: Request, path: string[]): Promise<Response> {
   // "." and ".." would leave /api/v1, for example to reach /docs.
   const isSafe = path.every((part) => part !== "" && part !== "." && part !== "..");
@@ -59,6 +73,8 @@ export async function forward(request: Request, path: string[]): Promise<Respons
   }
   const cookie = path[0] === "auth" ? readCookie(request.headers.get("cookie")) : undefined;
   if (cookie) headers.set("cookie", cookie);
+  const visitor = readVisitorAddress(request);
+  if (visitor) headers.set("x-forwarded-for", visitor);
 
   const init: RequestInit & { duplex: "half" } = {
     method: request.method,

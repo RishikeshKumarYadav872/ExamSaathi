@@ -38,8 +38,28 @@ def test_example_jwt_secret_is_rejected_only_in_production(monkeypatch: pytest.M
     monkeypatch.setenv("ENVIRONMENT", "development")
     _settings()
     monkeypatch.setenv("ENVIRONMENT", "production")
-    with pytest.raises(ValidationError, match="example value"):
+    with pytest.raises(ValidationError, match="jwt_secret is still the example value"):
         _settings()
+
+
+@pytest.mark.parametrize(
+    ("name", "unsafe", "message"),
+    [
+        ("DATABASE_URL", "postgresql+psycopg://user:changethispassword@db/x", "database password"),
+        ("ALLOWED_ORIGINS", "https://study.example,http://study.example", "https://"),
+    ],
+)
+def test_unsafe_settings_are_rejected_only_in_production(
+    monkeypatch: pytest.MonkeyPatch, name: str, unsafe: str, message: str
+) -> None:
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://study.example")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    _settings()
+    monkeypatch.setenv(name, unsafe)
+    with pytest.raises(ValidationError, match=message):
+        _settings()
+    monkeypatch.setenv("ENVIRONMENT", "development")
+    _settings()
 
 
 @pytest.mark.parametrize(("size", "overlap"), [("600", "60"), ("100", "100")])
