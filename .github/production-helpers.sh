@@ -25,5 +25,5 @@ upload() {
   done
   return 1
 }
-names() { ask "$api/documents?limit=100" -H "$auth" | jq -c '[.items[].name] | sort'; }
+names() { ask "$api/documents?limit=100" -H "$auth" | jq -c '[.items[].display_name] | sort'; }
 sql() { docker compose exec -T db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -Atc \"$1\""; }
