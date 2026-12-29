@@ -11,9 +11,10 @@ from sqlalchemy.orm import Session
 
 from app.api.v1 import search as search_api
 from app.core.config import get_settings
+from app.core.database import get_engine
 from app.core.rate_limit import RateLimit
 from app.models import Document, DocumentChunk, ProcessingJob
-from app.providers import embeddings
+from app.providers import embeddings, reranker
 from app.repositories import chunks as chunks_repository
 from app.services import processing
 from tests.integration.conftest import bearer, login, register
@@ -101,16 +102,22 @@ def _library(client: TestClient, session: Session) -> tuple[Student, dict[str, s
 
 # Measured when this test was written. These questions avoid the words of the books on purpose,
 # so keyword search cannot help here and even does a little harm: "data" also fits other pages.
-@pytest.mark.parametrize(("keywords", "worst", "first"), [(False, 3, 9), (True, 4, 8)])
+# The reranker repairs that.
+@pytest.mark.parametrize(
+    ("keywords", "candidates", "worst", "first"),
+    [(False, 0, 3, 9), (True, 0, 4, 8), (True, 10, 2, 10)],
+)
 def test_known_questions_find_the_right_page(
     client: TestClient,
     session: Session,
     monkeypatch: pytest.MonkeyPatch,
     keywords: bool,
+    candidates: int,
     worst: int,
     first: int,
 ) -> None:
     monkeypatch.setattr(get_settings(), "keyword_search", keywords)
+    monkeypatch.setattr(get_settings(), "rerank_candidates", candidates)
     student, _ = _library(client, session)
     places = []
     for question, book, page in QUESTIONS:
@@ -155,15 +162,15 @@ MANUAL = [
 def test_an_exact_code_is_found(client: TestClient, session: Session) -> None:
     """These sentences mean almost the same. Only the exact words can tell them apart.
 
-    First in the keyword list can still be second in the end, if another page is first by
-    meaning. Search by meaning alone puts three of the five codes in third place."""
+    First in the keyword list can still be a little lower in the end, because the search by
+    meaning and the reranker cannot read codes."""
     student = Student(client)
     student.upload("manual.pdf", MANUAL)
     _process_all(session)
     for page, text_ in enumerate(MANUAL, start=1):
         code = text_.split(":")[0].removeprefix("Error E-")
         results = student.results(f"What does E{code} mean?")
-        assert page in [result["page_number"] for result in results[:2]], code
+        assert page in [result["page_number"] for result in results[:3]], code
 
 
 def test_keyword_search_can_be_switched_off(
@@ -171,10 +178,41 @@ def test_keyword_search_can_be_switched_off(
 ) -> None:
     student, _ = _library(client, session)
     monkeypatch.setattr(get_settings(), "keyword_search", False)
+    monkeypatch.setattr(get_settings(), "rerank_candidates", 0)
     monkeypatch.setattr(chunks_repository, "count_words", None)  # It is not even called.
     results = student.results("How does the CPU share its time fairly?")
     values = [result["similarity"] for result in results]
     assert values == sorted(values, reverse=True)
+
+
+def test_asking_for_fewer_results_gives_the_same_first_ones(
+    client: TestClient, session: Session
+) -> None:
+    """The reranker must read all its candidates, even if the student wants only one result."""
+    student, _ = _library(client, session)
+    for question, _, _ in QUESTIONS:
+        assert student.results(question, limit=1) == student.results(question, limit=10)[:1]
+
+
+def test_no_database_connection_is_held_while_a_model_works(
+    client: TestClient, session: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    student, _ = _library(client, session)
+    in_use = []
+
+    def watch(model: Any, name: str) -> None:
+        real = getattr(model, name)
+
+        def watched(*args: Any) -> Any:
+            in_use.append((name, get_engine().pool.checkedout()))  # type: ignore[attr-defined]
+            return real(*args)
+
+        monkeypatch.setattr(model, name, watched)
+
+    watch(embeddings, "embed_query")
+    watch(reranker, "score")
+    assert len(student.results("What is DNS?", limit=30)) == 12  # More than are reranked.
+    assert in_use == [("embed_query", 0), ("score", 0)]
 
 
 def test_words_are_counted_in_the_selected_documents_only(

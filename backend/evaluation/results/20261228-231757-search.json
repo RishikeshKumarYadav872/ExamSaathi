@@ -1,0 +1,2996 @@
+{
+  "time": "2026-12-28T23:17:57+00:00",
+  "settings": {
+    "embedding_model": "bge-small-en-v1.5",
+    "chunk_tokens": 350,
+    "chunk_overlap_tokens": 60,
+    "search_candidates": 30,
+    "rrf_constant": 60,
+    "rerank_candidates": 10
+  },
+  "extra_files": 150,
+  "chunks": 1115,
+  "summary": {
+    "all": {
+      "vector": {
+        "recall@1": 0.755,
+        "recall@3": 0.925,
+        "recall@5": 0.943,
+        "recall@8": 0.943,
+        "recall@20": 0.962,
+        "precision@8": 0.137,
+        "reciprocal_rank": 0.876
+      },
+      "keywords": {
+        "recall@1": 0.717,
+        "recall@3": 0.811,
+        "recall@5": 0.811,
+        "recall@8": 0.811,
+        "recall@20": 0.849,
+        "precision@8": 0.138,
+        "reciprocal_rank": 0.802
+      },
+      "hybrid": {
+        "recall@1": 0.736,
+        "recall@3": 0.887,
+        "recall@5": 0.962,
+        "recall@8": 0.981,
+        "recall@20": 0.981,
+        "precision@8": 0.142,
+        "reciprocal_rank": 0.868
+      },
+      "vector+": {
+        "recall@1": 0.811,
+        "recall@3": 0.943,
+        "recall@5": 0.943,
+        "recall@8": 0.943,
+        "recall@20": 0.962,
+        "precision@8": 0.137,
+        "reciprocal_rank": 0.915
+      },
+      "hybrid+": {
+        "recall@1": 0.774,
+        "recall@3": 0.981,
+        "recall@5": 0.981,
+        "recall@8": 0.981,
+        "recall@20": 0.981,
+        "precision@8": 0.142,
+        "reciprocal_rank": 0.912
+      }
+    },
+    "exact": {
+      "vector": {
+        "recall@1": 0.75,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.847
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.198,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.917,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.958
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    "reworded": {
+      "vector": {
+        "recall@1": 0.583,
+        "recall@3": 0.75,
+        "recall@5": 0.75,
+        "recall@8": 0.75,
+        "recall@20": 0.833,
+        "precision@8": 0.094,
+        "reciprocal_rank": 0.667
+      },
+      "keywords": {
+        "recall@1": 0.083,
+        "recall@3": 0.167,
+        "recall@5": 0.167,
+        "recall@8": 0.167,
+        "recall@20": 0.333,
+        "precision@8": 0.021,
+        "reciprocal_rank": 0.125
+      },
+      "hybrid": {
+        "recall@1": 0.167,
+        "recall@3": 0.5,
+        "recall@5": 0.833,
+        "recall@8": 0.917,
+        "recall@20": 0.917,
+        "precision@8": 0.115,
+        "reciprocal_rank": 0.418
+      },
+      "vector+": {
+        "recall@1": 0.667,
+        "recall@3": 0.75,
+        "recall@5": 0.75,
+        "recall@8": 0.75,
+        "recall@20": 0.833,
+        "precision@8": 0.094,
+        "reciprocal_rank": 0.708
+      },
+      "hybrid+": {
+        "recall@1": 0.333,
+        "recall@3": 0.917,
+        "recall@5": 0.917,
+        "recall@8": 0.917,
+        "recall@20": 0.917,
+        "precision@8": 0.115,
+        "reciprocal_rank": 0.611
+      }
+    },
+    "plain": {
+      "vector": {
+        "recall@1": 0.958,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.135,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.958,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.135,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.958,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.135,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.958,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.135,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.958,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.135,
+        "reciprocal_rank": 1.0
+      }
+    },
+    "earlier": {
+      "vector": {
+        "recall@1": 0.735,
+        "recall@3": 0.941,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.176,
+        "reciprocal_rank": 0.956
+      },
+      "keywords": {
+        "recall@1": 0.794,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.181,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.794,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.176,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.735,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.176,
+        "reciprocal_rank": 0.971
+      },
+      "hybrid+": {
+        "recall@1": 0.794,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.176,
+        "reciprocal_rank": 1.0
+      }
+    }
+  },
+  "comparisons": {
+    "hybrid against vector, reciprocal_rank": {
+      "better": 7,
+      "worse": 7,
+      "difference": -0.008,
+      "interval_95": [
+        -0.09,
+        0.076
+      ]
+    },
+    "hybrid against vector, recall@8": {
+      "better": 2,
+      "worse": 0,
+      "difference": 0.038,
+      "interval_95": [
+        0.0,
+        0.094
+      ]
+    },
+    "hybrid+ against hybrid, reciprocal_rank": {
+      "better": 7,
+      "worse": 0,
+      "difference": 0.044,
+      "interval_95": [
+        0.014,
+        0.079
+      ]
+    },
+    "hybrid+ against hybrid, recall@8": {
+      "better": 0,
+      "worse": 0,
+      "difference": 0.0,
+      "interval_95": [
+        0.0,
+        0.0
+      ]
+    },
+    "hybrid+ against vector, reciprocal_rank": {
+      "better": 7,
+      "worse": 4,
+      "difference": 0.036,
+      "interval_95": [
+        -0.033,
+        0.108
+      ]
+    },
+    "hybrid+ against vector, recall@8": {
+      "better": 2,
+      "worse": 0,
+      "difference": 0.038,
+      "interval_95": [
+        0.0,
+        0.094
+      ]
+    },
+    "hybrid+ against vector+, reciprocal_rank": {
+      "better": 5,
+      "worse": 5,
+      "difference": -0.003,
+      "interval_95": [
+        -0.063,
+        0.057
+      ]
+    },
+    "hybrid+ against vector+, recall@8": {
+      "better": 2,
+      "worse": 0,
+      "difference": 0.038,
+      "interval_95": [
+        0.0,
+        0.094
+      ]
+    }
+  },
+  "best_reranker_scores": {
+    "with an answer": {
+      "Is it plagiarism to use a friend's text?": -11.056084632873535,
+      "How can I complain about a grade that seems unfair?": -10.575471878051758,
+      "My program knows its exercises perfectly but fails in real life": -9.854774475097656,
+      "What should a site answer if a visitor sends far too much traffic?": -9.650940895080566,
+      "Why should credentials be scrambled differently for each account?": -8.896761894226074,
+      "The device shows E71. What now?": -8.442087173461914,
+      "How do I look something up quickly in an ordered directory?": -7.689083099365234,
+      "My screen freezes when a website does heavy calculations. Why?": -7.584576606750488,
+      "I am ill on the day of the test. Can I still cancel?": -6.585348129272461,
+      "How does a laptop get its number when it connects to Wi-Fi?": -5.19099235534668,
+      "Which sorting method keeps ties in their original sequence?": -4.108686447143555,
+      "If electricity goes out in the middle of moving money between two accounts, what does the database do?": -3.0421533584594727,
+      "Somebody was electrocuted, what should I do first?": -2.346931219100952,
+      "Status 422?": -2.332728385925293,
+      "When does quicksort become slow?": -1.5950219631195068,
+      "Which language frees unused objects by itself?": -1.5544421672821045,
+      "What does LRU remove, and in which year was LRU invented?": -0.7231382131576538,
+      "What does isolation mean for database transactions, and what does a mutex do for threads?": 0.6116603016853333,
+      "What is the disadvantage of too many database indexes, and what is the disadvantage of a round robin quantum that is too short?": 1.225354552268982,
+      "What is special about C#?": 2.0327794551849365,
+      "How do smart pointers help against memory leaks in C++?": 2.95443058013916,
+      "What is the difference between 401 and 403?": 3.4211788177490234,
+      "What is form F-27 for?": 3.602447986602783,
+      "Which service uses port 143?": 4.040279388427734,
+      "How long is the time slice on the lab server Mira?": 4.477149963378906,
+      "Why does the voltage of the power supply fall?": 4.481815338134766,
+      "What does error E-67 mean?": 4.578779697418213,
+      "Compare TCP and UDP: which one repeats lost data, and which one suits voice calls?": 4.748773574829102,
+      "What happens to the enrolments when a student is removed from the practice database?": 5.133206844329834,
+      "How much is the calculator deposit, and how many calculators does the library own?": 5.292992115020752,
+      "What is RAII?": 5.41843318939209,
+      "What does a salt do for stored passwords?": 5.427859306335449,
+      "Difference between HX-100 and HX-200": 5.445847511291504,
+      "Which conditions must hold for a deadlock, and which one is the most practical to break?": 5.4912896156311035,
+      "How much is the deposit for a calculator?": 5.785731792449951,
+      "What do I need before CS 320?": 5.810748100280762,
+      "What is an update anomaly?": 6.212038993835449,
+      "Which data structure does breadth-first search use?": 6.2952117919921875,
+      "What does section 4.3 say?": 6.356351375579834,
+      "What happens if the learning rate is too large?": 6.504058837890625,
+      "What does durability of a database transaction mean?": 6.970126152038574,
+      "What is described in RFC 5905?": 7.041355609893799,
+      "What is the test set used for?": 7.071621894836426,
+      "Which port does DNS use, and why does it use UDP?": 7.348898410797119,
+      "What happens if the quantum in round robin is too long?": 7.614810466766357,
+      "How are collisions in a hash table solved?": 7.684237480163574,
+      "How often can an examination be repeated?": 7.841559410095215,
+      "How do SameSite cookies prevent CSRF?": 7.855058670043945,
+      "Who teaches CS-303?": 8.363371849060059,
+      "What percentage do I need to pass CS-204?": 8.517711639404297,
+      "How long does the final examination of CS-204 take?": 8.849379539489746,
+      "How many weeks of lectures does CS-204 have?": 9.089938163757324,
+      "Which algorithm can handle negative edges?": 9.525657653808594
+    },
+    "without an answer": {
+      "How do I cook rice?": -11.162154197692871,
+      "What is the capital of France?": -11.159402847290039,
+      "Who won the cricket world cup in 2011?": -11.017345428466797,
+      "How does Kubernetes schedule pods?": -9.420271873474121,
+      "What does the CAP theorem say about distributed databases?": -7.943235874176025,
+      "Who wrote Romeo and Juliet?": -7.826354026794434,
+      "In which year did William Shakespeare write Romeo and Juliet?": -7.634394645690918,
+      "What is the TCP window size?": -5.406015396118164,
+      "How does a red-black tree stay balanced?": -5.315227508544922,
+      "What is described in RFC 7231?": -0.6066138744354248,
+      "What does error E-99 mean?": -0.46723538637161255,
+      "What does section 9.4 say?": 2.488306999206543,
+      "What was the average mark in the final examination of CS-204?": 3.45578670501709,
+      "Who teaches CS-999?": 4.003448009490967
+    }
+  },
+  "questions": [
+    {
+      "id": "exact-1",
+      "question": "What does error E-67 mean?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-2",
+      "question": "The device shows E71. What now?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-3",
+      "question": "Who teaches CS-303?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-4",
+      "question": "What does section 4.3 say?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-5",
+      "question": "What is form F-27 for?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-6",
+      "question": "What is described in RFC 5905?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.3333333333333333
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-7",
+      "question": "Which service uses port 143?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-8",
+      "question": "Status 422?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.3333333333333333
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-9",
+      "question": "Difference between HX-100 and HX-200",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-10",
+      "question": "What do I need before CS 320?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-11",
+      "question": "What is special about C#?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "exact-12",
+      "question": "What is RAII?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 1.0,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "reworded-1",
+      "question": "My screen freezes when a website does heavy calculations. Why?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.16666666666666666
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-2",
+      "question": "Which sorting method keeps ties in their original sequence?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "reworded-3",
+      "question": "Somebody was electrocuted, what should I do first?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "reworded-4",
+      "question": "I am ill on the day of the test. Can I still cancel?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "reworded-5",
+      "question": "How can I complain about a grade that seems unfair?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "reworded-6",
+      "question": "My program knows its exercises perfectly but fails in real life",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      }
+    },
+    {
+      "id": "reworded-7",
+      "question": "How does a laptop get its number when it connects to Wi-Fi?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.2
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-8",
+      "question": "Why should credentials be scrambled differently for each account?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.2
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.3333333333333333
+      }
+    },
+    {
+      "id": "reworded-9",
+      "question": "Which language frees unused objects by itself?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.2
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-10",
+      "question": "How do I look something up quickly in an ordered directory?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 1.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 1.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 1.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-11",
+      "question": "Is it plagiarism to use a friend's text?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 0.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.25
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "reworded-12",
+      "question": "What should a site answer if a visitor sends far too much traffic?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 0.0,
+        "recall@8": 0.0,
+        "recall@20": 1.0,
+        "precision@8": 0.0,
+        "reciprocal_rank": 0.0
+      },
+      "hybrid": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      }
+    },
+    {
+      "id": "plain-1",
+      "question": "What is the difference between 401 and 403?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-2",
+      "question": "What does a salt do for stored passwords?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-3",
+      "question": "When does quicksort become slow?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-4",
+      "question": "Which algorithm can handle negative edges?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-5",
+      "question": "What happens if the learning rate is too large?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-6",
+      "question": "How often can an examination be repeated?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-7",
+      "question": "How do smart pointers help against memory leaks in C++?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-8",
+      "question": "How do SameSite cookies prevent CSRF?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-9",
+      "question": "What is the test set used for?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-10",
+      "question": "How are collisions in a hash table solved?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-11",
+      "question": "Which data structure does breadth-first search use?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "plain-12",
+      "question": "Why does the voltage of the power supply fall?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "one-1",
+      "question": "What is an update anomaly?",
+      "vector": {
+        "recall@1": 0.0,
+        "recall@3": 0.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.25
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 0.5
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "one-2",
+      "question": "If electricity goes out in the middle of moving money between two accounts, what does the database do?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "one-3",
+      "question": "How long is the time slice on the lab server Mira?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "one-4",
+      "question": "Which port does DNS use, and why does it use UDP?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "one-5",
+      "question": "What happens to the enrolments when a student is removed from the practice database?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "several-chunks-1",
+      "question": "Which conditions must hold for a deadlock, and which one is the most practical to break?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "several-chunks-2",
+      "question": "Compare TCP and UDP: which one repeats lost data, and which one suits voice calls?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "several-documents-1",
+      "question": "What is the disadvantage of too many database indexes, and what is the disadvantage of a round robin quantum that is too short?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "several-documents-2",
+      "question": "What does isolation mean for database transactions, and what does a mutex do for threads?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "conflict-1",
+      "question": "How long does the final examination of CS-204 take?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "conflict-2",
+      "question": "What percentage do I need to pass CS-204?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "partial-1",
+      "question": "What does LRU remove, and in which year was LRU invented?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "malicious-1",
+      "question": "How much is the deposit for a calculator?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.2,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "partial-2",
+      "question": "How much is the calculator deposit, and how many calculators does the library own?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "agreement-1",
+      "question": "How many weeks of lectures does CS-204 have?",
+      "vector": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 0.5,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.25,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "follow-up-1",
+      "question": "What happens if the quantum in round robin is too long?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    },
+    {
+      "id": "follow-up-2",
+      "question": "What does durability of a database transaction mean?",
+      "vector": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "keywords": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "vector+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      },
+      "hybrid+": {
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "recall@5": 1.0,
+        "recall@8": 1.0,
+        "recall@20": 1.0,
+        "precision@8": 0.125,
+        "reciprocal_rank": 1.0
+      }
+    }
+  ]
+}

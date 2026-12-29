@@ -1,0 +1,168 @@
+{
+  "time": "2026-12-28T23:11:52+00:00",
+  "chunks": 1115,
+  "reranker": "ms-marco-MiniLM-L6-v2",
+  "questions": {
+    "search": {
+      "means": {
+        "recall@3": 0.887,
+        "recall@8": 0.981,
+        "reciprocal_rank": 0.868,
+        "reciprocal_rank exact": 1.0,
+        "reciprocal_rank reworded": 0.418
+      },
+      "against the search alone": {
+        "recall@3": {
+          "better": 0,
+          "worse": 0,
+          "difference": 0.0,
+          "interval_95": [
+            0.0,
+            0.0
+          ]
+        },
+        "reciprocal_rank": {
+          "better": 0,
+          "worse": 0,
+          "difference": 0.0,
+          "interval_95": [
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "alone 10": {
+      "means": {
+        "recall@3": 0.981,
+        "recall@8": 0.981,
+        "reciprocal_rank": 0.912,
+        "reciprocal_rank exact": 0.917,
+        "reciprocal_rank reworded": 0.694
+      },
+      "against the search alone": {
+        "recall@3": {
+          "better": 5,
+          "worse": 0,
+          "difference": 0.094,
+          "interval_95": [
+            0.019,
+            0.189
+          ]
+        },
+        "reciprocal_rank": {
+          "better": 7,
+          "worse": 4,
+          "difference": 0.044,
+          "interval_95": [
+            -0.02,
+            0.115
+          ]
+        }
+      }
+    },
+    "together 10": {
+      "means": {
+        "recall@3": 0.981,
+        "recall@8": 0.981,
+        "reciprocal_rank": 0.912,
+        "reciprocal_rank exact": 1.0,
+        "reciprocal_rank reworded": 0.611
+      },
+      "against the search alone": {
+        "recall@3": {
+          "better": 5,
+          "worse": 0,
+          "difference": 0.094,
+          "interval_95": [
+            0.019,
+            0.189
+          ]
+        },
+        "reciprocal_rank": {
+          "better": 7,
+          "worse": 0,
+          "difference": 0.044,
+          "interval_95": [
+            0.014,
+            0.079
+          ]
+        }
+      }
+    },
+    "alone 20": {
+      "means": {
+        "recall@3": 0.962,
+        "recall@8": 0.981,
+        "reciprocal_rank": 0.907,
+        "reciprocal_rank exact": 0.917,
+        "reciprocal_rank reworded": 0.674
+      },
+      "against the search alone": {
+        "recall@3": {
+          "better": 5,
+          "worse": 1,
+          "difference": 0.075,
+          "interval_95": [
+            0.0,
+            0.17
+          ]
+        },
+        "reciprocal_rank": {
+          "better": 7,
+          "worse": 4,
+          "difference": 0.039,
+          "interval_95": [
+            -0.025,
+            0.11
+          ]
+        }
+      }
+    },
+    "together 20": {
+      "means": {
+        "recall@3": 0.981,
+        "recall@8": 0.981,
+        "reciprocal_rank": 0.921,
+        "reciprocal_rank exact": 1.0,
+        "reciprocal_rank reworded": 0.653
+      },
+      "against the search alone": {
+        "recall@3": {
+          "better": 5,
+          "worse": 0,
+          "difference": 0.094,
+          "interval_95": [
+            0.019,
+            0.189
+          ]
+        },
+        "reciprocal_rank": {
+          "better": 7,
+          "worse": 1,
+          "difference": 0.053,
+          "interval_95": [
+            0.014,
+            0.099
+          ]
+        }
+      }
+    }
+  },
+  "codes": {
+    "What does error E-{} mean?": {
+      "search": 40,
+      "alone 10": 40,
+      "together 10": 40,
+      "alone 20": 40,
+      "together 20": 40
+    },
+    "E{}": {
+      "search": 40,
+      "alone 10": 35,
+      "together 10": 40,
+      "alone 20": 32,
+      "together 20": 39
+    }
+  }
+}

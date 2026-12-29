@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     max_documents_per_user: int = Field(default=50, gt=0)
 
     # Filled by scripts/download_model.py.
-    embedding_model_dir: Path = Path("../models/bge-small-en-v1.5")
+    models_dir: Path = Path("../models")
 
     # Chunk sizes, counted in the embedding model's own tokens. It reads at most 512, and
     # adds 2 of its own.
@@ -62,6 +62,9 @@ class Settings(BaseSettings):
     search_candidates: int = Field(default=30, ge=30, le=200)
     # Reciprocal Rank Fusion: a higher value makes the first positions less important.
     rrf_constant: int = Field(default=60, ge=1)
+    # A second model reads this many of the best results again and helps to order them. 0 = off.
+    # Each passage costs time, because this cannot be prepared in advance.
+    rerank_candidates: int = Field(default=10, ge=0, le=100)
 
     # How many passages Gemini gets to read for one question.
     answer_passages: int = Field(default=8, ge=1, le=30)

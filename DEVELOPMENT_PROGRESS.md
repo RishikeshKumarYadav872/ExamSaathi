@@ -13,8 +13,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
 | 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
 | First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); not yet tried by hand with the real API |
-| 8. Hybrid retrieval | **Waiting for approval:** built, tested and measured |
-| 9. Reranking | Not started |
+| 8. Hybrid retrieval | Approved (2026-12-29) |
+| 9. Reranking | **Waiting for approval:** built, tested and measured |
 | 10. Web search fallback | Not started |
 | 11. Frontend and chat | Not started |
 | 12. Learning features | Not started |
@@ -391,4 +391,59 @@ Details and limits: [6.4](docs/06-testing-evaluation.md) and [3.4](docs/03-datab
 - With 15,000 chunks, keyword search needs about half a second, and sometimes more than one. Typical libraries are far smaller.
 - Word endings and ignored words are for English only. Hindi words are split wrongly, because vowel signs are not letters for our rule.
 - We wrote the documents and questions ourselves.
+- Still not tried with the real Gemini.
+
+## Phase 9 (2026-12-29)
+
+### Built
+
+- A second local model, `ms-marco-MiniLM-L6-v2`, reads the question together with each of the 10 best results.
+- Its order and the order of the search are combined with RRF. The model does not decide alone, because it is weak at codes.
+- If the model fails, the search order is used and the problem is logged, without any text of the student.
+- One new setting: `RERANK_CANDIDATES` (0 switches it off).
+- The download script gets both models and refuses a file with a wrong fingerprint.
+- A script that compares ways of reranking, a speed benchmark, and 10 questions that our documents cannot answer.
+- Docker builds the backend image once instead of three times.
+
+No new package.
+
+### Tested
+
+[CI run 52453874788](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52453874788):
+
+| Check | Result |
+|---|---|
+| Backend unit tests | 337 passed |
+| Tests with real PostgreSQL and Redis | 184 passed |
+| The whole system in Docker, with both models and a fake Gemini | Passed |
+
+**Can the tests fail?** We broke the code in 24 ways, one at a time. At first 22 were caught. We added tests for the other two, and they are caught now.
+
+**Mistakes found on the way:**
+
+- The usual recipe, where the reranker decides alone, lost the right page for 5 of 40 error codes. So we combine both orders.
+- The Docker test ran out of disk space on GitHub. The same image was built three times and downloaded packages were kept twice, so Phase 8 was already close to the limit.
+
+### Measured
+
+Details and limits: [6.4](docs/06-testing-evaluation.md).
+
+| What | Without reranker | With reranker |
+|---|---|---|
+| Evidence among the best 8 (both libraries) | 98.1% | 98.1% |
+| Evidence among the best 3, small library (77 passages) | 90.6% | 96.2% |
+| Evidence among the best 3, larger library (1,115) | 88.7% | 98.1% |
+| MRR, larger library | 0.868 | 0.912 |
+| Extra time for each question | | about 0.6 s |
+| Memory of the API in Docker, after a few short requests | 479 MB | 496 MB |
+| Backend image | 2.58 GB | 2.76 GB |
+
+### Known limitations
+
+- **Better order, but not more evidence.** Gemini reads 8 passages and gets the same evidence as before. Whether its answers improve is unknown until we can ask the real Gemini.
+- We chose the method and the number 10 after seeing results on the same questions, so the gain is probably a little too optimistic.
+- In the small library, meaning plus reranker without keyword search gives a better order. Keyword search stays, because in the larger library it finds the evidence for 2 more questions. That is weak proof.
+- The planned "Gate 1" (stop early if the best score is low) is **not built**. We measured it, and no limit separates questions with and without an answer.
+- Many questions at the same moment share the processor and will wait longer. Not measured yet (Phase 14).
+- English only.
 - Still not tried with the real Gemini.

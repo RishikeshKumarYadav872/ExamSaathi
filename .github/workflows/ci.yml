@@ -47,8 +47,8 @@ jobs:
       - uses: actions/cache@v6.1.0
         with:
           path: models
-          key: model-${{ hashFiles('backend/scripts/download_model.py') }}
-      - name: Get the embedding model
+          key: models-${{ hashFiles('backend/scripts/download_model.py') }}
+      - name: Get the local models
         # Also checks the fingerprints of cached files.
         run: uv run python scripts/download_model.py
       - run: uv run ruff check .
@@ -218,6 +218,7 @@ jobs:
       - name: Show image size and memory use
         run: |
           docker image ls --format '{{.Repository}} {{.Size}}' | grep examsaathi
+          df -h /
           docker stats --no-stream --format '{{.Name}} {{.MemUsage}}'
       - name: Show logs if something failed
         if: failure()

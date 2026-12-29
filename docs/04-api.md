@@ -1,6 +1,6 @@
 # 4. API Specification
 
-Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 8). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
+Status: health, authentication, profile, document, search and chat endpoints are built (Phases 1 to 9). The rest is a plan. FastAPI generates live documentation at `/docs` from the code. If they ever differ, the code wins and this file gets fixed.
 
 The web page does not call the API directly. It calls its own address, `http://localhost:3000/api/v1/...`, and its server passes the request on. [Security 5.1](05-security.md) explains why.
 
@@ -61,7 +61,7 @@ Upload itself can fail with:
 
 ### Search **+**
 
-`POST /search` finds the passages that fit a question best, by meaning and by exact words. It writes no answer; that is `POST /chat`.
+`POST /search` finds the passages that fit a question best, by meaning and by exact words, and lets a second model improve the order. It writes no answer; that is `POST /chat`.
 
 ```json
 { "question": "How do I avoid duplicate data?", "document_ids": ["uuid"], "limit": 10 }

@@ -1,6 +1,6 @@
 # 1. System Architecture
 
-Status: approved. Phases 1 to 8 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
+Status: approved. Phases 1 to 9 and a first simple page are built. See [DEVELOPMENT_PROGRESS.md](../DEVELOPMENT_PROGRESS.md).
 
 ## 1.1 The idea in one minute
 
@@ -88,7 +88,7 @@ Versions were checked on PyPI, npm and Docker Hub on 2026-12-28. Exact pins are 
 | **SQLAlchemy 2 + Alembic** | Typed queries, versioned schema changes | Learning curve |
 | **Celery + Redis** | Standard Python job queue with retries | Celery's normal worker mode does not support Windows, so the worker runs in Docker |
 | **`BAAI/bge-small-en-v1.5`** embeddings | 384 dimensions, 33M parameters, MIT licence, runs on a CPU | **English only**; reads at most 512 tokens |
-| **`cross-encoder/ms-marco-MiniLM-L6-v2`** reranker | 23M parameters, Apache-2.0, CPU-friendly | Trained on web search, so its benefit on study notes must be measured |
+| **`cross-encoder/ms-marco-MiniLM-L6-v2`** reranker | 23M parameters, Apache-2.0, CPU-friendly | Trained on web search and weak at codes, so it does not decide the order alone ([measured](06-testing-evaluation.md)) |
 | **`pypdfium2`** extraction | Permissive licence, uses the PDF engine from Chrome | PyMuPDF is excellent, but AGPL: its terms would affect a closed-source version |
 | **Gemini** via `google-genai` | Your choice; has a free tier | See 1.5 |
 | **JWT + Argon2id** | Standard token auth, modern password hashing | See the [security document](05-security.md) |
@@ -119,7 +119,7 @@ Built in Phase 8. A test compares our scores with `rank-bm25`, which is installe
 | **TypeScript 6.0**, not 7 | The Next.js lint tools need a version below 6.1 |
 | **`tokenizers` below 0.24**, not 1.0 (Phase 4) | The `transformers` library, needed in Phase 5, does not accept 1.0 yet |
 | **The CPU version of PyTorch** (Phase 5) | The normal Linux version also downloads graphics card libraries that we cannot use, and they take several GB |
-| **The model file is not in Git**, but its fingerprint is (Phase 5) | 133 MB is too big for Git. The download script accepts only files with the right SHA-256, so a changed model is refused |
+| **The model files are not in Git**, but their fingerprints are (Phases 5 and 9) | 133 and 91 MB are too big for Git. The download script accepts only files with the right SHA-256, so a changed model is refused |
 | **Google's Interactions API**, not `generateContent` (Phase 6) | Google recommends it for new projects and calls the other one legacy |
 | **No `temperature` setting** (Phase 6) | New Gemini models ignore it. So the same question can get different words each time |
 | **`celery[redis]`**, not only `celery` | Without the extra, a package the worker needs is missing in production. Test tools hid this; CI now checks it |
@@ -177,7 +177,7 @@ ExamSaathi/
 
 ## 1.7 Running costs to expect
 
-Loading PyTorch and both models will probably need more than the 512 MB of a free Render service (to be measured in Phase 9). At current Render prices:
+PyTorch and both models do not fit safely into the 512 MB of a free Render service. In Docker, the API used 496 MB and the worker 557 MB after a few short requests (measured in Phase 9), and long passages need more. At current Render prices:
 
 | Part | Plan | Per month |
 |---|---|---|

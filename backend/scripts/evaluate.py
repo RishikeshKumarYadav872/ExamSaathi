@@ -38,12 +38,14 @@ from app.repositories.chunks import SearchHit, WordMatch  # noqa: E402
 from app.services.answering import AnswerStatus, write_answer  # noqa: E402
 from app.services.model_calls import Usage  # noqa: E402
 from app.services.ranking import best_first, bm25, fuse  # noqa: E402
+from app.services.search import rerank  # noqa: E402
 from app.services.understanding import ChatLine, understand  # noqa: E402
 from app.services.verification import Statement, check, locate  # noqa: E402
 
 FOLDER = Path(__file__).parents[1] / "evaluation"
 
-Method = Literal["vector", "keywords", "hybrid"]
+# "+": with the reranker.
+Method = Literal["vector", "keywords", "hybrid", "vector+", "hybrid+"]
 
 
 class Strict(BaseModel):
@@ -142,21 +144,26 @@ class Library:
         settings = get_settings()
         if method is None:
             method = "hybrid" if settings.keyword_search else "vector"
+            if settings.rerank_candidates:
+                method = "hybrid+" if settings.keyword_search else "vector+"
         # The vectors have length 1, so this product is the cosine similarity.
         similarity = self._vectors @ embeddings.embed_query(question)
         rankings = []
         if method != "keywords":
-            order = np.argsort(-similarity, kind="stable")[: settings.search_candidates]
-            rankings.append([self._ids[i] for i in order])
-        if method != "vector":
+            closest = np.argsort(-similarity, kind="stable")[: settings.search_candidates]
+            rankings.append([self._ids[i] for i in closest])
+        if method in ("keywords", "hybrid", "hybrid+"):
             scores = bm25(
                 self._count_words(question),
                 total_chunks=len(self),
                 average_length=statistics.mean(self._lengths),
             )
             rankings.append(best_first(scores, settings.search_candidates))
-        best = [self._ids.index(id_) for id_ in fuse(rankings, settings.rrf_constant)[:limit]]
-        return [self._hit(i, float(similarity[i])) for i in best]
+        candidates = settings.rerank_candidates if method.endswith("+") else 0
+        order = fuse(rankings, settings.rrf_constant)[: max(limit, candidates)]
+        chosen = [self._ids.index(id_) for id_ in order]
+        hits = [self._hit(i, float(similarity[i])) for i in chosen]
+        return (rerank(question, hits, candidates) if candidates else hits)[:limit]
 
     def everything(self) -> list[SearchHit]:
         return [self._hit(i, 0) for i in range(len(self))]
@@ -321,6 +328,7 @@ def main() -> None:
             "keyword_search": settings.keyword_search,
             "search_candidates": settings.search_candidates,
             "rrf_constant": settings.rrf_constant,
+            "rerank_candidates": settings.rerank_candidates,
             "language_model": None if llm is None else settings.gemini_model,
         },
         "summary": summary,

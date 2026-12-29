@@ -71,7 +71,7 @@ def test_first_requests_at_the_same_moment_load_one_model(monkeypatch: pytest.Mo
 
 def test_chunks_are_counted_with_the_tokenizer_of_this_model() -> None:
     """Otherwise the model could silently cut off the end of a chunk."""
-    own = get_settings().embedding_model_dir / "tokenizer.json"
+    own = get_settings().models_dir / embeddings.MODEL_NAME / "tokenizer.json"
     assert own.read_bytes() == TOKENIZER_FILE.read_bytes()
     assert embeddings._model().max_seq_length == 512
 
@@ -79,7 +79,7 @@ def test_chunks_are_counted_with_the_tokenizer_of_this_model() -> None:
 def test_missing_model_gives_a_helpful_error(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    monkeypatch.setattr(get_settings(), "embedding_model_dir", tmp_path)
+    monkeypatch.setattr(get_settings(), "models_dir", tmp_path)
     with pytest.raises(RuntimeError, match="download_model"):
         embeddings._model.__wrapped__()
 
@@ -98,16 +98,20 @@ def test_only_missing_or_damaged_files_are_downloaded(
 ) -> None:
     good, damaged = b"good", b"damaged"
     fingerprint = hashlib.sha256(good).hexdigest()
-    monkeypatch.setattr(download_model, "FILES", {"a.json": fingerprint, "b.json": fingerprint})
-    (tmp_path / "a.json").write_bytes(good)
-    (tmp_path / "b.json").write_bytes(damaged)
+    files = {"a.json": fingerprint, "b.json": fingerprint}
+    model = download_model.Model("someone/some-model", "abc123", files)
+    monkeypatch.setattr(download_model, "MODELS", {"some-model": model})
+    folder = tmp_path / "some-model"
+    folder.mkdir()
+    (folder / "a.json").write_bytes(good)
+    (folder / "b.json").write_bytes(damaged)
     asked = []
 
     def fake_download(url: str, target: Path) -> None:
-        asked.append(url.rsplit("/", 1)[1])
+        asked.append(url)
         target.write_bytes(good)
 
     monkeypatch.setattr(download_model, "_download", fake_download)
     download_model.main(tmp_path)
-    assert asked == ["b.json"]
-    assert (tmp_path / "b.json").read_bytes() == good
+    assert asked == ["https://huggingface.co/someone/some-model/resolve/abc123/b.json"]
+    assert (folder / "b.json").read_bytes() == good
