@@ -61,7 +61,14 @@ export function WorkspaceGate({ children }: { children: ReactNode }) {
   useEffect(() => {
     setSessionEndHandler(() => goToLogin(true));
     const timer = setTimeout(enter, 0);
-    return () => clearTimeout(timer);
+    // The "Back" button can bring back a whole page from the browser's memory, also after a
+    // logout. Loading it again asks for the login first.
+    const onShow = (event: PageTransitionEvent) => event.persisted && window.location.reload();
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("pageshow", onShow);
+    };
   }, [enter]);
 
   if (profile) {

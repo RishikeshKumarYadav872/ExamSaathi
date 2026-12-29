@@ -18,13 +18,15 @@ test("a quote can start and end in the middle of a line, and cross lines", () =>
   ]);
 });
 
-test("spaces, ligatures, accents and curly quotes do not matter", () => {
+test("capital letters, spaces, ligatures, accents and curly quotes do not matter", () => {
+  expect(marked(["CHAPTER ONE: Processes"], "Chapter one")).toEqual(["CHAPTER ONE"]);
   expect(
     marked(["The ef", "ﬁ", "ciency  of “R\u00e9my’s” tree"], 'efficiency of "Re\u0301my\'s"'),
   ).toEqual(["ef", "ﬁ", "ciency  of “R\u00e9my’s"]);
 });
 
 test("letters outside the basic plane keep the positions right", () => {
+  expect(marked(["𠀀𠀁 means two apples"], "two apples")).toEqual(["two apples"]);
   expect(marked(["𝒙𝒙 equals two apples"], "two apples")).toEqual(["two apples"]);
 });
 

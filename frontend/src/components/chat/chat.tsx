@@ -93,6 +93,7 @@ export function Chat() {
     needsAddress.current = false;
     controller.current = null;
     setTurns([]);
+    setDraft("");
     setWork(null);
     setError(null);
     setNote(null);

@@ -41,6 +41,10 @@ test("web answers go to the question they belong to", () => {
   ]);
 });
 
+test("a web answer without its question is not shown below another one", () => {
+  expect(toTurns([question("q1"), answer("a1"), web("w1", "other")])[0].webAnswer).toBeNull();
+});
+
 test("only the last question offers a web search", () => {
   const turns = toTurns([question("q1"), answer("a1"), question("q2"), answer("a2", "partial")]);
   expect(turns.map((turn) => turn.canSearchWeb)).toEqual([false, true]);

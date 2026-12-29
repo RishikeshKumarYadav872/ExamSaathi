@@ -152,6 +152,11 @@ jobs:
           curl --fail-with-body -sS "$web/chat" -H "$auth" -H "$json" -d '{"question":"What if a bank transfer fails halfway?"}' \
             | jq -e '.conversation.id and .question.understood_as == null and .answer.answer_status == "answered" and .answer.citations[0].document_id == "'"$id"'" and .answer.citations[0].page_number == 2'
 
+          # The PDF viewer loads these while it runs, so a missing one would only break the viewer.
+          for file in pdf.worker.min.mjs wasm/openjpeg.wasm standard_fonts/FoxitSans.pfb cmaps/78-H.bcmap; do
+            curl --fail -sS -o /dev/null "http://127.0.0.1:3000/pdfjs/$file"
+          done
+
           # Live progress. It must arrive while the fake Gemini is still busy (3 seconds a call),
           # so nothing on the way may hold it back. Then the browser goes away, like after Stop.
           stream() { curl -sS -N --compressed "$web/chat" -H "$auth" -H "$json" -H 'Accept: text/event-stream' "$@"; }

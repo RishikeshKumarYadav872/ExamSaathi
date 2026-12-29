@@ -46,8 +46,7 @@ export function Dashboard() {
         <p className="font-heading text-lg leading-relaxed text-pretty">
           {ready.length > 0 ? (
             <>
-              You can ask about <span className="marked">{count(pages, "page")}</span> from{" "}
-              {count(ready.length, "document")}.
+              You can ask about {count(pages, "page")} from {count(ready.length, "document")}.
             </>
           ) : waiting.length > 0 ? (
             "Your first document is being read. You can ask questions as soon as it is ready."
