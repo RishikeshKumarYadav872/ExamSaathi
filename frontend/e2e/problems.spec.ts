@@ -57,6 +57,26 @@ test("files that cannot be used are explained, and good ones still work", async 
   await expect(page.getByRole("listitem").filter({ hasText: "essay.pdf" })).toHaveCount(0);
 });
 
+test("files that are added during an upload are not lost", async ({ page }) => {
+  await page.goto("/documents");
+  let finish = () => {};
+  const finished = new Promise<void>((resolve) => (finish = resolve));
+  await page.route("**/api/v1/documents/upload", async (route) => {
+    await finished;
+    await route.continue();
+  });
+  await choose(page, "first.pdf", makePdf(NOTES));
+  await expect(page.getByRole("button", { name: "Uploading…" })).toBeDisabled();
+  await choose(page, "copy.pdf", makePdf(NOTES));
+  await choose(page, "second.pdf", makePdf(["A foreign key points to another table."]));
+  finish();
+  await expect(row(page, "second.pdf")).toBeVisible();
+  await expect(row(page, "first.pdf")).toBeVisible();
+  await expect(
+    page.getByText("copy.pdf: You already uploaded this file as “first.pdf”."),
+  ).toBeVisible();
+});
+
 test("without a document there is nothing to ask", async ({ page }) => {
   await page.goto("/chat");
   await expect(page.getByRole("heading", { name: "Add a PDF to begin" })).toBeVisible();
