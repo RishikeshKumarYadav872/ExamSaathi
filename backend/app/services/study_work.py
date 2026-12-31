@@ -35,7 +35,7 @@ logger = structlog.get_logger()
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=2), timedelta(minutes=5))
 MAX_FAILURES = len(RETRY_DELAYS) + 1
 # A worker that did not report for this long is dead. Longer than the longest step: three calls,
-# each tried twice by us and three times by Google's library, with a time limit of a minute.
+# each tried twice by us and three times by llm.py, with a time limit of a minute.
 WORK_PATIENCE = timedelta(minutes=20)
 # For each document in a comparison.
 COMPARED_PASSAGES = 6

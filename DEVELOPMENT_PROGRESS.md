@@ -23,7 +23,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 15. Testing | Approved (2026-12-29) |
 | 16. Docker and deployment | Approved (2026-12-29); tested on GitHub, not online yet |
 | 17. Final audit and documentation | Approved (2026-12-29) |
-| Real Gemini (extra step) | **Waiting for approval** |
+| Real Gemini (extra step) | Approved (2026-12-31) |
+| Corrections after a review | **Waiting for approval** |
 
 ## Phase 0 (2026-12-28)
 
@@ -895,3 +896,15 @@ We also compared a second, longer way to find conflicts, in which Gemini first w
 - **1 of 3 conflicts in the test questions still has no warning.** We did not tune the rules on a test question.
 - Multiple choice, written-exam questions and comparisons were not tried with the real Gemini: the 500 free calls of the day were used up.
 - The real web search needs a Tavily key.
+
+## Corrections after a review (2026-12-31)
+
+The app ran on a normal Windows PC for the first time: an account, login, a PDF, search and the viewer worked. A review of the whole project then found the first two mistakes, and correcting them showed the third.
+
+| Mistake | Correction |
+|---|---|
+| **A test could hang**, and [stopped the check of `main`](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52944029354) after 15 minutes. It replaced `time.sleep` for the whole program. A background thread of RAGAS, which sleeps once a second, then ran 1.5 million times a second and filled the memory. Before the merge, the same test had passed by luck | The test replaces the pause only in our own module |
+| **After closing Docker Desktop, the database and Redis did not start again**, but the other services did | They have the same restart rule now, as they already had on the server. CI restarts Docker and checks that everything comes back |
+| **The server test failed on some machines of GitHub.** A program of their own already uses port 443 there, on one address. We looked at eight machines to find it | The test uses only the address `127.0.0.1`. A real server is not affected, and CI checks separately that it still uses all addresses |
+
+All of them were in our tests and in the setup for development. The app itself did not change.

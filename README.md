@@ -95,7 +95,13 @@ docker compose exec api python -m app.make_admin you@example.com
 
 More addresses: <http://localhost:3000/status> shows whether all services run, and <http://localhost:8000/docs> has the API documentation.
 
-To stop, press Ctrl+C. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
+**Next time**, start it in the background. This downloads nothing again:
+
+```powershell
+docker compose up --detach
+```
+
+It then also comes back by itself whenever you open Docker Desktop. `docker compose stop` ends that, and your documents and chats stay. If you started it without `--detach`, press Ctrl+C to stop. Add `-v` to `docker compose down` only if you want to **delete the database and all uploaded files** too.
 
 ## Work on the code
 
