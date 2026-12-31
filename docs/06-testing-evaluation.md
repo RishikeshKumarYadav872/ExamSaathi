@@ -1,6 +1,6 @@
 # 6. Testing and Evaluation
 
-Status: the tests, the question set, the dashboard and the comparison of search methods (6.4) exist. Everything that needs the real Gemini or the real web search has **no results yet**: answer quality, RAGAS grades, tokens and cost.
+Status: the tests, the question set and the dashboard exist. Search (6.4) and [the answers of the real Gemini](#results-for-answers) are measured, each with a small set of questions. The real web search has **no results yet**.
 
 **Testing** asks: does the code do what we wrote? It passes or fails.
 **Evaluation** asks: how good are the answers? It gives a score.
@@ -208,7 +208,7 @@ Same questions, same libraries. The reranker reads the first 10 results of the s
 **What this shows**
 
 - **The order gets better.** In the larger library, 7 questions got a better first position and none a worse one (95% interval for the MRR gain: 0.014 to 0.079). In the small library it was 6 better and 2 worse, which may be luck.
-- **Gemini gets the same evidence as before.** It reads 8 passages, and for no question did that evidence change. We do not know yet whether a better order gives better *answers*. That needs the real Gemini.
+- **Gemini gets the same evidence as before.** It reads 8 passages, and for no question did that evidence change. We do not know whether a better order gives better *answers*: we measured answers only with the reranker, not without it.
 - **A possible saving:** in both libraries, the best 5 passages with the reranker hold as much evidence as the best 8 without it. Sending 5 would save tokens. We did not change this, because it must be tested on real answers first.
 
 **Why the reranker does not decide alone.** That is the usual recipe, so we tested it (`compare_reranking.py`). 40 pages differ only in an error code, and the question is just the code, for example "E61". The page has "E-61".
@@ -295,9 +295,37 @@ In the larger library, the reranker still improves the order of C (MRR +0.033, 9
 
 ### Results for answers
 
-**Not measured yet.** This needs a real Gemini key. The way there is tested with a fake Gemini, which answers every question. So exactly the 5 test questions without an answer must be counted as wrongly answered, and they are.
+The real Gemini (`gemini-3.5-flash-lite`, free key) answered all 51 questions once, between 29 and 31 December 2026, with the search that the app uses. [All answers and grades](../backend/evaluation/results/20261229-202735-answers.json).
 
-**Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics run first on A and the best setup, then on the rest if the budget allows. One full answering pass is about 51 × 3 = 150 LLM calls. The judge needs about 14 more for each question, so together about 850. If the free limit ends in the middle, the run stops, keeps its results and can be continued the next day.
+| | Test (30) | Development (21) |
+|---|---|---|
+| **Right result:** the right kind of answer, with the expected facts | **29** (range 83% to 99%) | 21 (85% to 100%) |
+| Answered, although the documents do not say it | 0 of 5 | 0 of 4 |
+| Refused, although the documents say it | 0 of 25 | 0 of 17 |
+| RAGAS faithfulness: the passages support the answer | 0.97 | 0.95 |
+| RAGAS answer relevancy: the answer fits the question | 0.90 | 0.92 |
+| RAGAS context recall: the passages hold all needed facts | 1.00 | 1.00 |
+| RAGAS context precision: useful passages come first | 0.67 | 0.65 |
+| Time: average, and the slowest 5% | 8 s, over 39 s | 16 s, over 42 s |
+| Tokens for one answer, in and out | 2,480 and 270 | 2,472 and 265 |
+| Price of one answer in the paid tier | $0.0014 | $0.0014 |
+
+Only the test column says something about new questions. We used the development questions to improve the rules, so 21 of 21 proves little.
+
+**The one mistake.** "How many days in a row must I be away to get mess money back?" The rules of 2025 say seven days and those of 2026 say five. The answer gave both, each with its year and its page, but **without the warning** that the documents disagree. So 2 of 3 conflicts in the test were found. We did not change the rules afterwards: a test question that is used for tuning is no test any more.
+
+**What we changed before the test.** On the development questions, the real Gemini missed the conflicts at first. It saw two supported statements and no contradiction. Now the rule asks it to compare the passages with each other. The [14 statements with a known verdict](../backend/evaluation/statements.json) then went from 10 right (1 missed conflict, 3 without a reply because the internet was gone) to 14 right.
+
+**Read these numbers with care**
+
+- **The questions are ours**, and the documents are short, clean and in simple English. Real lecture notes are harder.
+- **"Right" is a simple check** of the kind of answer and of expected words. The judge is the same model that wrote the answers, so it can make the same mistakes.
+- **One try for each question.** A second run can end differently.
+- **Two fixed sentences of ours lower faithfulness.** "Your documents do not agree about this" and "Not found in your documents" are in no passage, so RAGAS can count them as unsupported.
+- **We do not trust the context precision here.** All 13 grades of 0 belong to questions with several parts or versions, where each passage alone holds only half of the answer. For one of them we asked the judge again, and it called the same first two passages useful. The [comparison without a judge](#results-on-the-test-questions-phase-13) is the better proof for the search.
+- **The time depends on Google.** Half of the test answers took about 5 seconds or less, but 2 of 30 took about 40. The free tier often replied "high demand", and then the app tried again. The time is measured without the database.
+
+**Saving quota:** retrieval metrics run on all four setups with no LLM. The LLM-based metrics ran only on the setup that the app uses. Comparing them with "meaning only" is still open. One full answering pass is about 51 × 3 = 150 LLM calls. The judge needs about 14 more for each question, so together about 850. The free limit is 500 calls a day. If it ends in the middle, the run stops, keeps its results and can be continued the next day.
 
 **Being honest about a small dataset:** with 30 test questions and a score near 80%, the 95% margin is roughly **±14 points**. A 3-point gain would prove nothing. The dashboard shows this range for every share (Wilson interval), and compares setups question by question: it draws the questions again 5,000 times and looks at how much the difference changes (bootstrap).
 

@@ -4,6 +4,7 @@ The rest of the app only knows `LanguageModel`, so tests can use a fake one, and
 change the provider without touching the answer rules.
 """
 
+import random
 import time
 from functools import lru_cache
 from typing import Any, NamedTuple, Protocol, cast
@@ -14,7 +15,7 @@ from google.genai import types
 
 # The library has no public name for its errors yet. Our tests run the real library against
 # a fake server, so an update that moves these classes cannot go unnoticed.
-from google.genai._interactions_errors import APIError, APIStatusError
+from google.genai._interactions_errors import APIConnectionError, APIError, APIStatusError
 from google.genai.interactions import Interaction
 
 from app.core.config import get_settings
@@ -22,9 +23,11 @@ from app.core.errors import AppError
 
 logger = structlog.get_logger()
 
-# Google advises more attempts only for "too busy" and server errors, and the library does
-# exactly that. A wrong key or a bad request is never repeated.
+# More attempts help only if the service is busy or broken. A wrong key or a bad request is
+# never repeated.
 ATTEMPTS = 3
+_WORTH_REPEATING = {408, 409, 429, 500, 502, 503, 504}
+LONGEST_PAUSE_SECONDS = 8.0
 
 
 class LlmReply(NamedTuple):
@@ -36,6 +39,11 @@ class LlmReply(NamedTuple):
 
 class LlmUnavailable(Exception):
     """No usable reply. This says nothing about what is in the student's documents."""
+
+    def __init__(self, *, limit_reached: bool = False) -> None:
+        super().__init__()
+        # Google wants us to wait for a long time, usually until the next day.
+        self.limit_reached = limit_reached
 
 
 class LanguageModel(Protocol):
@@ -56,46 +64,20 @@ class GeminiModel:
     ) -> None:
         self._model = model
         self._max_output_tokens = max_output_tokens
+        self._retry_delay_seconds = retry_delay_seconds
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
                 base_url=base_url,
                 timeout=round(timeout_seconds * 1000),
-                retry_options=types.HttpRetryOptions(
-                    attempts=ATTEMPTS, initial_delay=retry_delay_seconds, max_delay=8
-                ),
+                # We repeat calls ourselves. The library sleeps as long as the service asks
+                # for, and with the free calls of a day used up, that was 22 hours.
+                retry_options=types.HttpRetryOptions(attempts=1),
             ),
         )
 
     def generate_json(self, *, instructions: str, data: str, schema: dict[str, Any]) -> LlmReply:
-        started = time.monotonic()
-        try:
-            result = self._client.interactions.create(
-                model=self._model,
-                system_instruction=instructions,
-                input=data,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": schema,
-                },
-                generation_config={"max_output_tokens": self._max_output_tokens},
-                # Otherwise Google keeps the student's text for days, so that a chat can be
-                # continued there. We keep the chat ourselves.
-                store=False,
-                automatic_continuation=False,
-            )
-        except APIError as exc:
-            # Never log the error text: it can repeat parts of the request.
-            status = exc.status_code if isinstance(exc, APIStatusError) else None
-            logger.error(
-                "llm_failed",
-                error_type=type(exc).__name__,
-                status_code=status,
-                duration_ms=round((time.monotonic() - started) * 1000),
-            )
-            raise LlmUnavailable from exc
-        reply = cast(Interaction, result)  # Without stream=True it is never a stream.
+        reply = self._create(instructions, data, schema)
         # A cut-off answer also arrives as a success, with the status "incomplete".
         if reply.status != "completed" or not reply.output_text:
             codes = [str(error.code) for error in reply.errors or []]
@@ -109,6 +91,63 @@ class GeminiModel:
             output_tokens=((usage and usage.total_output_tokens) or 0)
             + ((usage and usage.total_thought_tokens) or 0),
         )
+
+    def _create(self, instructions: str, data: str, schema: dict[str, Any]) -> Interaction:
+        started = time.monotonic()
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                result = self._client.interactions.create(
+                    model=self._model,
+                    system_instruction=instructions,
+                    input=data,
+                    response_format={
+                        "type": "text",
+                        "mime_type": "application/json",
+                        "schema": schema,
+                    },
+                    generation_config={"max_output_tokens": self._max_output_tokens},
+                    # Otherwise Google keeps the student's text for days, so that a chat can be
+                    # continued there. We keep the chat ourselves.
+                    store=False,
+                    automatic_continuation=False,
+                )
+                return cast(Interaction, result)  # Without stream=True it is never a stream.
+            except APIError as exc:
+                asked = _asked_to_wait(exc)
+                limit_reached = asked is not None and asked > LONGEST_PAUSE_SECONDS
+                if attempt < ATTEMPTS and _is_worth_repeating(exc) and not limit_reached:
+                    pause = self._retry_delay_seconds * 2 ** (attempt - 1)
+                    # A little luck, so that many waiting students do not all come back at once.
+                    pause *= random.uniform(0.75, 1)  # noqa: S311
+                    time.sleep(min(pause, LONGEST_PAUSE_SECONDS) if asked is None else asked)
+                    continue
+                # Never log the error text: it can repeat parts of the request.
+                logger.error(
+                    "llm_failed",
+                    error_type=type(exc).__name__,
+                    status_code=exc.status_code if isinstance(exc, APIStatusError) else None,
+                    asked_to_wait_seconds=asked,
+                    attempts=attempt,
+                    duration_ms=round((time.monotonic() - started) * 1000),
+                )
+                raise LlmUnavailable(limit_reached=limit_reached) from exc
+        raise AssertionError("The last attempt returns or raises.")
+
+
+def _is_worth_repeating(error: APIError) -> bool:
+    if isinstance(error, APIStatusError):
+        return error.status_code in _WORTH_REPEATING
+    return isinstance(error, APIConnectionError)
+
+
+def _asked_to_wait(error: APIError) -> float | None:
+    """The seconds in "Retry-After". It can also be a date, which Google does not use here."""
+    if not isinstance(error, APIStatusError):
+        return None
+    try:
+        return max(0.0, float(error.response.headers.get("retry-after", "")))
+    except ValueError:
+        return None
 
 
 @lru_cache

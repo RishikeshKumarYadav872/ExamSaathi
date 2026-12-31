@@ -10,19 +10,20 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 3. Document management | Approved (2026-12-28) |
 | 4. PDF processing | Approved (2026-12-29) |
 | 5. Embeddings and vector database | Approved (2026-12-29) |
-| 6. Basic RAG | Approved (2026-12-29); not yet tried with the real Gemini |
-| 7. Evidence verification and citations | Approved (2026-12-29); not yet tried with the real Gemini |
+| 6. Basic RAG | Approved (2026-12-29); measured with the real Gemini on 2026-12-31 |
+| 7. Evidence verification and citations | Approved (2026-12-29); measured with the real Gemini on 2026-12-31 |
 | First simple page (extra step, [roadmap 7.2](docs/07-roadmap-and-risks.md)) | Approved (2026-12-29); replaced by the pages of Phase 11 |
 | 8. Hybrid retrieval | Approved (2026-12-29) |
 | 9. Reranking | Approved (2026-12-29) |
-| 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily and Gemini |
+| 10. Web search fallback | Approved (2026-12-29); not yet tried with the real Tavily |
 | 11. Frontend and chat | Approved (2026-12-29); tested in a browser with the real API since Phase 15 |
-| 12. Learning features | Approved (2026-12-29); not yet tried with the real Gemini |
-| 13. Evaluation | Approved (2026-12-29); search is measured, answers are not, because there is no Gemini key |
+| 12. Learning features | Approved (2026-12-29); 5 of 8 kinds tried once with the real Gemini |
+| 13. Evaluation | Approved (2026-12-29); search and answers are measured |
 | 14. Security and performance | Approved (2026-12-29) |
 | 15. Testing | Approved (2026-12-29) |
 | 16. Docker and deployment | Approved (2026-12-29); tested on GitHub, not online yet |
 | 17. Final audit and documentation | Approved (2026-12-29) |
+| Real Gemini (extra step) | **Waiting for approval** |
 
 ## Phase 0 (2026-12-28)
 
@@ -871,3 +872,26 @@ New: [questions and answers about the design](docs/09-questions-and-answers.md),
 | A real web search | Needs a Tavily key |
 
 Everything else on the list is built and tested. LangChain is used only for splitting text, on purpose ([why](docs/01-architecture.md#where-the-project-differs-from-the-first-plan)).
+
+## The real Gemini (2026-12-29 to 2026-12-31)
+
+Until now, every test used a fake Gemini. This was the first time that the real one answered.
+
+### Result
+
+**29 of 30 test questions had the right result.** No question without an answer in the documents was answered (0 of 5), and none with an answer was refused (0 of 25). [All numbers, and why to read them with care](docs/06-testing-evaluation.md#results-for-answers).
+
+### Two mistakes that only the real service could show
+
+| Mistake | Correction |
+|---|---|
+| When two documents disagreed, the answer showed both versions but **no warning**. Gemini saw two supported statements and no contradiction | The rule now asks it to compare the passages with each other. Eight cases, three times each: all conflicts found, none invented |
+| When the free calls of the day were used up, Google asked us to wait 80,280 seconds, and its library **slept for 22 hours**. Every answer would have hung, and 60 of them would have blocked the app for everybody | We repeat failed calls ourselves, wait at most 8 seconds between two tries, and otherwise say at once that the limit is reached. Tried with the real limit: 0.8 seconds |
+
+We also compared a second, longer way to find conflicts, in which Gemini first writes down what every passage says. It was as good (24 of 24) but needed about half as much output again, so we kept the short rule.
+
+### Not solved
+
+- **1 of 3 conflicts in the test questions still has no warning.** We did not tune the rules on a test question.
+- Multiple choice, written-exam questions and comparisons were not tried with the real Gemini: the 500 free calls of the day were used up.
+- The real web search needs a Tavily key.

@@ -75,7 +75,7 @@ def ask(
         )
         yield Step("saving")  # The last moment to stop.
     except LlmUnavailable as exc:
-        raise answer_unavailable(usage) from exc
+        raise answer_unavailable(usage, exc) from exc
     except GeneratorExit:
         log_stopped(usage)
         raise
@@ -254,16 +254,16 @@ def log_stopped(usage: Usage) -> None:
     )
 
 
-def answer_unavailable(usage: Usage) -> AppError:
+def answer_unavailable(usage: Usage, reason: LlmUnavailable) -> AppError:
     logger.error(
         "answer_failed", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
     )
     # Not "answer not found": we could not check, and that is a different fact.
-    return AppError(
-        "ANSWER_UNAVAILABLE",
-        "The answer could not be written right now. Please try again in a minute.",
-        503,
-    )
+    if reason.limit_reached:
+        message = "The language model has reached its limit for now. Please try again later."
+    else:
+        message = "The answer could not be written right now. Please try again in a minute."
+    return AppError("ANSWER_UNAVAILABLE", message, 503)
 
 
 def check_space(

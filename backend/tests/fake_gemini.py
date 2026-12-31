@@ -119,6 +119,7 @@ class _Server(ThreadingHTTPServer):
 class FakeGemini:
     respond: Callable[[Request], dict[str, Any]] = repeat_best_passage
     status_code: int = 200
+    retry_after: str | None = None
     delay_seconds: float = 0
     requests: list[Request] = field(default_factory=list)
     api_keys: list[str | None] = field(default_factory=list)
@@ -143,6 +144,8 @@ class FakeGemini:
                     self.send_response(fake.status_code)
                     self.send_header("Content-Type", "application/json")
                     self.send_header("Content-Length", str(len(body)))
+                    if fake.retry_after is not None:
+                        self.send_header("Retry-After", fake.retry_after)
                     self.end_headers()
                     self.wfile.write(body)
                 except OSError:
