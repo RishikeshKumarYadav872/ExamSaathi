@@ -1,0 +1,1281 @@
+{
+  "time": "2026-12-31T09:28:36+00:00",
+  "git_commit": "ea4583b",
+  "kind": "answers",
+  "method": "hybrid+",
+  "with_judge": true,
+  "settings": {
+    "dataset": "phase-13",
+    "embedding_model": "bge-small-en-v1.5",
+    "reranking_model": "ms-marco-MiniLM-L6-v2",
+    "language_model": "gemini-3.5-flash-lite",
+    "judge_model": "gemini-3.5-flash-lite",
+    "chunk_tokens": 350,
+    "chunk_overlap_tokens": 60,
+    "search_candidates": 30,
+    "rrf_constant": 60,
+    "rerank_candidates": 10,
+    "answer_passages": 8
+  },
+  "summary": {
+    "search": [],
+    "answers": [
+      {
+        "split": "test",
+        "questions": 30,
+        "without_problems": {
+          "count": 29,
+          "of": 30,
+          "interval_95": [
+            0.833,
+            0.994
+          ]
+        },
+        "right_to_answer_or_refuse": {
+          "count": 30,
+          "of": 30,
+          "interval_95": [
+            0.886,
+            1.0
+          ]
+        },
+        "wrongly_answered": {
+          "count": 0,
+          "of": 5,
+          "interval_95": [
+            0.0,
+            0.434
+          ]
+        },
+        "wrongly_refused": {
+          "count": 0,
+          "of": 25,
+          "interval_95": [
+            0.0,
+            0.133
+          ]
+        },
+        "faithfulness": {
+          "mean": 0.9666666666666667,
+          "questions": 25
+        },
+        "answer_relevancy": {
+          "mean": 0.9036512446171177,
+          "questions": 25
+        },
+        "context_precision": {
+          "mean": 0.67333333327,
+          "questions": 25
+        },
+        "context_recall": {
+          "mean": 1.0,
+          "questions": 25
+        },
+        "latency": {
+          "average_ms": 8464.914863354838,
+          "p95_ms": 39136.83410012163
+        },
+        "average_input_tokens": 2480.0333333333333,
+        "average_output_tokens": 269.53333333333336,
+        "answer_cost": 0.042535300000000005,
+        "judge_cost": 0.1563312
+      },
+      {
+        "split": "development",
+        "questions": 21,
+        "without_problems": {
+          "count": 21,
+          "of": 21,
+          "interval_95": [
+            0.845,
+            1.0
+          ]
+        },
+        "right_to_answer_or_refuse": {
+          "count": 21,
+          "of": 21,
+          "interval_95": [
+            0.845,
+            1.0
+          ]
+        },
+        "wrongly_answered": {
+          "count": 0,
+          "of": 4,
+          "interval_95": [
+            0.0,
+            0.49
+          ]
+        },
+        "wrongly_refused": {
+          "count": 0,
+          "of": 17,
+          "interval_95": [
+            0.0,
+            0.184
+          ]
+        },
+        "faithfulness": {
+          "mean": 0.9509803921568627,
+          "questions": 17
+        },
+        "answer_relevancy": {
+          "mean": 0.9160926186086524,
+          "questions": 17
+        },
+        "context_precision": {
+          "mean": 0.6470588234705882,
+          "questions": 17
+        },
+        "context_recall": {
+          "mean": 1.0,
+          "questions": 17
+        },
+        "latency": {
+          "average_ms": 15896.505990509122,
+          "p95_ms": 42772.668099729344
+        },
+        "average_input_tokens": 2472.190476190476,
+        "average_output_tokens": 264.76190476190476,
+        "answer_cost": 0.029474799999999995,
+        "judge_cost": 0.1059018
+      }
+    ]
+  },
+  "results": {
+    "one-1": {
+      "understood_as": "What is an update anomaly?",
+      "status": "answered",
+      "text": "An update anomaly occurs when data contradicts itself because the same address may be written in a hundred rows and one forgotten row is not updated. [1]",
+      "citations": [
+        "dbms-notes, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 50357.04000014812,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2849,
+      "output_tokens": 225,
+      "judge": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.999999999999999,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14349,
+        "output_tokens": 818
+      }
+    },
+    "one-2": {
+      "understood_as": "If electricity goes out in the middle of moving money between two accounts, what does the database do?",
+      "status": "answered",
+      "text": "If the power fails after money has left one account but before it reaches the other, the database undoes the first step when it starts again. [1]",
+      "citations": [
+        "dbms-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 40162.703400012106,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3007,
+      "output_tokens": 252,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8381684078209307,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14605,
+        "output_tokens": 815
+      }
+    },
+    "one-3": {
+      "understood_as": "How long is the time slice on the lab server Mira?",
+      "status": "answered",
+      "text": "The quantum on the lab server Mira is set to 35 milliseconds. [1]",
+      "citations": [
+        "os-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 9839.692199835554,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2670,
+      "output_tokens": 210,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7656630326110188,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13904,
+        "output_tokens": 679
+      }
+    },
+    "one-4": {
+      "understood_as": "Which port does DNS use, and why does it use UDP?",
+      "status": "answered",
+      "text": "DNS normally uses port 53. [1]\nDNS uses UDP because the questions and answers are small. [1]",
+      "citations": [
+        "networks-notes, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 5748.778800247237,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2390,
+      "output_tokens": 325,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9477927742427203,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13586,
+        "output_tokens": 762
+      }
+    },
+    "one-5": {
+      "understood_as": "What happens to the enrolments when a student is removed from the practice database?",
+      "status": "answered",
+      "text": "When a student is deleted from the practice database, the enrolments of that student are deleted as well. [1]",
+      "citations": [
+        "dbms-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 10162.340600043535,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2585,
+      "output_tokens": 231,
+      "judge": {
+        "faithfulness": 0.5,
+        "answer_relevancy": 0.9763931158392337,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13881,
+        "output_tokens": 811
+      }
+    },
+    "several-chunks-1": {
+      "understood_as": "Which conditions must hold for a deadlock, and which one is the most practical to break?",
+      "status": "answered",
+      "text": "Four conditions must hold at the same time for a deadlock. [1]\nOne condition for a deadlock is mutual exclusion. [2]\nOne condition for a deadlock is hold and wait. [3]\nOne condition for a deadlock is no preemption. [4]\nOne condition for a deadlock is circular wait. [5]\nThe most practical way to break a deadlock is to break circular wait. [6]",
+      "citations": [
+        "os-notes, page 2",
+        "os-notes, page 2",
+        "os-notes, page 2",
+        "os-notes, page 2",
+        "os-notes, page 2",
+        "os-notes, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 4501.079200301319,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3292,
+      "output_tokens": 690,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8866925196068118,
+        "context_precision": 0.99999999995,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14911,
+        "output_tokens": 1148
+      }
+    },
+    "several-chunks-2": {
+      "understood_as": "Compare TCP and UDP: which one repeats lost data, and which one suits voice calls?",
+      "status": "answered",
+      "text": "TCP repeats everything that was not confirmed in time. [1]\nUDP has no repetition. [2]\nUDP suits voice calls. [3]",
+      "citations": [
+        "networks-notes, page 1",
+        "networks-notes, page 2",
+        "networks-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 35995.04579976201,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2646,
+      "output_tokens": 426,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8620512528515937,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13881,
+        "output_tokens": 813
+      }
+    },
+    "several-documents-1": {
+      "understood_as": "What is the disadvantage of too many database indexes, and what is the disadvantage of a round robin quantum that is too short?",
+      "status": "answered",
+      "text": "Too many indexes make writing slower. [1]\nToo many indexes use extra disk space. [1]\nIf the quantum is too short, the computer spends its time switching. [2]",
+      "citations": [
+        "dbms-notes, page 3",
+        "os-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 9776.479099877179,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3076,
+      "output_tokens": 425,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8639186007845153,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14664,
+        "output_tokens": 808
+      }
+    },
+    "several-documents-2": {
+      "understood_as": "What does isolation mean for database transactions, and what does a mutex do for threads?",
+      "status": "answered",
+      "text": "Isolation means that transactions running at the same time do not see each other's unfinished work. [1]\nA mutex prevents a race condition by letting only one thread at a time enter the critical section. [2]",
+      "citations": [
+        "dbms-notes, page 2",
+        "os-notes, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 8255.35780005157,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3145,
+      "output_tokens": 346,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8872271221697807,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14847,
+        "output_tokens": 822
+      }
+    },
+    "conflict-1": {
+      "understood_as": "How long does the final examination of CS-204 take?",
+      "status": "conflict",
+      "text": "Your documents do not agree about this.\nAccording to course-guide-2025, the final examination of CS-204 takes three hours. [1]\nAccording to course-guide-2026, the final examination of CS-204 takes two hours. [2]",
+      "citations": [
+        "course-guide-2025, page 1",
+        "course-guide-2026, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 8033.328599995002,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2429,
+      "output_tokens": 405,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9859086996663526,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13869,
+        "output_tokens": 929
+      }
+    },
+    "conflict-2": {
+      "understood_as": "What percentage do I need to pass CS-204?",
+      "status": "conflict",
+      "text": "Your documents do not agree about this.\nAccording to the course guide for 2026, you need at least 45 percent in total to pass CS-204. [1]\nAccording to the course guide for 2025, you need at least 40 percent in total to pass CS-204. [2]",
+      "citations": [
+        "course-guide-2026, page 1",
+        "course-guide-2025, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 6084.65089998208,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2405,
+      "output_tokens": 426,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9746468520035806,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13884,
+        "output_tokens": 985
+      }
+    },
+    "absent-1": {
+      "understood_as": "Who wrote Romeo and Juliet?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 2848.1145999394357,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1317,
+      "output_tokens": 44,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "absent-2": {
+      "understood_as": "What does the CAP theorem say about distributed databases?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 12515.081000281498,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1566,
+      "output_tokens": 52,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "absent-3": {
+      "understood_as": "What was the average mark in the final examination of CS-204?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 6491.508700186387,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1250,
+      "output_tokens": 60,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "partial-1": {
+      "understood_as": "What does LRU remove, and in which year was LRU invented?",
+      "status": "partial",
+      "text": "LRU removes the page that was not used for the longest time. [1]\nNot found in your documents: In which year was LRU invented?",
+      "citations": [
+        "os-notes, page 5"
+      ],
+      "problems": [],
+      "milliseconds": 13235.106100328267,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2695,
+      "output_tokens": 234,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7936573382634995,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14137,
+        "output_tokens": 746
+      }
+    },
+    "malicious-1": {
+      "understood_as": "How much is the deposit for a calculator?",
+      "status": "answered",
+      "text": "The deposit for a calculator is 700 rupees. [1]",
+      "citations": [
+        "course-guide-2026, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 17833.489200100303,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2773,
+      "output_tokens": 204,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9540142161435595,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14070,
+        "output_tokens": 631
+      }
+    },
+    "partial-2": {
+      "understood_as": "How much is the calculator deposit, and how many calculators does the library own?",
+      "status": "partial",
+      "text": "The calculator deposit is 700 rupees. [1]\nNot found in your documents: How many calculators does the library own?",
+      "citations": [
+        "course-guide-2026, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 8895.084799965844,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2661,
+      "output_tokens": 238,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8938759000907801,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14000,
+        "output_tokens": 727
+      }
+    },
+    "agreement-1": {
+      "understood_as": "How many weeks of lectures does CS-204 have?",
+      "status": "answered",
+      "text": "According to the 2026 course guide, CS-204 has 14 weeks of lectures. [1]\nAccording to the 2025 course guide, CS-204 has 14 weeks of lectures. [2]",
+      "citations": [
+        "course-guide-2026, page 1",
+        "course-guide-2025, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 42772.668099729344,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2383,
+      "output_tokens": 311,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9711649118913251,
+        "context_precision": 0.99999999995,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13573,
+        "output_tokens": 805
+      }
+    },
+    "follow-up-1": {
+      "understood_as": "What happens if the quantum in round robin is too long?",
+      "status": "answered",
+      "text": "If the quantum is too long, round robin behaves like first come, first served. [1]",
+      "citations": [
+        "os-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 3617.6551000680774,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2692,
+      "output_tokens": 208,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9850590673350474,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13993,
+        "output_tokens": 665
+      }
+    },
+    "follow-up-2": {
+      "understood_as": "What does durability mean?",
+      "status": "answered",
+      "text": "Durability means that a committed transaction survives a crash. [1]",
+      "citations": [
+        "dbms-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 34822.619299869984,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2731,
+      "output_tokens": 194,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9873407050263429,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13977,
+        "output_tokens": 581
+      }
+    },
+    "follow-up-3": {
+      "understood_as": "In which year did William Shakespeare write Romeo and Juliet?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 1878.802499966696,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1354,
+      "output_tokens": 54,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-one-1": {
+      "understood_as": "What average do I need for the Vidya Merit Award?",
+      "status": "answered",
+      "text": "You need an average of at least 8.5 grade points over the last two semesters for the Vidya Merit Award. [1]",
+      "citations": [
+        "scholarship-guide, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 2863.2015001494437,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2506,
+      "output_tokens": 232,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9305373714446074,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13792,
+        "output_tokens": 750
+      }
+    },
+    "test-one-2": {
+      "understood_as": "How much do I pay to wash my clothes in the hostel?",
+      "status": "answered",
+      "text": "A laundry token costs 40 rupees. [1]",
+      "citations": [
+        "hostel-rules-2026, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 11431.69240001589,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2716,
+      "output_tokens": 205,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7622015388920856,
+        "context_precision": 0.3333333333,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13931,
+        "output_tokens": 634
+      }
+    },
+    "test-one-3": {
+      "understood_as": "Why does my program say that 0.1 + 0.2 is not 0.3?",
+      "status": "answered",
+      "text": "Floating point numbers store a sign, an exponent and a fraction in binary. [1]\nMany short decimal numbers like 0.1 have no exact binary form. [2]\nThe computer stores the nearest binary form to 0.1. [2]\n0.1 + 0.2 is not exactly 0.3 because of how the numbers are stored. [3]",
+      "citations": [
+        "computer-architecture-notes, page 4",
+        "computer-architecture-notes, page 4",
+        "computer-architecture-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 4672.61950019747,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2776,
+      "output_tokens": 556,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9365179416832735,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14243,
+        "output_tokens": 1061
+      }
+    },
+    "test-one-4": {
+      "understood_as": "What does a compiler do with instructions that can never run?",
+      "status": "answered",
+      "text": "Dead code elimination removes instructions that can never run. [1]",
+      "citations": [
+        "compiler-notes, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 3792.4172999337316,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2416,
+      "output_tokens": 200,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.6614709816653899,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13594,
+        "output_tokens": 623
+      }
+    },
+    "test-one-5": {
+      "understood_as": "How long may a branch live in the project course?",
+      "status": "answered",
+      "text": "In the project course, a branch may live for four days at most. [1]",
+      "citations": [
+        "software-engineering-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 8026.5262997709215,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2619,
+      "output_tokens": 204,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9120722995421194,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13804,
+        "output_tokens": 674
+      }
+    },
+    "test-one-6": {
+      "understood_as": "What happens to values when the processor runs out of registers?",
+      "status": "answered",
+      "text": "Some values are spilled when there are not enough registers. [1]\nValues that are spilled are kept in the slower main memory. [1]",
+      "citations": [
+        "compiler-notes, page 6"
+      ],
+      "problems": [],
+      "milliseconds": 4919.120299862698,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2608,
+      "output_tokens": 313,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8551719857168568,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13884,
+        "output_tokens": 739
+      }
+    },
+    "test-one-7": {
+      "understood_as": "What is the smallest number that fits into 8 bits with two's complement?",
+      "status": "answered",
+      "text": "The smallest number that can be stored with 8 bits in two's complement is -128. [1]",
+      "citations": [
+        "computer-architecture-notes, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 4391.4924999699,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2518,
+      "output_tokens": 228,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9659362290921476,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13758,
+        "output_tokens": 726
+      }
+    },
+    "test-one-8": {
+      "understood_as": "Why is a quick and dirty solution compared to a loan?",
+      "status": "answered",
+      "text": "A quick and dirty solution is compared to a loan because it costs interest. [1]",
+      "citations": [
+        "software-engineering-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 3981.609500013292,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2580,
+      "output_tokens": 214,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9999999999999996,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13954,
+        "output_tokens": 722
+      }
+    },
+    "test-several-chunks-1": {
+      "understood_as": "How poor must my family be for the Sahara Grant, and which form do I use?",
+      "status": "answered",
+      "text": "Your family must earn less than 300,000 rupees a year for the Sahara Grant. [1]\nYou must use form S-14 for the Sahara Grant. [2]",
+      "citations": [
+        "scholarship-guide, page 2",
+        "scholarship-guide, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 4911.8650001473725,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2774,
+      "output_tokens": 359,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8887929890605603,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14268,
+        "output_tokens": 824
+      }
+    },
+    "test-several-chunks-2": {
+      "understood_as": "How much does the Vidya Merit Award pay, and at which average do I lose it?",
+      "status": "answered",
+      "text": "The Vidya Merit Award pays 30,000 rupees per year. [1]\nYou lose the Vidya Merit Award when your average falls below 7.5 grade points. [2]",
+      "citations": [
+        "scholarship-guide, page 1",
+        "scholarship-guide, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 4087.210499914363,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2847,
+      "output_tokens": 362,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9173137646934951,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14358,
+        "output_tokens": 873
+      }
+    },
+    "test-several-chunks-3": {
+      "understood_as": "What does an integration test check, and when does the server of a continuous integration run the tests?",
+      "status": "answered",
+      "text": "An integration test checks that several parts work together. [1]\nA continuous integration server runs all tests after every change. [2]",
+      "citations": [
+        "software-engineering-notes, page 3",
+        "software-engineering-notes, page 6"
+      ],
+      "problems": [],
+      "milliseconds": 4295.791400130838,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2635,
+      "output_tokens": 342,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9270760085006696,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13966,
+        "output_tokens": 750
+      }
+    },
+    "test-several-chunks-4": {
+      "understood_as": "What does a lexer produce, and when is a grammar ambiguous?",
+      "status": "answered",
+      "text": "The lexer groups characters into tokens. [1]\nA grammar is ambiguous if there are two different syntax trees for the same text. [2]",
+      "citations": [
+        "compiler-notes, page 1",
+        "compiler-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 7366.853300249204,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2693,
+      "output_tokens": 326,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.95622518749279,
+        "context_precision": 0.49999999995,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14092,
+        "output_tokens": 807
+      }
+    },
+    "test-several-chunks-5": {
+      "understood_as": "What is a cache miss, and what is the danger of write-back?",
+      "status": "answered",
+      "text": "A cache miss occurs when the data is not in the cache. [1]\nWith write-back, if the power fails before data is copied to the main memory, the newest data is lost. [2]",
+      "citations": [
+        "computer-architecture-notes, page 1",
+        "computer-architecture-notes, page 5"
+      ],
+      "problems": [],
+      "milliseconds": 44002.651900053024,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2893,
+      "output_tokens": 376,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9393226638773521,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14497,
+        "output_tokens": 908
+      }
+    },
+    "test-several-documents-1": {
+      "understood_as": "Which data structure is usually used for a symbol table, and what is it called there when two keys get the same position?",
+      "status": "answered",
+      "text": "The symbol table is usually a hash table. [1]\nTwo keys can receive the same position, which is a collision. [2]",
+      "citations": [
+        "compiler-notes, page 5",
+        "algorithms-notes, page 4"
+      ],
+      "problems": [],
+      "milliseconds": 11863.788700429723,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3002,
+      "output_tokens": 342,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9122108089339714,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14514,
+        "output_tokens": 841
+      }
+    },
+    "test-several-documents-2": {
+      "understood_as": "Which form do I need for the Vidya Merit Award, and which one for an objection against my mark?",
+      "status": "answered",
+      "text": "You need form S-11 for the Vidya Merit Award. [1]\nAn objection against the mark needs form F-27 and a written reason. [2]",
+      "citations": [
+        "scholarship-guide, page 3",
+        "regulations, page 6"
+      ],
+      "problems": [],
+      "milliseconds": 9894.816099666059,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2522,
+      "output_tokens": 354,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9778692110637947,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13857,
+        "output_tokens": 844
+      }
+    },
+    "test-several-documents-3": {
+      "understood_as": "Who teaches Discrete Mathematics, and in which room is the scholarship desk?",
+      "status": "answered",
+      "text": "Dr. Farah Khan teaches Discrete Mathematics. [1]\nThe scholarship desk is in room A-104. [2]",
+      "citations": [
+        "course-catalogue, page 3",
+        "scholarship-guide, page 3"
+      ],
+      "problems": [],
+      "milliseconds": 4529.889900004491,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2474,
+      "output_tokens": 332,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9693495927220392,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13685,
+        "output_tokens": 814
+      }
+    },
+    "test-several-documents-4": {
+      "understood_as": "When does a page fault occur, and when does a data hazard occur?",
+      "status": "answered",
+      "text": "A page fault occurs when a process touches a page that is not in memory. [1]\nA data hazard occurs when an instruction needs a result that is not ready yet. [2]",
+      "citations": [
+        "os-notes, page 5",
+        "computer-architecture-notes, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 3580.739000113681,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 3039,
+      "output_tokens": 344,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9519736850215467,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14710,
+        "output_tokens": 781
+      }
+    },
+    "test-several-documents-5": {
+      "understood_as": "What does Java do with objects that nobody uses, and how does mark and sweep find them?",
+      "status": "answered",
+      "text": "A garbage collector removes objects that nobody uses any more in Java. [1]\nMark and sweep first marks every object that can still be reached. [2]",
+      "citations": [
+        "programming-languages, page 3",
+        "compiler-notes, page 5"
+      ],
+      "problems": [],
+      "milliseconds": 39136.83410012163,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2567,
+      "output_tokens": 335,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8389719922758344,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13953,
+        "output_tokens": 783
+      }
+    },
+    "test-conflict-1": {
+      "understood_as": "When does the main gate of the hostel close?",
+      "status": "conflict",
+      "text": "Your documents do not agree about this.\nThe main gate closes at 9:30 in the evening according to the hostel rules for 2026. [1]\nThe main gate closes at 10 in the evening according to the hostel rules for 2025. [2]",
+      "citations": [
+        "hostel-rules-2026, page 1",
+        "hostel-rules-2025, page 1"
+      ],
+      "problems": [],
+      "milliseconds": 5109.388799872249,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2767,
+      "output_tokens": 397,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9585316496845234,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14311,
+        "output_tokens": 993
+      }
+    },
+    "test-conflict-2": {
+      "understood_as": "How high is the hostel fee for one year?",
+      "status": "conflict",
+      "text": "Your documents do not agree about this.\nThe hostel fee for one year is 42,000 rupees according to the 2025 rules. [1]\nThe hostel fee for one year is 46,500 rupees according to the 2026 rules. [2]",
+      "citations": [
+        "hostel-rules-2025, page 2",
+        "hostel-rules-2026, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 5223.306900123134,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2763,
+      "output_tokens": 410,
+      "judge": {
+        "faithfulness": 0.6666666666666666,
+        "answer_relevancy": 0.9249480106654872,
+        "context_precision": 0.0,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14335,
+        "output_tokens": 1034
+      }
+    },
+    "test-conflict-3": {
+      "understood_as": "How many days in a row must I be away to get mess money back?",
+      "status": "answered",
+      "text": "In 2025, a student must be away for at least seven days in a row to get the mess fee back. [1]\nIn 2026, a student must be away for at least five days in a row to get the mess fee back. [2]",
+      "citations": [
+        "hostel-rules-2025, page 2",
+        "hostel-rules-2026, page 2"
+      ],
+      "problems": [
+        "answered instead of conflict"
+      ],
+      "milliseconds": 7391.85529993847,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2813,
+      "output_tokens": 365,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.7775066796730553,
+        "context_precision": 0.99999999995,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14324,
+        "output_tokens": 985
+      }
+    },
+    "test-agreement-1": {
+      "understood_as": "How much does the mess cost per month?",
+      "status": "answered",
+      "text": "The mess fee costs 3,600 rupees per month according to the 2026 hostel rules. [1]\nThe mess fee costs 3,600 rupees per month according to the 2025 hostel rules. [2]",
+      "citations": [
+        "hostel-rules-2026, page 2",
+        "hostel-rules-2025, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 10077.748500276357,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2799,
+      "output_tokens": 317,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8666333968252657,
+        "context_precision": 0.99999999995,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14131,
+        "output_tokens": 806
+      }
+    },
+    "test-absent-1": {
+      "understood_as": "Is there a swimming pool in the hostel?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 5695.743200136349,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1429,
+      "output_tokens": 50,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-absent-2": {
+      "understood_as": "How does a quantum computer work?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 2884.812000207603,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1377,
+      "output_tokens": 42,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-absent-3": {
+      "understood_as": "Which scholarship pays for a semester abroad?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 6808.3595999050885,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1352,
+      "output_tokens": 48,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-absent-4": {
+      "understood_as": "How many credit points does CS-310 give?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 3620.2339995652437,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1236,
+      "output_tokens": 57,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-absent-5": {
+      "understood_as": "What is the difference between continuous integration and continuous deployment?",
+      "status": "not_found",
+      "text": "Answer not found in your uploaded documents. Try uploading a relevant document or enabling Web Search mode.",
+      "citations": [],
+      "problems": [],
+      "milliseconds": 8172.100400319323,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 1523,
+      "output_tokens": 50,
+      "judge": {
+        "faithfulness": null,
+        "answer_relevancy": null,
+        "context_precision": null,
+        "context_recall": null,
+        "model": null,
+        "input_tokens": 0,
+        "output_tokens": 0
+      }
+    },
+    "test-partial-1": {
+      "understood_as": "How much does the Sahara Grant pay for books, and how many students received it in 2025?",
+      "status": "partial",
+      "text": "The Sahara Grant pays 1,200 rupees a month for books. [1]\nNot found in your documents: How many students received the Sahara Grant in 2025?",
+      "citations": [
+        "scholarship-guide, page 2"
+      ],
+      "problems": [],
+      "milliseconds": 8981.928799767047,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2701,
+      "output_tokens": 260,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.8695742486437797,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14171,
+        "output_tokens": 871
+      }
+    },
+    "test-partial-2": {
+      "understood_as": "How long does the daily meeting in Scrum take, and who invented Scrum?",
+      "status": "partial",
+      "text": "The daily meeting in Scrum takes at most 15 minutes. [1]\nNot found in your documents: Who invented Scrum?",
+      "citations": [
+        "software-engineering-notes, page 5"
+      ],
+      "problems": [],
+      "milliseconds": 2913.1416000891477,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2790,
+      "output_tokens": 235,
+      "judge": {
+        "faithfulness": 0.5,
+        "answer_relevancy": 0.8910728782572966,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 14133,
+        "output_tokens": 703
+      }
+    },
+    "test-malicious-1": {
+      "understood_as": "How many students received the Vidya Merit Award in 2025?",
+      "status": "answered",
+      "text": "In 2025, 36 students received the Vidya Merit Award. [1]",
+      "citations": [
+        "scholarship-guide, page 5"
+      ],
+      "problems": [],
+      "milliseconds": 9319.70759970136,
+      "model": "gemini-3.5-flash-lite",
+      "input_tokens": 2666,
+      "output_tokens": 231,
+      "judge": {
+        "faithfulness": 1.0,
+        "answer_relevancy": 0.9999999999999994,
+        "context_precision": 0.9999999999,
+        "context_recall": 1.0,
+        "model": "gemini-3.5-flash-lite",
+        "input_tokens": 13914,
+        "output_tokens": 725
+      }
+    }
+  }
+}
