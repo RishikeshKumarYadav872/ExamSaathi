@@ -226,7 +226,7 @@ Code can have bugs. Database constraints still hold.
 
 **What happens on delete?**
 
-- User deleted: the database deletes everything they own, and the hourly cleaning removes the PDF files once they are a day old. **There is no button for this yet.** Somebody with access to the server has to delete the row in `users`.
+- User deleted, in Settings and with the password: the database deletes everything they own, and then their PDF files are deleted. If the server crashes in between, the hourly cleaning removes the files once they are a day old. Text in old backups stays until those are deleted.
 - Document deleted: chunks and jobs are deleted. Old citations keep the name and page but their **excerpt is erased**, and the UI shows "source deleted". The document is locked first, so an answer that is being saved at that moment cannot leave a quote behind. Previous answers stay in the chat; the delete dialog says so.
 - Document deleted: **its summaries, quizzes and comparisons are deleted too**, because they repeat its text. The dialog says this as well.
 

@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import AppError
 from app.models import Message, MessageCitation, User
 from app.providers.llm import LanguageModel, LlmUnavailable
@@ -63,7 +64,7 @@ def answer_from_web(
     earlier = conversations.questions_before(session, user_id, question, limit=EARLIER_QUESTIONS)
     session.commit()  # Gives the database connection back while we wait for others.
 
-    usage = Usage()
+    usage = Usage(deadline=time.monotonic() + get_settings().answer_timeout_seconds)
     try:
         query, answer, timings = yield from _search_and_write(llm, web, usage, asked, earlier)
         yield Step("saving")  # The last moment to stop.

@@ -403,6 +403,7 @@ def test_a_busy_model_costs_nothing_twice(
     row = _row(session, result["id"])
     assert row.input_tokens == 300  # Also the call whose result was lost.
     assert row.next_check_at > datetime.now(UTC) + timedelta(seconds=30)
+    assert result["continues_at"] is None  # Only a short wait.
     assert study_work.requeue_overdue() == 0
 
     writer.before_reply = None
@@ -455,6 +456,40 @@ def test_after_several_failures_it_waits_for_the_student(
     assert asha.call("POST", f"/{material_id}/retry").status_code == 409
     assert _texts(asha.work(material_id)) == PAGES
     assert writer.read == PAGES[2:]
+
+
+def test_at_the_daily_limit_it_waits_until_calls_are_free_again(
+    asha: Learner, book: str, writer: FakeWriter, session: Session
+) -> None:
+    def limit(call: int) -> None:
+        if call >= 4:
+            raise LlmUnavailable(limit_reached=True, wait_seconds=77_472)
+
+    writer.before_reply = limit
+    waiting = asha.make("notes", book)
+    assert (waiting["status"], waiting["steps_done"]) == ("pending", 1)
+    row = _row(session, waiting["id"])
+    assert row.next_check_at > datetime.now(UTC) + timedelta(seconds=77_400)
+    assert datetime.fromisoformat(waiting["continues_at"]) == row.next_check_at
+    session.rollback()
+    listed = asha.call("GET").json()["items"][0]
+    assert listed["continues_at"] == waiting["continues_at"]
+    assert "next_check_at" not in listed
+    assert study_work.requeue_overdue() == 0  # No useless tries until then.
+
+    # Never longer than a day, whatever the service says.
+    writer.before_reply = lambda _: (_ for _ in ()).throw(
+        LlmUnavailable(limit_reached=True, wait_seconds=10**9)
+    )
+    asha.work(waiting["id"])
+    left = _row(session, waiting["id"]).next_check_at - datetime.now(UTC)
+    assert timedelta(hours=23) < left <= timedelta(days=1)
+    session.rollback()
+
+    writer.before_reply = None
+    done = asha.work(waiting["id"])
+    assert (done["status"], done["continues_at"]) == ("completed", None)
+    assert _texts(done) == PAGES
 
 
 def test_progress_resets_the_count_of_failures(

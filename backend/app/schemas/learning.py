@@ -1,14 +1,14 @@
 """What the API accepts and returns for study material."""
 
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from app.schemas.documents import DocumentStatus
 from app.schemas.search import Question
-from app.services.study import FAILURE_MESSAGES
+from app.services.study import FAILURE_MESSAGES, QUEUE_PATIENCE
 from app.services.study_content import StudyContent, StudyKind
 
 Page = Annotated[int, Field(ge=1, le=100_000)]
@@ -87,6 +87,16 @@ class MaterialResponse(BaseModel):
     steps_total: int
     error_code: str | None
     created_at: datetime
+    next_check_at: datetime = Field(exclude=True)
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description="Only while the limit of the AI service is used up: when the work goes on."
+    )
+    @property
+    def continues_at(self) -> datetime | None:
+        # Every normal wait is shorter than QUEUE_PATIENCE, so a longer one is a limit.
+        is_long = self.next_check_at > datetime.now(UTC) + QUEUE_PATIENCE
+        return self.next_check_at if self.status == "pending" and is_long else None
 
     @computed_field  # type: ignore[prop-decorator]
     @property

@@ -251,6 +251,17 @@ test.each([
   expect([url, init?.method, bodies()[0]]).toEqual([`/api/v1${path}`, "PATCH", body]);
 });
 
+test("deleting the account sends the password in the body and forgets the login", async () => {
+  fetchMock
+    .mockResolvedValueOnce(token("old"))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  await api.login("a@example.com", "password");
+  await api.deleteAccount("password");
+  expect(sent()[1]).toEqual(["/auth/delete-account", "Bearer old"]);
+  expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body))).toEqual({ password: "password" });
+  expect(api.hasSession()).toBe(false);
+});
+
 test("after a password change, this page continues with its new login", async () => {
   fetchMock
     .mockResolvedValueOnce(token("old"))

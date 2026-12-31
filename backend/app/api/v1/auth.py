@@ -11,9 +11,15 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import RateLimit, enforce
 from app.models import User
-from app.schemas.auth import ChangePasswordRequest, LoginRequest, RegisterRequest, TokenResponse
+from app.schemas.auth import (
+    ChangePasswordRequest,
+    DeleteAccountRequest,
+    LoginRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.schemas.users import UserResponse
-from app.services import auth
+from app.services import auth, users
 
 router = APIRouter(prefix="/auth", tags=["auth"], route_class=ReleasingRoute)
 
@@ -113,6 +119,18 @@ def logout(response: Response, session: SessionDep, refresh_token: RefreshCookie
     """Ends this login. An access token already given out works until it expires."""
     if refresh_token is not None:
         auth.logout(session, refresh_token)
+    _forget_cookie(response)
+
+
+@router.post("/delete-account", status_code=204, summary="Delete your account and all your data")
+def delete_account(body: DeleteAccountRequest, user: CurrentUser, response: Response) -> None:
+    """Needs the password again: somebody else may sit at an unlocked computer."""
+    enforce(PASSWORD_PER_USER, str(user.id))
+    users.delete_account(user.id, body.password.get_secret_value())
+    _forget_cookie(response)
+
+
+def _forget_cookie(response: Response) -> None:
     response.delete_cookie(
         COOKIE_NAME,
         path=COOKIE_PATH,

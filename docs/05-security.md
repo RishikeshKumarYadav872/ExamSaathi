@@ -58,7 +58,7 @@ Counted in Redis for 15 minutes (registration: 1 hour).
 | Login, per email from anywhere | 50 | Stops guessing from many addresses |
 | Login, per IP | 200 | Generous: a whole college can share one IP address |
 | Register, per IP | 50 | Slows down fake accounts |
-| Change password, per student | 10 | Stops guessing the current password at an unlocked computer |
+| Change password or delete the account, per student | 10 | Stops guessing the current password at an unlocked computer |
 
 If Redis is down, login is **refused**. Allowing it would mean unlimited guesses.
 
@@ -112,7 +112,7 @@ All layers above are our own code, and one forgotten filter in one new query wou
 1. After the login check, every request works with the database role `examsaathi_student` and tells PostgreSQL who the student is.
 2. Every table has a rule: this role sees and changes only rows of that student. Messages, citations, jobs and study items have no owner column, so they follow their chat or document.
 3. If nobody is named, no row is visible. **A mistake shows an empty list, not somebody else's notes.**
-4. The role can do only what requests need. It cannot make somebody an admin, change a finished answer or a chunk, or delete an account.
+4. The role can do only what requests need. It cannot make somebody an admin, change a finished answer or a chunk, or delete an account. Deleting your own account is one small function with a connection of its own, and it checks the password first.
 
 ```mermaid
 flowchart LR

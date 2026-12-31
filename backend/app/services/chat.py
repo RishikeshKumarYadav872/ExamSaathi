@@ -68,7 +68,7 @@ def ask(
         raise _no_documents()
     history = _history(session, user_id, conversation_id)
 
-    usage = Usage()
+    usage = Usage(deadline=time.monotonic() + get_settings().answer_timeout_seconds)
     try:
         understood, answer, timings = yield from _answer(
             session, llm, usage, user_id, question, history, document_ids, mode

@@ -98,6 +98,8 @@ export type Material = {
   steps_done: number;
   steps_total: number;
   error_message: string | null;
+  /** Only while the limit of the AI service is used up: when the work goes on by itself. */
+  continues_at: string | null;
   created_at: string;
 };
 
@@ -407,6 +409,12 @@ export async function logout(): Promise<void> {
   const response = await send("/auth/logout", { method: "POST" });
   // Otherwise the student leaves a shared computer and is still logged in.
   if (!response.ok) throw await toError(response);
+  accessToken = null;
+}
+
+/** Deletes everything for good, also the login. Afterwards, load the whole page again. */
+export async function deleteAccount(password: string): Promise<void> {
+  await call("/auth/delete-account", asJson({ password }));
   accessToken = null;
 }
 

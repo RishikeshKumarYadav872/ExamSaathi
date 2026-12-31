@@ -345,9 +345,11 @@ Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 
 | Failure | Behaviour |
 |---|---|
 | Gemini is slow or busy | Time limit, at most 3 tries with growing pauses, then a clear error |
+| An answer takes too long altogether | After 90 seconds, no new call starts, and the student gets a clear error. A call that is already running may still finish, so the longest wait is about three minutes |
 | The free calls of a day are used up | An error at once. Google's library would sleep until the next day, so we repeat calls ourselves and never wait more than 8 seconds between two tries |
 | Gemini has no key | Everything except answers and study material works |
 | Gemini is busy during a summary | The finished steps are kept. It continues after a short wait |
+| The free calls end during a summary | It continues by itself as soon as Google allows new calls, and the page shows when |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |
 | Web search fails or has no credits left | A clear error, never "nothing found on the web". The answer from the documents stays |
 | Too many searches wait for the reranker (longer than 2 s) | Use the order of the search and log it (`rerank_skipped`). A slightly worse order now is better than a good one much later |

@@ -37,6 +37,12 @@ class ChangePasswordRequest(BaseModel):
     new_password: NewPassword
 
 
+class DeleteAccountRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    password: SecretStr = Field(max_length=128)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: Literal["bearer"] = "bearer"  # noqa: S105 - a type name, not a secret

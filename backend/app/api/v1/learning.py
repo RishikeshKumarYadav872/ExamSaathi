@@ -134,7 +134,10 @@ def get_material(
     if items and not planned:  # A comparison.
         sections = [MaterialSection(title=None, first_page=None, last_page=None, items=contents[0])]
     return MaterialDetailResponse(
-        **MaterialResponse.model_validate(material).model_dump(exclude={"error_message"}),
+        **MaterialResponse.model_validate(material).model_dump(
+            exclude={"error_message", "continues_at"}
+        ),
+        next_check_at=material.next_check_at,
         sections=sections,
     )
 

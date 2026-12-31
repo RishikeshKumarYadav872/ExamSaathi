@@ -87,6 +87,7 @@ def test_we_do_not_sleep_until_the_free_calls_of_the_next_day(
         _ask(_model(gemini))
     assert error.value.limit_reached
     assert pauses == []
+    assert error.value.wait_seconds == float(retry_after)
     assert len(gemini.requests) == 1
 
 
