@@ -208,6 +208,7 @@ The price here was 4 more passages for each question, because the test cuts almo
 ```powershell
 cd backend
 uv run python scripts/measure_page_breaks.py
+uv run python scripts/measure_page_breaks.py --answers  # needs a Gemini key, about 150 calls
 ```
 
 ### Results for D: with the reranker (Phase 9)
