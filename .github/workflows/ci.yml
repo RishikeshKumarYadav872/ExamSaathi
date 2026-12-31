@@ -437,7 +437,7 @@ jobs:
           test "$(stat -c %a .env)" = 600
           grep -xE 'JWT_SECRET=[0-9a-f]{64}' .env > /dev/null
           grep -xE 'POSTGRES_PASSWORD=[0-9a-f]{64}' .env > /dev/null
-          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml|' .env  # The fake Gemini.
+          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml:.github/docker-compose.production-ci.yml|' .env  # The fake Gemini.
           deploy/deploy.sh HEAD
       - name: Check HTTPS, and what can be reached from outside
         run: |
@@ -447,7 +447,11 @@ jobs:
           test "$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' http://examsaathi.localhost/login)" = "308 $site/login"
           ask -I "$site/login" | grep -i '^strict-transport-security: max-age=31536000'
           docker ps --format '{{.Names}} {{.Ports}}'
-          test "$(docker ps --format '{{.Ports}}' | grep -oE '[^ ]+:[0-9]+->' | sort -u | xargs)" = "0.0.0.0:443-> 0.0.0.0:80->"
+          test "$(docker ps --format '{{.Ports}}' | grep -oE '[^ ]+:[0-9]+->' | sort -u | xargs)" = "127.0.0.1:443-> 127.0.0.1:80->"
+          # On a real server, without the files for CI: the same ports, on all IPv4 addresses.
+          test "$(docker compose -f docker-compose.yml -f docker-compose.prod.yml config --format json \
+            | jq -r '.services[].ports[]? | "\(.host_ip):\(.published)/\(.protocol)"' | sort | xargs)" \
+            = "0.0.0.0:443/tcp 0.0.0.0:443/udp 0.0.0.0:80/tcp"
           for port in 3000 8000 5432 6379; do
             if timeout 3 bash -c "echo > /dev/tcp/127.0.0.1/$port" 2> /dev/null; then exit 1; fi
           done
@@ -526,7 +530,7 @@ jobs:
           docker compose down --volumes
           rm .env root.crt
           deploy/create-env.sh examsaathi.localhost  # Other secrets than before.
-          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml|' .env
+          sed -i 's|^COMPOSE_FILE=.*|&:.github/docker-compose.ci.yml:.github/docker-compose.production-ci.yml|' .env
           deploy/deploy.sh HEAD "$BACKUP" --yes
           get_certificate
           log_in
