@@ -81,7 +81,8 @@ def measure_answer(
     usage = Usage()
     started, waited = time.monotonic(), llm.waited
     understood = understand(llm, usage, question.question, question.history)
-    passages = library.search(understood.question, get_settings().answer_passages, method)
+    limit = get_settings().answer_passages
+    passages = library.search_whole_sentences(understood.question, limit, method)
     answer = run(write_answer(llm, usage, understood, passages, DOCUMENTS))
     seconds = time.monotonic() - started - (llm.waited - waited)
     return AnswerScore(
@@ -102,7 +103,7 @@ def judge_answer(
 ) -> JudgeScores:
     # The same search again gives the same passages, so we do not need to store them.
     limit = get_settings().answer_passages
-    passages = library.search(answer.understood_as, limit, method)
+    passages = library.search_whole_sentences(answer.understood_as, limit, method)
     return judge(llm, question, answer, [passage.content for passage in passages])
 
 

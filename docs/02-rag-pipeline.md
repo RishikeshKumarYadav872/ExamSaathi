@@ -28,7 +28,7 @@ flowchart TD
 ### Decisions to understand
 
 **Chunks never cross a page.** Each chunk then has exactly one page number, so its citation is always exact.
-*Trade-off:* a sentence that continues on the next page is cut in two. **This is not solved.** Both halves can be found, but a quote must come from one passage, so it can never contain the whole sentence. The plan was to add the neighbouring passages to what Gemini reads. We have not built it, because without the real Gemini we cannot measure whether it helps.
+*Trade-off:* a sentence that continues on the next page is cut in two. So if a passage that was found ends or begins in the middle of a sentence, **Gemini also gets the passage with the other half** (`page_breaks.py`), and is asked for one quote from each. The answer then has two citations, each with its own exact page. We notice a cut when the page has no full stop at the end and the next page begins with a small letter. A second half that begins with a name or a number is therefore missed ([measured](06-testing-evaluation.md#sentences-that-continue-on-the-next-page)).
 
 **Chunk size: about 350 tokens, with 60 overlapping.** The embedding model ignores everything after 512 tokens, so a bigger chunk would be *silently* cut. We count with the model's own tokenizer, not characters. Its file is kept in the project at a fixed version, so a build never depends on a download.
 

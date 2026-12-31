@@ -4,7 +4,7 @@ import uuid
 from collections.abc import Collection, Sequence
 from typing import NamedTuple
 
-from sqlalchemy import ColumnElement, Text, any_, cast, delete, func, insert, select
+from sqlalchemy import ColumnElement, Text, any_, cast, delete, func, insert, select, tuple_
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Session
 
@@ -20,6 +20,7 @@ class SearchHit(NamedTuple):
     page_number: int
     content: str
     similarity: float
+    chunk_index: int
 
     @property
     def name(self) -> str:
@@ -122,6 +123,27 @@ def load_passages(
     return [PagePassage(*row) for row in session.execute(query)]
 
 
+def load_at(
+    session: Session, user_id: uuid.UUID, positions: Collection[tuple[uuid.UUID, int]]
+) -> dict[tuple[uuid.UUID, int], PagePassage]:
+    """The chunks at these places. A place that does not exist is left out."""
+    query = (
+        select(
+            DocumentChunk.chunk_index,
+            DocumentChunk.document_id,
+            Document.display_name,
+            DocumentChunk.page_number,
+            DocumentChunk.content,
+        )
+        .join(Document, DocumentChunk.document_id == Document.id)
+        .where(
+            DocumentChunk.user_id == user_id,
+            tuple_(DocumentChunk.document_id, DocumentChunk.chunk_index).in_(positions),
+        )
+    )
+    return {(row[1], row[0]): PagePassage(*row[1:]) for row in session.execute(query)}
+
+
 def any_searchable(session: Session, user_id: uuid.UUID) -> bool:
     query = select(DocumentChunk.id).where(
         DocumentChunk.user_id == user_id, DocumentChunk.embedding_model == MODEL_NAME
@@ -189,6 +211,7 @@ def load_hits(
             DocumentChunk.page_number,
             DocumentChunk.content,
             1 - DocumentChunk.embedding.cosine_distance(question_vector),
+            DocumentChunk.chunk_index,
         )
         .join(Document, DocumentChunk.document_id == Document.id)
         .where(DocumentChunk.user_id == user_id, DocumentChunk.id.in_(chunk_ids))

@@ -18,7 +18,8 @@ from app.evaluation.dataset import load_documents
 from app.ingestion.clean import clean_pages
 from app.ingestion.words import split_words
 from app.providers import embeddings
-from app.repositories.chunks import SearchHit, WordMatch
+from app.repositories.chunks import PagePassage, SearchHit, WordMatch
+from app.services.page_breaks import add_other_halves, neighbours
 from app.services.ranking import best_first, bm25, fuse
 from app.services.search import rerank
 
@@ -69,13 +70,25 @@ class Library:
         hits = [self._hit(i, float(similarity[i])) for i in chosen]
         return (rerank(question, hits, candidates) if candidates else hits)[:limit]
 
+    def search_whole_sentences(
+        self, question: str, limit: int, method: Method | None = None
+    ) -> list[SearchHit | PagePassage]:
+        """What Gemini reads, as in the app."""
+        hits = self.search(question, limit, method)
+        places = {(hit.document_id, hit.chunk_index): hit for hit in self.everything()}
+        around = {
+            place: PagePassage(*places[place][:4]) for place in neighbours(hits) if place in places
+        }
+        return add_other_halves(hits, around)
+
     def everything(self) -> list[SearchHit]:
         return [self._hit(i, 0) for i in range(len(self))]
 
     def _hit(self, index: int, similarity: float) -> SearchHit:
         name, chunk = self._chunks[index]
         document_id = uuid.uuid5(uuid.NAMESPACE_URL, name)
-        return SearchHit(document_id, name, chunk.page_number, chunk.content, similarity)
+        # Positions in the whole library. The passages of a document are next to each other.
+        return SearchHit(document_id, name, chunk.page_number, chunk.content, similarity, index)
 
     def _count_words(self, question: str) -> list[WordMatch]:
         return [

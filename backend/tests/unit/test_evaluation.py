@@ -138,7 +138,7 @@ def test_comparing_question_by_question() -> None:
 
 
 def _hit(document: str, page: int, content: str) -> SearchHit:
-    return SearchHit(uuid.uuid4(), document, page, content, 0.5)
+    return SearchHit(uuid.uuid4(), document, page, content, 0.5, 0)
 
 
 def test_scores() -> None:

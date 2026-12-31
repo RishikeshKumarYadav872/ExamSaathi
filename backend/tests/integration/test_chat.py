@@ -17,6 +17,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.v1 import chat as chat_api
+from app.core.config import get_settings
 from app.core.database import get_engine
 from app.core.rate_limit import RateLimit
 from app.models import Conversation, Document, Message, MessageCitation
@@ -323,6 +324,30 @@ def test_only_a_few_passages_are_sent(
     _process_all(session)
     student.chat_ok()
     assert len(model.seen[0]["passages"]) == 8
+
+
+def test_a_sentence_that_continues_on_the_next_page(
+    client: TestClient, session: Session, model: FakeModel, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "answer_passages", 1)
+    left = "Paging is simple. A page table translates"
+    right = "virtual addresses into physical ones."
+    student = ChatStudent(client)
+    student.upload("os.pdf", [BANANA, left, right, BANANA])
+    _process_all(session)
+    evidence = [{"passage": 1, "quote": left}, {"passage": 2, "quote": right}]
+    model.changes["statements"] = [{"text": "It translates addresses.", "evidence": evidence}]
+
+    answer = student.chat_ok("What does a page table do?")["answer"]
+
+    # The search may return one passage only. The other half came with it.
+    assert [p["text"] for p in model.seen[0]["passages"]] == [left, right]
+    # Each half keeps its own page.
+    assert answer["content"] == "It translates addresses. [1][2]"
+    assert [(c["page_number"], c["excerpt"]) for c in answer["citations"]] == [
+        (2, left),
+        (3, right.rstrip(".")),
+    ]
 
 
 def test_no_database_connection_is_held_while_the_model_writes(

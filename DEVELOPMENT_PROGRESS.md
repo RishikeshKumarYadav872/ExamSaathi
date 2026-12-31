@@ -927,7 +927,14 @@ A browser test that failed once and then passed showed another one: **PDFs that 
 
 Trying them in a small window showed an older mistake: in Settings, the whole page could scroll, and the bar at the bottom moved up. A hidden label was outside the area that scrolls. It is corrected on all pages, and the phone test checks it.
 
+## Sentences that continue on the next page (2026-12-31)
+
+A passage never crosses a page, so that each quote has one exact page. A sentence at the end of a page was therefore cut, and Gemini often read only half of it. Now it also gets the passage with the other half, and the answer cites both pages.
+
+We cut 61 sentences on purpose. Gemini reads both halves of 56 of them, before it was 31 ([details](docs/06-testing-evaluation.md#sentences-that-continue-on-the-next-page)). Tried with a fake Gemini only, because the free calls of the day were used up.
+
 ### Not solved
 
+- Whether the answers of the real Gemini get better is not measured.
 - Password reset and email verification need a service that sends emails.
 - The real web search needs a Tavily key, and a public address needs a server.
