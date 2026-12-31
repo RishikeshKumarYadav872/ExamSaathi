@@ -135,7 +135,7 @@ The reply has the `conversation`, the saved `question` and the saved `answer`:
 | `NO_DOCUMENTS` | 409 | Nothing to search yet. "Answer not found" would suggest that we looked |
 | `DOCUMENT_NOT_READY` | 409 | A selected document is not processed |
 | `CONVERSATION_FULL` | 409 | The chat has 200 messages. Start a new one |
-| `ANSWER_UNAVAILABLE` | 503 | Gemini did not give a usable answer, or its limit is reached (the message says which). Nothing was saved |
+| `ANSWER_UNAVAILABLE` | 503 | Gemini did not give a usable answer, or its limit is reached (the message says which). Then `details.retry_at` says when to try again, if Google told us. Nothing was saved |
 | `ANSWERS_NOT_CONFIGURED` | 503 | The server has no Gemini key |
 | `TOO_BUSY` | 503 | 60 answers are being written right now. Nothing was saved |
 | `TOO_MANY_REQUESTS` | 429 | More than 10 questions in a minute, or 200 in a day |

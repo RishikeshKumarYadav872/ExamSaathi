@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from typing import Any
 
 import pytest
@@ -96,6 +97,16 @@ def test_the_student_is_told_when_trying_again_soon_is_useless() -> None:
     limit = answer_unavailable(Usage(), LlmUnavailable(limit_reached=True))
     assert busy.message.endswith("Please try again in a minute.")
     assert limit.message.endswith("Please try again later.")
+    assert busy.details is None
+    assert limit.details is None  # Google did not say how long, so we do not guess.
+
+
+@pytest.mark.parametrize(("asked", "expected"), [(77_472, 77_532), (10**9, 86_400)])
+def test_the_student_is_told_when_the_free_calls_come_back(asked: int, expected: int) -> None:
+    error = answer_unavailable(Usage(), LlmUnavailable(limit_reached=True, wait_seconds=asked))
+    assert error.details is not None
+    wait = datetime.fromisoformat(error.details["retry_at"]) - datetime.now(UTC)
+    assert wait.total_seconds() == pytest.approx(expected, abs=5)
 
 
 def test_a_short_wait_is_respected(gemini: FakeGemini, pauses: list[float]) -> None:

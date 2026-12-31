@@ -18,7 +18,13 @@ from sqlalchemy.orm import Session
 from app.core.config import get_settings
 from app.core.database import get_engine
 from app.models import StudyItem, StudyMaterial
-from app.providers.llm import LanguageModel, LlmUnavailable, get_study_llm
+from app.providers.llm import (
+    LONGEST_WAIT,
+    WAIT_RESERVE,
+    LanguageModel,
+    LlmUnavailable,
+    get_study_llm,
+)
 from app.repositories import chunks, documents, study
 from app.services import search
 from app.services.model_calls import Usage
@@ -34,10 +40,6 @@ logger = structlog.get_logger()
 # limits of Gemini count calls per minute, so waiting a minute often helps.
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=2), timedelta(minutes=5))
 MAX_FAILURES = len(RETRY_DELAYS) + 1
-# With the free calls of a day used up, Google tells us how long to wait. Never believe more.
-LONGEST_WAIT = timedelta(days=1)
-# Their clock and ours can differ a little.
-WAIT_RESERVE = timedelta(minutes=1)
 # A worker that did not report for this long is dead. Longer than the longest step: three calls,
 # each tried twice by us and three times by llm.py, with a time limit of a minute.
 WORK_PATIENCE = timedelta(minutes=20)

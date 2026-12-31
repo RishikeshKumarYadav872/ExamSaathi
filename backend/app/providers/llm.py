@@ -5,6 +5,7 @@ change the provider without touching the answer rules.
 """
 
 import random
+from datetime import timedelta
 from functools import lru_cache
 from time import monotonic, sleep
 from typing import Any, NamedTuple, Protocol, cast
@@ -35,6 +36,12 @@ class LlmReply(NamedTuple):
     model: str
     input_tokens: int
     output_tokens: int  # Includes thinking tokens, because they cost the same.
+
+
+# With the free calls of a day used up, Google tells us how long to wait. Never believe more.
+LONGEST_WAIT = timedelta(days=1)
+# Their clock and ours can differ a little.
+WAIT_RESERVE = timedelta(minutes=1)
 
 
 class LlmUnavailable(Exception):

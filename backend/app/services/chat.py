@@ -4,6 +4,7 @@ import textwrap
 import time
 import uuid
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import Any, NamedTuple
 
 import structlog
@@ -14,7 +15,7 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.names import is_hidden
 from app.models import Conversation, Message, MessageCitation
-from app.providers.llm import LanguageModel, LlmUnavailable
+from app.providers.llm import LONGEST_WAIT, WAIT_RESERVE, LanguageModel, LlmUnavailable
 from app.repositories import chunks, conversations, documents
 from app.services import search
 from app.services.answering import Answer, write_answer
@@ -258,12 +259,17 @@ def answer_unavailable(usage: Usage, reason: LlmUnavailable) -> AppError:
     logger.error(
         "answer_failed", input_tokens=usage.input_tokens, output_tokens=usage.output_tokens
     )
+    details = None
     # Not "answer not found": we could not check, and that is a different fact.
     if reason.limit_reached:
         message = "The language model has reached its limit for now. Please try again later."
+        if reason.wait_seconds:
+            # The page shows it in the student's own time zone.
+            wait = min(timedelta(seconds=reason.wait_seconds) + WAIT_RESERVE, LONGEST_WAIT)
+            details = {"retry_at": (datetime.now(UTC) + wait).isoformat()}
     else:
         message = "The answer could not be written right now. Please try again in a minute."
-    return AppError("ANSWER_UNAVAILABLE", message, 503)
+    return AppError("ANSWER_UNAVAILABLE", message, 503, details=details)
 
 
 def check_space(

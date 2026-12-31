@@ -96,6 +96,7 @@ def test_a_mistake_before_the_first_step_is_a_normal_error() -> None:
     ("problem", "code", "message"),
     [
         (AppError("CONVERSATION_FULL", "This chat is full.", 409), "CONVERSATION_FULL", "This ch"),
+        (AppError("LATER", "Later.", 503, details={"retry_at": "13:30"}), "LATER", "Later."),
         (ValueError("secret detail"), "INTERNAL_ERROR", "Something went wrong"),
     ],
 )
@@ -112,6 +113,7 @@ def test_a_later_mistake_is_the_last_event(problem: Exception, code: str, messag
     assert data["error"]["message"].startswith(message)
     assert data["error"]["request_id"] == response.headers["x-request-id"]
     assert "secret" not in response.text
+    assert data["error"].get("details") == getattr(problem, "details", None)
     # An unexpected error must be findable in the log.
     assert any(log["event"] == "stream_failed" for log in logs) is (code == "INTERNAL_ERROR")
 

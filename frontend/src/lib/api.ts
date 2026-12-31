@@ -1,6 +1,7 @@
 /** Talks to our API from the browser. */
 
 import { readEvents } from "./events";
+import { formatMoment } from "./format";
 
 export type StudyDocument = {
   id: string;
@@ -268,10 +269,22 @@ async function toError(response: Response): Promise<ApiError> {
 }
 
 function readError(status: number, body: unknown): ApiError {
-  const error = (body as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+  type Details = { retry_at?: unknown };
+  const error = (
+    body as { error?: { code?: unknown; message?: unknown; details?: Details } } | null
+  )?.error;
   if (error?.code === "VALIDATION_ERROR") {
     // The API names the fields in a technical way, such as "body.email".
     return new ApiError(status, error.code, "Please check what you typed.");
+  }
+  const retryAt = error?.details?.retry_at;
+  if (error?.code === "ANSWER_UNAVAILABLE" && typeof retryAt === "string") {
+    const when = formatMoment(retryAt);
+    return new ApiError(
+      status,
+      error.code,
+      `The free AI calls for now are used up. Please ask again after ${when}.`,
+    );
   }
   return new ApiError(
     status,

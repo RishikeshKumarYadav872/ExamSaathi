@@ -185,6 +185,17 @@ test("an error in the middle of the progress keeps its message", async () => {
   });
 });
 
+test("at the daily limit, the student sees when to ask again", async () => {
+  const retry_at = new Date(2027, 0, 1, 13, 30).toISOString();
+  const error = { code: "ANSWER_UNAVAILABLE", message: "Later.", details: { retry_at } };
+  fetchMock.mockResolvedValue(
+    stream(`${STEP}event: error\ndata: ${JSON.stringify({ error })}\n\n`),
+  );
+  await expect(api.ask("What?", options())).rejects.toMatchObject({
+    message: "The free AI calls for now are used up. Please ask again after 1 Jan, 13:30.",
+  });
+});
+
 test("progress without an end is a lost connection, never an empty answer", async () => {
   fetchMock.mockResolvedValue(stream(STEP));
   await expect(api.ask("What?", options())).rejects.toMatchObject({ code: "NETWORK" });

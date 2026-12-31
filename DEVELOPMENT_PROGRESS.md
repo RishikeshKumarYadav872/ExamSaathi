@@ -25,7 +25,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 17. Final audit and documentation | Approved (2026-12-29) |
 | Real Gemini (extra step) | Approved (2026-12-31) |
 | Corrections after a review | Approved (2026-12-31) |
-| Missing features | **Waiting for approval** |
+| Missing features | Approved (2026-12-31) |
 
 ## Phase 0 (2026-12-28)
 
@@ -918,6 +918,7 @@ We tried every feature in the running app and built what was missing and needs n
 |---|---|
 | **Delete account**, in Settings | Asks for the password, then deletes the account, documents, files, chats and study material. The normal database role still has no right to delete an account. A test counts the rows of every table before and after, so a table that is added later is checked, too |
 | **Study material waits for the daily limit** | Before, it tried again after 1, 2 and 5 minutes and then failed for good, although Google had said "in 21 hours". Now it waits that long, continues by itself, and the page shows when |
+| **The chat says when to ask again** | At the daily limit it said only "later". Now it shows the day and the time, as the study material does |
 | **An answer cannot take for ever** | 90 seconds after the question, no new call to Gemini starts, and the student gets a clear error. Before, a very busy Gemini could keep them waiting for many minutes |
 
 Trying them in a small window showed an older mistake: in Settings, the whole page could scroll, and the bar at the bottom moved up. A hidden label was outside the area that scrolls. It is corrected on all pages, and the phone test checks it.
