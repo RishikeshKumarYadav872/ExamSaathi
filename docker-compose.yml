@@ -58,6 +58,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?copy .env.example to .env}
     ports: ["127.0.0.1:5432:5432"]
     networks: [inside, default]  # Docker needs "default" for the port above.
+    restart: unless-stopped  # Also after Docker Desktop was closed and opened again.
     volumes: ["db-data:/var/lib/postgresql/data"]
     healthcheck:
       # -h makes it test the network, which opens only after first-time setup is done.
@@ -72,6 +73,7 @@ services:
     command: ["redis-server", "--appendonly", "yes"]
     ports: ["127.0.0.1:6379:6379"]
     networks: [inside, default]
+    restart: unless-stopped
     volumes: ["redis-data:/data"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]

@@ -387,6 +387,11 @@ jobs:
         run: |
           docker compose exec -T api python -c "from app.worker.celery_app import ping; ping.delay()"
           timeout 30 sh -c 'until docker compose logs worker | grep worker_ping; do sleep 1; done'
+      - name: Close Docker and open it again
+        # Like closing Docker Desktop. Everything has to come back without a command.
+        run: |
+          sudo systemctl restart docker
+          curl --fail --silent --show-error --retry 40 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/status | grep "All services are ready"
       - name: Check that Docker reports the five backend services as healthy
         run: |
           for service in db redis api worker study-worker; do

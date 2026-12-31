@@ -1,6 +1,5 @@
 """Google's real library against a fake server."""
 
-import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -25,6 +24,16 @@ def gemini() -> Iterator[FakeGemini]:
     yield fake
     server.shutdown()
     server.server_close()
+
+
+@pytest.fixture
+def pauses(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Notes how long we would wait, without waiting. Only in this one module: replacing
+    time.sleep itself also changes it for the background threads of other libraries. One of them
+    then ran without a pause, filled the memory and stopped the whole run."""
+    noted: list[float] = []
+    monkeypatch.setattr(llm, "sleep", noted.append)
+    return noted
 
 
 def _model(gemini: FakeGemini, timeout_seconds: float = 10) -> GeminiModel:
@@ -70,16 +79,14 @@ def test_errors(gemini: FakeGemini, status_code: int, requests: int) -> None:
 
 @pytest.mark.parametrize("retry_after", ["80280", "9"])
 def test_we_do_not_sleep_until_the_free_calls_of_the_next_day(
-    gemini: FakeGemini, monkeypatch: pytest.MonkeyPatch, retry_after: str
+    gemini: FakeGemini, pauses: list[float], retry_after: str
 ) -> None:
     """The real service answered with 80280 seconds, and Google's library slept for 22 hours."""
-    pauses: list[float] = []
-    monkeypatch.setattr(time, "sleep", pauses.append)
     gemini.status_code, gemini.retry_after = 429, retry_after
     with pytest.raises(LlmUnavailable) as error:
         _ask(_model(gemini))
     assert error.value.limit_reached
-    assert pauses == [0]  # Only the fake server's own pause.
+    assert pauses == []
     assert len(gemini.requests) == 1
 
 
@@ -90,14 +97,12 @@ def test_the_student_is_told_when_trying_again_soon_is_useless() -> None:
     assert limit.message.endswith("Please try again later.")
 
 
-def test_a_short_wait_is_respected(gemini: FakeGemini, monkeypatch: pytest.MonkeyPatch) -> None:
-    pauses: list[float] = []
-    monkeypatch.setattr(time, "sleep", pauses.append)
+def test_a_short_wait_is_respected(gemini: FakeGemini, pauses: list[float]) -> None:
     gemini.status_code, gemini.retry_after = 429, "7"
     with pytest.raises(LlmUnavailable) as error:
         _ask(_model(gemini))
     assert not error.value.limit_reached
-    assert [pause for pause in pauses if pause] == [7, 7]
+    assert pauses == [7, 7]
     assert len(gemini.requests) == 3
 
 

@@ -5,8 +5,8 @@ change the provider without touching the answer rules.
 """
 
 import random
-import time
 from functools import lru_cache
+from time import monotonic, sleep
 from typing import Any, NamedTuple, Protocol, cast
 
 import structlog
@@ -93,7 +93,7 @@ class GeminiModel:
         )
 
     def _create(self, instructions: str, data: str, schema: dict[str, Any]) -> Interaction:
-        started = time.monotonic()
+        started = monotonic()
         for attempt in range(1, ATTEMPTS + 1):
             try:
                 result = self._client.interactions.create(
@@ -119,7 +119,7 @@ class GeminiModel:
                     pause = self._retry_delay_seconds * 2 ** (attempt - 1)
                     # A little luck, so that many waiting students do not all come back at once.
                     pause *= random.uniform(0.75, 1)  # noqa: S311
-                    time.sleep(min(pause, LONGEST_PAUSE_SECONDS) if asked is None else asked)
+                    sleep(min(pause, LONGEST_PAUSE_SECONDS) if asked is None else asked)
                     continue
                 # Never log the error text: it can repeat parts of the request.
                 logger.error(
@@ -128,7 +128,7 @@ class GeminiModel:
                     status_code=exc.status_code if isinstance(exc, APIStatusError) else None,
                     asked_to_wait_seconds=asked,
                     attempts=attempt,
-                    duration_ms=round((time.monotonic() - started) * 1000),
+                    duration_ms=round((monotonic() - started) * 1000),
                 )
                 raise LlmUnavailable(limit_reached=limit_reached) from exc
         raise AssertionError("The last attempt returns or raises.")
