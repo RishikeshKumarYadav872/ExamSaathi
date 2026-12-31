@@ -27,6 +27,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | Corrections after a review | Approved (2026-12-31) |
 | Missing features | Approved (2026-12-31) |
 
+The numbers of CI runs before 2026-12-31 belong to the first repository, which is private now.
+
 ## Phase 0 (2026-12-28)
 
 **Done:** inspected the empty project folder and the PC; checked current package versions, Gemini prices and terms, and hosting limits; wrote the design documents in `docs/`.
@@ -65,7 +67,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested in Docker (on GitHub, 2026-12-28)
 
-[CI run 52352089910](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52352089910):
+CI run 52352089910:
 
 - [x] Both Docker images build
 - [x] Docker reports the database, Redis, API and worker as healthy
@@ -92,7 +94,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52354366846](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52354366846):
+CI run 52354366846:
 
 | Check | Result |
 |---|---|
@@ -122,7 +124,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52357132619](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52357132619):
+CI run 52357132619:
 
 | Check | Result |
 |---|---|
@@ -152,7 +154,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52361826792](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52361826792):
+CI run 52361826792:
 
 | Check | Result |
 |---|---|
@@ -184,7 +186,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52367444357](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52367444357):
+CI run 52367444357:
 
 | Check | Result |
 |---|---|
@@ -226,7 +228,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52375110400](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52375110400):
+CI run 52375110400:
 
 | Check | Result |
 |---|---|
@@ -273,7 +275,7 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 
 ### Tested
 
-[CI run 52381103414](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52381103414):
+CI run 52381103414:
 
 | Check | Result |
 |---|---|
@@ -329,7 +331,7 @@ No new packages were added.
 |---|---|
 | Frontend tests | 41 passed (35 new) |
 | Lint, types, production build | Passed |
-| [CI run 52391124742](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52391124742): login, upload, question, PDF and logout through the page's server, with the real API and a fake Gemini | Passed |
+| CI run 52391124742: login, upload, question, PDF and logout through the page's server, with the real API and a fake Gemini | Passed |
 | By hand in a real browser, on a computer and a phone size | Passed, **but with a temporary stand-in for the API** (real reply formats, fixed answers), because Docker is not installed on the PC |
 
 **Can the tests fail?** We removed 22 protections one at a time. 20 were caught. We added tests for the other two and repeated them: both caught.
@@ -358,7 +360,7 @@ One new package, only for tests: `rank-bm25`.
 
 ### Tested
 
-[CI run 52398978557](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52398978557):
+CI run 52398978557:
 
 | Check | Result |
 |---|---|
@@ -411,7 +413,7 @@ No new package.
 
 ### Tested
 
-[CI run 52453874788](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52453874788):
+CI run 52453874788:
 
 | Check | Result |
 |---|---|
@@ -466,7 +468,7 @@ No new package: `httpx2` was already installed for Gemini.
 
 ### Tested
 
-[CI run 52458827293](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52458827293):
+CI run 52458827293:
 
 | Check | Result |
 |---|---|
@@ -509,7 +511,7 @@ The pages for learning tools and quizzes come with Phase 12, and the evaluation 
 
 ### Tested
 
-[CI run 52464578275](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52464578275):
+CI run 52464578275:
 
 | Check | Result |
 |---|---|
@@ -555,7 +557,7 @@ Three new tables (migration 0010). No new package.
 
 ### Tested
 
-[CI run 52473006461](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52473006461):
+CI run 52473006461:
 
 | Check | Result |
 |---|---|
@@ -616,7 +618,7 @@ Two new tables (migration 0011). One new package, RAGAS, which brings about 40 o
 
 ### Tested
 
-[CI run 52481826934](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52481826934):
+CI run 52481826934:
 
 | Check | Result |
 |---|---|
@@ -692,7 +694,7 @@ We went through the whole [security document](docs/05-security.md), looked for g
 
 ### Tested
 
-[CI run 52498281865](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52498281865):
+CI run 52498281865:
 
 | Check | Result |
 |---|---|
@@ -738,7 +740,7 @@ We compared the test list of the project brief with our tests. All 19 subjects a
 
 ### Tested
 
-[CI run 52522316929](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52522316929):
+CI run 52522316929:
 
 | Check | Result |
 |---|---|
@@ -790,7 +792,7 @@ The app can now move to a public server with a few commands. **It is not online 
 
 ### Tested
 
-[CI run 52538523591](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52538523591):
+CI run 52538523591:
 
 | Check | Result |
 |---|---|
@@ -852,7 +854,7 @@ New: [questions and answers about the design](docs/09-questions-and-answers.md),
 
 ### Tested
 
-[CI run 52583714570](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52583714570):
+CI run 52583714570:
 
 | Check | Result |
 |---|---|
@@ -863,7 +865,7 @@ New: [questions and answers about the design](docs/09-questions-and-answers.md),
 | The life of a server, and 25 browser tests over HTTPS | Passed |
 | Code that the backend tests run | 98.7% of the lines |
 
-**Do the new tests find the mistake?** Yes. [Without the correction](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52583727439), exactly these two fail and all others pass.
+**Do the new tests find the mistake?** Yes. Without the correction, exactly these two fail and all others pass.
 
 ### The first list of requirements: what is missing
 
@@ -904,7 +906,7 @@ The app ran on a normal Windows PC for the first time: an account, login, a PDF,
 
 | Mistake | Correction |
 |---|---|
-| **A test could hang**, and [stopped the check of `main`](https://github.com/RishikeshKumarYadav872/ExamSaathi/actions/runs/52944029354) after 15 minutes. It replaced `time.sleep` for the whole program. A background thread of RAGAS, which sleeps once a second, then ran 1.5 million times a second and filled the memory. Before the merge, the same test had passed by luck | The test replaces the pause only in our own module |
+| **A test could hang**, and stopped the check of `main` after 15 minutes. It replaced `time.sleep` for the whole program. A background thread of RAGAS, which sleeps once a second, then ran 1.5 million times a second and filled the memory. Before the merge, the same test had passed by luck | The test replaces the pause only in our own module |
 | **After closing Docker Desktop, the database and Redis did not start again**, but the other services did | They have the same restart rule now, as they already had on the server. CI restarts Docker and checks that everything comes back |
 | **The server test failed on some machines of GitHub.** A program of their own already uses port 443 there, on one address. We looked at eight machines to find it | The test uses only the address `127.0.0.1`. A real server is not affected, and CI checks separately that it still uses all addresses |
 
