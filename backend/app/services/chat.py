@@ -106,7 +106,7 @@ def _answer(
     understood = understand(llm, usage, question, history)
     ready = time.monotonic()
     yield Step("searching")
-    passages = search.search(
+    passages = search.search_whole_sentences(
         session,
         user_id,
         understood.question,

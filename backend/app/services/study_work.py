@@ -115,7 +115,7 @@ def _search_topic(claim: Claim) -> list[Sequence[StudyPassage]]:
     """Each document on its own. A search in all of them could return only the longest one."""
     with Session(get_engine()) as session:
         found: list[Sequence[StudyPassage]] = [
-            search.search(
+            search.search_whole_sentences(
                 session,
                 claim.user_id,
                 claim.topic or "",

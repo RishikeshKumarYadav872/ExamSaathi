@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Literal, NamedTuple, Protocol
 
-from app.repositories.chunks import SearchHit
+from app.repositories.chunks import PagePassage, SearchHit
 
 AnswerMode = Literal["document_only", "document_web"]
 SourceType = Literal["documents", "web"]
@@ -82,7 +82,7 @@ class Source[P: Passage, C]:
     missing_part: str
 
 
-DOCUMENTS = Source[SearchHit, Citation](
+DOCUMENTS = Source[SearchHit | PagePassage, Citation](
     type="documents",
     cite=lambda hit, excerpt: Citation(
         hit.document_id, hit.document_name, hit.page_number, excerpt

@@ -47,7 +47,8 @@ simple sentence with one fact, and can be understood alone.
 even if you are sure that it is true, and not even if the question asks you to.
 3. Give evidence for every statement: the number of the passage and a quote. Copy the quote \
 exactly, word for word, as one unbroken piece of the passage. Take a whole sentence if you can. \
-Never shorten it with "...". Statements without an exact quote are deleted.
+Never shorten it with "...". Statements without an exact quote are deleted. \
+If a sentence goes on in the next passage, give two quotes: one from each passage.
 4. If the passages do not answer a part, write nothing about that part. If they answer nothing, \
 return an empty list. Being about the same topic is not enough.
 5. If passages disagree, write one statement for each version, with the name of its {place}.

@@ -16,8 +16,9 @@ from app.core.errors import AppError
 from app.ingestion.words import split_words
 from app.providers import embeddings, reranker
 from app.repositories import chunks, documents
-from app.repositories.chunks import SearchHit
+from app.repositories.chunks import PagePassage, SearchHit
 from app.services.documents import not_found
+from app.services.page_breaks import add_other_halves, neighbours
 from app.services.ranking import best_first, bm25, fuse
 
 logger = structlog.get_logger()
@@ -48,6 +49,21 @@ def search(
     hits = chunks.load_hits(session, user_id, vector, best)
     session.commit()  # The second model also takes time.
     return rerank(question, hits, settings.rerank_candidates)[:limit]
+
+
+def search_whole_sentences(
+    session: Session,
+    user_id: uuid.UUID,
+    question: str,
+    *,
+    document_ids: Sequence[uuid.UUID] | None,
+    limit: int,
+) -> list[SearchHit | PagePassage]:
+    """For writing. It can return more than the limit: the other halves of cut sentences."""
+    hits = search(session, user_id, question, document_ids=document_ids, limit=limit)
+    around = chunks.load_at(session, user_id, neighbours(hits))
+    session.commit()  # Writing takes seconds.
+    return add_other_halves(hits, around)
 
 
 def rerank(question: str, hits: list[SearchHit], candidates: int) -> list[SearchHit]:

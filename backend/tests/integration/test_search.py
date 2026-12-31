@@ -276,6 +276,11 @@ def test_the_search_query_itself_checks_the_owner(client: TestClient, session: S
     everything = list(session.scalars(select(DocumentChunk.id)))
     assert len(everything) == 12
     assert chunks_repository.load_hits(session, stranger, vector, everything) == []
+    places = [(document_id, 0) for document_id in selected]
+    assert chunks_repository.load_at(session, stranger, places) == {}
+    owner = session.scalars(select(Document.user_id)).first()
+    assert owner is not None
+    assert set(chunks_repository.load_at(session, owner, places)) == set(places)
 
 
 def test_a_few_chunks_are_found_among_many_of_others(client: TestClient, session: Session) -> None:

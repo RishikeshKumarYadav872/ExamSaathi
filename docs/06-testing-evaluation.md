@@ -190,6 +190,26 @@ uv run python scripts/compare_search.py
 uv run python scripts/compare_search.py --extra ../frontend/node_modules/next/dist/docs
 ```
 
+### Sentences that continue on the next page
+
+None of our sample documents has such a sentence, so our questions could never show this problem. This test makes it on purpose: it starts a new page in the middle of 61 sentences that answer our questions.
+
+| | Gemini reads both halves |
+|---|---|
+| The best 8 passages of the search | 31 of 61 |
+| With the passage that has the other half | **56 of 61** |
+
+The 5 others begin again with a number or a name, such as "takes at most | 15 minutes". We saw this only after the measurement, and did not change the rule to fit them.
+
+The price here was 4 more passages for each question, because the test cuts almost every page. In our normal documents nothing is added.
+
+**Not measured yet:** whether the *answers* of the real Gemini get better.
+
+```powershell
+cd backend
+uv run python scripts/measure_page_breaks.py
+```
+
 ### Results for D: with the reranker (Phase 9)
 
 Same questions, same libraries. The reranker reads the first 10 results of the search. Its order and the order of the search are combined with RRF.

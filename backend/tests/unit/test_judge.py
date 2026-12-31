@@ -152,7 +152,7 @@ def test_the_time_of_an_answer_is_without_the_pauses() -> None:
             return LlmReply(json.dumps(obedient_reply(json.loads(data))), "m", 10, 1)
 
     class OnePassage:
-        def search(self, *_: Any) -> list[SearchHit]:
+        def search_whole_sentences(self, *_: Any) -> list[SearchHit]:
             return [_hit("notes", 1, "You need 8.5 grade points for the award.")]
 
     llm = PacedModel(Repeats(), seconds=0.3)

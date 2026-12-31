@@ -78,7 +78,7 @@ def test_missing_model_gives_a_helpful_error(
 
 
 def _hits(*texts: str) -> list[SearchHit]:
-    return [SearchHit(uuid.uuid4(), "a.pdf", 1, text, 0.5) for text in texts]
+    return [SearchHit(uuid.uuid4(), "a.pdf", 1, text, 0.5, 0) for text in texts]
 
 
 def _use_scores(monkeypatch: pytest.MonkeyPatch, scores: dict[str, float]) -> None:

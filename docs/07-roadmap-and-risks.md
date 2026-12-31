@@ -68,6 +68,6 @@ Size compares phases with each other.
 1. **Put it online.** [The guide](08-deployment.md) exists. A server and a domain are missing.
 2. **Better and more measurements of answers:** real lecture notes, more questions about documents that disagree (1 of 3 was missed), and a different model as the judge.
 3. **Password reset and email verification.** Both need a service that sends emails.
-4. **Sentences that continue on the next page** ([2.1](02-rag-pipeline.md#decisions-to-understand)): try it with the neighbouring passages, and keep it only if the measurement gets better.
+4. **Sentences that continue on the next page** ([2.1](02-rag-pipeline.md#decisions-to-understand)): Gemini now reads both halves. Still to measure: whether its answers get better.
 5. **More kinds of files:** DOCX and TXT, scanned pages (OCR) and Hindi.
 6. Tests in Firefox and Safari.
