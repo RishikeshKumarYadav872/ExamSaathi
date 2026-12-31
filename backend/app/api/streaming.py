@@ -79,7 +79,9 @@ def _events[T: BaseModel](first: Step, steps: Steps[T], request_id: str) -> Gene
                 yield _event("done", done.value.model_dump_json())
                 return
     except AppError as exc:
-        yield _event("error", json.dumps(error_body(exc.code, exc.message, request_id)))
+        yield _event(
+            "error", json.dumps(error_body(exc.code, exc.message, request_id, exc.details))
+        )
     except Exception:
         # The reply has already started, so the usual handler cannot replace it.
         logger.exception("stream_failed")
