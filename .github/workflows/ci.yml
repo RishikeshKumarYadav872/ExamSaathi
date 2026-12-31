@@ -391,7 +391,8 @@ jobs:
         # Like closing Docker Desktop. Everything has to come back without a command.
         run: |
           sudo systemctl restart docker
-          curl --fail --silent --show-error --retry 40 --retry-delay 3 --retry-all-errors http://127.0.0.1:3000/status | grep "All services are ready"
+          # The page itself is back first, and shows that the rest is still starting.
+          timeout 120 sh -c 'until curl --fail -sS http://127.0.0.1:3000/status | grep "All services are ready" > /dev/null; do sleep 2; done'
       - name: Check that Docker reports the five backend services as healthy
         run: |
           for service in db redis api worker study-worker; do
