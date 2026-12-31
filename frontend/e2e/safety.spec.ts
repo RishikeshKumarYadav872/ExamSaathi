@@ -114,6 +114,25 @@ test("a new password ends the login on another computer", async ({
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
 
+test("a deleted account is gone for good", async ({ page, student }) => {
+  await upload(page, "notes.pdf", NOTES);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Keep my account" }).click();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  const confirm = page.getByLabel("Your password, to confirm");
+  await confirm.fill("not my password");
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByText("Your password is not correct.")).toBeVisible();
+  await confirm.fill(PASSWORD);
+  await page.getByRole("button", { name: "Delete everything" }).click();
+  await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();
+
+  await page.goto("/documents");
+  await logIn(page, student.email);
+  await expect(page.getByText("Email or password is incorrect.")).toBeVisible();
+});
+
 test("after a lost login, the student comes back to the same page", async ({ page, student }) => {
   await upload(page, "notes.pdf", NOTES);
   for (const [address, heading] of [

@@ -15,6 +15,7 @@ Base path: `/api/v1`. **+** marks an endpoint that the first plan did not have.
 | `POST /auth/refresh` | Exchange the refresh cookie for new tokens | 200 |
 | `POST /auth/logout` **+** | Revoke the refresh token | 204 |
 | `POST /auth/password` **+** | Change the password; ends all other logins | 200 |
+| `POST /auth/delete-account` **+** | Delete the account and everything in it. Needs the password | 204 |
 | `GET /users/me` **+** | View profile | 200 |
 | `PATCH /users/me` **+** | Change name or web search preference | 200 |
 
@@ -22,7 +23,7 @@ Base path: `/api/v1`. **+** marks an endpoint that the first plan did not have.
 
 - Registration does not log you in. Call login next.
 - Unknown fields are rejected with 422, so sending `"role": "admin"` never does anything silently.
-- `register` and `password` refuse easy passwords with `PASSWORD_TOO_EASY` (422). A wrong current password is `WRONG_PASSWORD` (403), not 401, because the login itself is still fine.
+- `register` and `password` refuse easy passwords with `PASSWORD_TOO_EASY` (422). A wrong current password, also for `delete-account`, is `WRONG_PASSWORD` (403), not 401, because the login itself is still fine.
 - `refresh` and `logout` use the cookie, so they also check which website the request came from.
 
 ## 4.2 Documents
@@ -217,9 +218,11 @@ If the work itself fails, `error_code` says why, and `error_message` says it in 
 
 | `error_code` | Meaning |
 |---|---|
-| `MODEL_UNAVAILABLE` | Gemini was busy four times in a row, or the daily limit is used up |
+| `MODEL_UNAVAILABLE` | Gemini was busy, or at its limit, four times in a row |
 | `NOTHING_SUPPORTED` | Nothing passed the checks |
 | `STUDY_FAILED` | Our problem |
+
+If the free calls are used up, the `status` stays `pending`, and `continues_at` says when the work goes on by itself.
 
 ## 4.5 Evaluation (admin only)
 

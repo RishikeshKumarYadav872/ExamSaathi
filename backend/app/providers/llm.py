@@ -40,10 +40,12 @@ class LlmReply(NamedTuple):
 class LlmUnavailable(Exception):
     """No usable reply. This says nothing about what is in the student's documents."""
 
-    def __init__(self, *, limit_reached: bool = False) -> None:
+    def __init__(self, *, limit_reached: bool = False, wait_seconds: float = 0) -> None:
         super().__init__()
         # Google wants us to wait for a long time, usually until the next day.
         self.limit_reached = limit_reached
+        # How long, if Google said it. Before that, every try is useless.
+        self.wait_seconds = wait_seconds
 
 
 class LanguageModel(Protocol):
@@ -130,7 +132,7 @@ class GeminiModel:
                     attempts=attempt,
                     duration_ms=round((monotonic() - started) * 1000),
                 )
-                raise LlmUnavailable(limit_reached=limit_reached) from exc
+                raise LlmUnavailable(limit_reached=limit_reached, wait_seconds=asked or 0) from exc
         raise AssertionError("The last attempt returns or raises.")
 
 

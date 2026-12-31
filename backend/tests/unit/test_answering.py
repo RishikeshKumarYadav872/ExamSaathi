@@ -1,6 +1,7 @@
 """The model is scripted here, so it can cheat in every way that we have to notice."""
 
 import json
+import time
 import uuid
 from collections.abc import Sequence
 from typing import Any
@@ -297,6 +298,16 @@ def test_an_answer_that_was_not_checked_is_never_shown(bad: Any) -> None:
             write_answer(ScriptedModel(GOOD_DRAFT, bad, bad), usage, QUESTION, PASSAGES, DOCUMENTS)
         )
     assert usage.input_tokens == 30  # Also paid for, so also counted.
+
+
+def test_no_new_call_starts_after_the_time_limit() -> None:
+    model = ScriptedModel(GOOD_DRAFT, judged("supported"))
+    late = Usage(deadline=time.monotonic() - 1)
+    with pytest.raises(LlmUnavailable):
+        finish(write_answer(model, late, QUESTION, PASSAGES, DOCUMENTS))
+    assert model.calls == []
+    in_time = Usage(deadline=time.monotonic() + 60)
+    assert finish(write_answer(model, in_time, QUESTION, PASSAGES, DOCUMENTS)).status == "answered"
 
 
 @pytest.mark.parametrize("bad", BAD_DRAFTS)

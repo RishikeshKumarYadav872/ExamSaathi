@@ -1,6 +1,7 @@
 """Asks the language model for a small form, and refuses replies that do not fit it."""
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -20,6 +21,8 @@ class Usage:
     model: str | None = None
     input_tokens: int = 0
     output_tokens: int = 0
+    # From time.monotonic(). After it, no new call starts. Empty for work in the background.
+    deadline: float | None = None
 
 
 def ask_model[Form: BaseModel](
@@ -31,12 +34,15 @@ def ask_model[Form: BaseModel](
     form: type[Form],
     is_usable: Callable[[Form], bool] = lambda _: True,
 ) -> Form:
-    """Raises LlmUnavailable if two replies in a row are not usable."""
+    """Raises LlmUnavailable if two replies in a row are not usable, or if it is too late."""
     # JSON puts every text in its own quoted field. A passage can contain any characters, but
     # it cannot end its field early and pretend to be the question or a rule.
     text = json.dumps(data, ensure_ascii=False)
     schema = form.model_json_schema()
     for _ in range(2):  # A reply in the wrong shape gets one more chance.
+        if usage.deadline is not None and time.monotonic() > usage.deadline:
+            logger.error("answer_too_slow", form=form.__name__)
+            raise LlmUnavailable
         reply = llm.generate_json(instructions=instructions, data=text, schema=schema)
         usage.model = reply.model
         usage.input_tokens += reply.input_tokens

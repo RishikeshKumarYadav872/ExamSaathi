@@ -34,6 +34,10 @@ logger = structlog.get_logger()
 # limits of Gemini count calls per minute, so waiting a minute often helps.
 RETRY_DELAYS = (timedelta(minutes=1), timedelta(minutes=2), timedelta(minutes=5))
 MAX_FAILURES = len(RETRY_DELAYS) + 1
+# With the free calls of a day used up, Google tells us how long to wait. Never believe more.
+LONGEST_WAIT = timedelta(days=1)
+# Their clock and ours can differ a little.
+WAIT_RESERVE = timedelta(minutes=1)
 # A worker that did not report for this long is dead. Longer than the longest step: three calls,
 # each tried twice by us and three times by llm.py, with a time limit of a minute.
 WORK_PATIENCE = timedelta(minutes=20)
@@ -75,8 +79,9 @@ def make(material_id: uuid.UUID) -> None:
                 return  # Deleted, or another worker took over. The rest would be wasted.
             usage = Usage()  # Saved. A later failure must not count it again.
         _complete(claim)
-    except LlmUnavailable:
-        _wait_or_give_up(claim, usage, "MODEL_UNAVAILABLE")
+    except LlmUnavailable as exc:
+        asked = timedelta(seconds=exc.wait_seconds) if exc.limit_reached else timedelta()
+        _wait_or_give_up(claim, usage, "MODEL_UNAVAILABLE", asked)
     except Exception as exc:
         # Not the message: it can repeat the student's text.
         logger.error(
@@ -277,7 +282,9 @@ def _complete(claim: Claim) -> None:
         session.commit()
 
 
-def _wait_or_give_up(claim: Claim, usage: Usage, error_code: str) -> None:
+def _wait_or_give_up(
+    claim: Claim, usage: Usage, error_code: str, asked: timedelta = timedelta()
+) -> None:
     with Session(get_engine()) as session:
         material = _get_current(session, claim)
         if material is None:
@@ -286,6 +293,8 @@ def _wait_or_give_up(claim: Claim, usage: Usage, error_code: str) -> None:
         if material.failures < MAX_FAILURES:
             material.status = "pending"
             delay = RETRY_DELAYS[max(material.failures, 1) - 1]
+            if asked > delay:
+                delay = min(asked + WAIT_RESERVE, LONGEST_WAIT)
             material.next_check_at = datetime.now(UTC) + delay
         else:
             _finish(material, error_code)

@@ -258,7 +258,7 @@ export function Chat() {
   return (
     <div className="flex min-h-0 flex-1">
       <section aria-label="Chat" className="flex min-w-0 flex-1 flex-col">
-        <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="relative min-h-0 flex-1 overflow-y-auto">
           <div
             aria-live="polite"
             className="mx-auto flex min-h-full max-w-3xl flex-col gap-8 p-4 sm:p-6"

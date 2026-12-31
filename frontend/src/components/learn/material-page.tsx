@@ -23,6 +23,7 @@ import {
   messageOf,
   retryMaterial,
 } from "@/lib/api";
+import { formatMoment } from "@/lib/format";
 import { isRunning, itemsOf, KINDS, subjectOf } from "@/lib/study";
 
 export function MaterialPage({ params }: { params: Promise<{ id: string }> }) {
@@ -57,7 +58,7 @@ function MaterialView({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="min-w-0 flex-1 overflow-y-auto">
+      <div className="relative min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
           <div className="flex items-center justify-between gap-2">
             <Link href="/learn" className={buttonClass({ variant: "ghost", size: "small" })}>
@@ -141,13 +142,15 @@ function Working({ material }: { material: MaterialDetail }) {
         className="h-1.5 w-full overflow-hidden rounded-full accent-primary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary"
       />
       <p role="status">
-        {material.status === "pending"
-          ? done > 0
-            ? "The AI service is busy. This continues by itself in a few minutes."
-            : "Waiting to start…"
-          : total > 1
-            ? `Reading your document and checking every fact: step ${Math.min(done + 1, total)} of ${total}`
-            : "Reading your documents and checking every fact…"}
+        {material.continues_at
+          ? `The free AI calls for now are used up. This continues by itself: ${formatMoment(material.continues_at)}.`
+          : material.status === "pending"
+            ? done > 0
+              ? "The AI service is busy. This continues by itself in a few minutes."
+              : "Waiting to start…"
+            : total > 1
+              ? `Reading your document and checking every fact: step ${Math.min(done + 1, total)} of ${total}`
+              : "Reading your documents and checking every fact…"}
       </p>
       <p className="text-muted-foreground">You can leave this page. The work goes on.</p>
     </div>

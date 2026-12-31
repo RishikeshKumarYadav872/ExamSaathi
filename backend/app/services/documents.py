@@ -78,7 +78,7 @@ def upload(session: Session, user_id: uuid.UUID, file_name: str, source: BinaryI
         job = _insert(session, document)
     except BaseException:
         session.rollback()
-        _delete_file(document.storage_key)
+        delete_file(document.storage_key)
         raise
     logger.info("document_uploaded", document_id=str(document.id), size_bytes=size)
     jobs.submit(session, job)
@@ -175,7 +175,7 @@ def delete(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> None
     study.delete_made_from(session, document)
     session.delete(document)
     session.commit()
-    _delete_file(document.storage_key)
+    delete_file(document.storage_key)
     logger.info("document_deleted", document_id=str(document_id))
 
 
@@ -185,7 +185,7 @@ def file_path(session: Session, user_id: uuid.UUID, document_id: uuid.UUID) -> P
     return get_storage().get_path(document.storage_key)
 
 
-def _delete_file(storage_key: str) -> None:
+def delete_file(storage_key: str) -> None:
     try:
         get_storage().delete(storage_key)
     except OSError as exc:

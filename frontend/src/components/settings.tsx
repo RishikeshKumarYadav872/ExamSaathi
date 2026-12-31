@@ -8,7 +8,7 @@ import { useWorkspace } from "@/components/app/workspace";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { changePassword, messageOf, saveProfile } from "@/lib/api";
+import { changePassword, deleteAccount, messageOf, saveProfile } from "@/lib/api";
 import { applyTheme, readTheme, type Theme, THEMES } from "@/lib/theme";
 
 const THEME_NAMES: Record<Theme, string> = {
@@ -112,6 +112,9 @@ export function SettingsPage() {
           Log out
         </Button>
       </Section>
+      <Section title="Delete account">
+        <DeleteAccount email={profile.email} />
+      </Section>
     </Page>
   );
 }
@@ -164,6 +167,68 @@ function PasswordForm({ email }: { email: string }) {
       <Button type="submit" disabled={busy}>
         {busy ? "Please wait…" : "Change password"}
       </Button>
+    </form>
+  );
+}
+
+function DeleteAccount({ email }: { email: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const password = String(new FormData(event.currentTarget).get("password"));
+    setBusy(true);
+    setError(null);
+    try {
+      await deleteAccount(password);
+      // The whole page again, so that nothing of this student stays in memory.
+      window.location.replace("/");
+    } catch (reason) {
+      setError(messageOf(reason));
+      setBusy(false);
+    }
+  }
+
+  const explanation = (
+    <p className="text-muted-foreground">
+      This deletes your account, documents, chats and study material for good. Nobody can bring
+      them back.
+    </p>
+  );
+  if (!isOpen) {
+    return (
+      <>
+        {explanation}
+        <Button variant="danger" onClick={() => setIsOpen(true)}>
+          Delete my account
+        </Button>
+      </>
+    );
+  }
+  return (
+    // method="post": if the script has not loaded, the password must not go into the URL.
+    <form method="post" onSubmit={submit} className="max-w-sm space-y-3">
+      {explanation}
+      {error && <Alert>{error}</Alert>}
+      <input type="hidden" name="username" autoComplete="username" value={email} />
+      <Field
+        label="Your password, to confirm"
+        name="password"
+        type="password"
+        autoComplete="current-password"
+        maxLength={128}
+        autoFocus
+      />
+      <div className="flex flex-wrap gap-2">
+        <Button type="submit" variant="danger" disabled={busy}>
+          {busy ? "Deleting…" : "Delete everything"}
+        </Button>
+        <Button variant="outline" disabled={busy} onClick={() => setIsOpen(false)}>
+          Keep my account
+        </Button>
+      </div>
     </form>
   );
 }

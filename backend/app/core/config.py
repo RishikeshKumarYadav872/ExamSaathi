@@ -58,6 +58,9 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = "gemini-3.5-flash-lite"
     gemini_timeout_seconds: float = Field(default=30, gt=0)
+    # An answer needs three calls, and each can be repeated. After this time we start no new call
+    # and tell the student, instead of letting them wait for many minutes.
+    answer_timeout_seconds: float = Field(default=90, gt=0)
     # Includes "thinking". An answer that needs more is an error, not half an answer.
     gemini_max_output_tokens: int = Field(default=4096, gt=0)
     # Only for tests: the address of a fake Gemini. Empty means the real one.

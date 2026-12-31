@@ -52,7 +52,7 @@ function Sidebar() {
         ))}
         {profile.role === "admin" && <NavLink {...ADMIN_NAV} />}
       </nav>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="relative min-h-0 flex-1 overflow-y-auto">
         <Suspense>
           <RecentChats />
         </Suspense>

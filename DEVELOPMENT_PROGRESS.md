@@ -24,7 +24,8 @@ Rule: a phase starts only after the previous one is approved. A feature is "done
 | 16. Docker and deployment | Approved (2026-12-29); tested on GitHub, not online yet |
 | 17. Final audit and documentation | Approved (2026-12-29) |
 | Real Gemini (extra step) | Approved (2026-12-31) |
-| Corrections after a review | **Waiting for approval** |
+| Corrections after a review | Approved (2026-12-31) |
+| Missing features | **Waiting for approval** |
 
 ## Phase 0 (2026-12-28)
 
@@ -908,3 +909,20 @@ The app ran on a normal Windows PC for the first time: an account, login, a PDF,
 | **The server test failed on some machines of GitHub.** A program of their own already uses port 443 there, on one address. We looked at eight machines to find it | The test uses only the address `127.0.0.1`. A real server is not affected, and CI checks separately that it still uses all addresses |
 
 All of them were in our tests and in the setup for development. The app itself did not change.
+
+## Missing features (2026-12-31)
+
+We tried every feature in the running app and built what was missing and needs no other service.
+
+| New | How it works |
+|---|---|
+| **Delete account**, in Settings | Asks for the password, then deletes the account, documents, files, chats and study material. The normal database role still has no right to delete an account. A test counts the rows of every table before and after, so a table that is added later is checked, too |
+| **Study material waits for the daily limit** | Before, it tried again after 1, 2 and 5 minutes and then failed for good, although Google had said "in 21 hours". Now it waits that long, continues by itself, and the page shows when |
+| **An answer cannot take for ever** | 90 seconds after the question, no new call to Gemini starts, and the student gets a clear error. Before, a very busy Gemini could keep them waiting for many minutes |
+
+Trying them in a small window showed an older mistake: in Settings, the whole page could scroll, and the bar at the bottom moved up. A hidden label was outside the area that scrolls. It is corrected on all pages, and the phone test checks it.
+
+### Not solved
+
+- Password reset and email verification need a service that sends emails.
+- The real web search needs a Tavily key, and a public address needs a server.

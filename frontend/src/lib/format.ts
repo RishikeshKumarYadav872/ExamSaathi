@@ -17,6 +17,16 @@ export function formatWhen(iso: string, now = new Date()): string {
   });
 }
 
+/** For something in the next hours: "1 Jan, 13:30". In the student's time zone. */
+export function formatMoment(iso: string): string {
+  return new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** "1 page", "2 pages" */
 export function count(number: number, one: string, many = `${one}s`): string {
   return `${number} ${number === 1 ? one : many}`;

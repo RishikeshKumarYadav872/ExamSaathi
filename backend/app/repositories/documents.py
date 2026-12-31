@@ -57,6 +57,10 @@ def lock_existing(
     return set(session.scalars(query))
 
 
+def list_storage_keys(session: Session, user_id: uuid.UUID) -> Sequence[str]:
+    return session.scalars(select(Document.storage_key).where(Document.user_id == user_id)).all()
+
+
 def existing_storage_keys(session: Session, storage_keys: Collection[str]) -> set[str]:
     """Which of these files belong to a document. Only for the worker: it looks at all users."""
     query = select(Document.storage_key).where(Document.storage_key.in_(storage_keys))
