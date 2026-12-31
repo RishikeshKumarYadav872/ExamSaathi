@@ -65,7 +65,7 @@ The short one (15 minutes) only in the memory of the page. The long one in a coo
 
 **How do you know that it works?**
 Tests answer "does the code do what we wrote?": unit tests, tests with a real PostgreSQL and Redis, and tests in a real browser, which also stop parts of the system. To test the tests, we broke the code on purpose and looked at whether one of them fails.
-Measurements answer "how good is it?": 51 questions with known evidence, also questions without an answer and with documents that disagree. Search is measured. **Answers are not measured yet**, because that needs the real Gemini.
+Measurements answer "how good is it?": 51 questions with known evidence, also questions without an answer and with documents that disagree. With the real Gemini, 29 of 30 test questions had the right result, and none of the 5 without an answer was answered. That is a small set of our own questions, so the true share may be anywhere between 83% and 99%. [Details](06-testing-evaluation.md#results-for-answers)
 
 **Which mistakes did you make?**
 
@@ -74,10 +74,12 @@ Measurements answer "how good is it?": 51 questions with known evidence, also qu
 | "Stop" sent the question again, because React turned one button into the other during the click | Tests in a real browser | Tests with a fake API cannot see such things |
 | Two workers could write the same summary at once, so calls were paid twice | Reading all code again at the end | "The result is correct" is not enough. Doing the work twice is a mistake too |
 | Six deliberate mistakes in the worker were not noticed, because a net for unknown errors hid the crash | Breaking the code on purpose | A test must also demand that nothing unexpected happened |
+| When two documents disagreed, the student got both versions but no warning | The first questions to the real Gemini | A fake model shows that the code works, not that the instructions work |
+| When the free calls of a day were used up, every answer would have waited for 22 hours | A trial with the real Gemini that did not end | Read what a library does on errors. Its "longest pause" did not count when the service named a time |
 | `restore.sh` said "Restored" before the app could be used | A test that restores a lost server | "Done" has to mean: done for the user |
 
 **What would you do next?**
-Measure the answers with the real Gemini, then put it online. [The full list](07-roadmap-and-risks.md#76-what-is-missing-most-important-first)
+Put it online, then measure with real lecture notes and more questions. [The full list](07-roadmap-and-risks.md#76-what-is-missing-most-important-first)
 
 **What would change with 100,000 students?**
 The files move from a folder to an object storage such as S3; the interface for this exists. Then several API servers and workers can run. PostgreSQL gets connections through a pooler. The limits of Gemini and its cost would be the first real problem, before the search.

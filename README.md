@@ -37,13 +37,25 @@ Does combining the searches help? 53 questions, about 1,100 passages ([all resul
 | Both, combined with RRF | **98.1%** | 0.868 |
 | Both, then a reranker (what the app uses) | **98.1%** | **0.912** |
 
-The set is small and we wrote it ourselves. The better order is unlikely to be luck, but the step from 94.3% to 98.1% is only 2 questions and may be. On the 25 separate test questions with a small library, no method was clearly better.
+The set of questions is small and we wrote it ourselves. The better order is unlikely to be luck, but the step from 94.3% to 98.1% is only 2 questions and may be. On the 25 separate test questions with a small library, no method was clearly better.
+
+**How good are the answers?** The real Gemini answered 30 test questions that were not used to improve anything ([details](docs/06-testing-evaluation.md#results-for-answers)):
+
+| | Result |
+|---|---|
+| Right kind of answer, with the expected facts | **29 of 30** (with so few questions: somewhere between 83% and 99%) |
+| Answered, although the documents do not say it | **0 of 5** |
+| Refused, although the documents say it | 0 of 25 |
+| Time | Half in about 5 seconds, 2 of 30 in about 40, because Google was busy |
+
+The one mistake: two documents disagreed, and the answer showed both versions without the warning.
 
 Other decisions that a measurement changed: [no vector index](docs/03-database.md#the-filtered-vector-search-problem), because searching one student's passages exactly was fast enough and found everything, and [a reranker that does not decide alone](docs/02-rag-pipeline.md#each-step-in-simple-words), because it lost pages with exact codes.
 
 ## What is not proven yet
 
-- **The real Gemini and the real web search have not been tried.** All tests use fakes. So we know that the checks work, but not how good the answers are.
+- **How good the answers are with real lecture notes.** We measured with 30 short questions about our own clean documents, one try each.
+- **The real web search has not been tried.** Its tests use a fake.
 - **The app is not online.** The way to a public server is tested in CI, on a server that starts empty.
 - English PDFs with real text only: no scanned pages. No password reset by email. Tested only in Chrome.
 

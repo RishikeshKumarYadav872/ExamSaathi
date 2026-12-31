@@ -68,7 +68,7 @@ def answer_from_web(
         query, answer, timings = yield from _search_and_write(llm, web, usage, asked, earlier)
         yield Step("saving")  # The last moment to stop.
     except LlmUnavailable as exc:
-        raise chat.answer_unavailable(usage) from exc
+        raise chat.answer_unavailable(usage, exc) from exc
     except WebSearchUnavailable as exc:
         # Not "no answer found": we could not look.
         raise AppError(

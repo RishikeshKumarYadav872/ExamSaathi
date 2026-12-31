@@ -114,12 +114,13 @@ flowchart LR
 - **Quotes are compared by code.** Only spaces, line breaks, capital letters and the shape of quotes and dashes may differ. "5 percent" is not a quote of "2.5 percent".
 - **The student sees our text, not the model's copy.** We use the model's quote only to find the place.
 - **A conflict needs a real quote too.** If the writer hid the other version, our code adds it with its source.
+- **Gemini has to compare the passages with each other.** The first test with the real Gemini showed why: when the answer already said "three hours in 2025" and "two hours in 2026", it saw two correct statements and no conflict, so the student got no warning. The rule now says that two supported statements can still disagree.
 - **"Not found" and "not checked" are different.** A timeout, a cut-off reply or a broken form, even in the last check, is an error. An unchecked answer is never shown.
 - **Rules and data are separate.** The rules never contain text from a PDF. Everything else is sent as JSON, so a passage cannot end its own field and pretend to be a rule.
 - **Google is asked not to keep the request** (`store: false`). The rules of the [free tier](01-architecture.md) still apply.
 - **No database connection waits for Gemini.** 15 waiting students would block everybody.
 
-**What it costs:** three calls for each question, so an answer is slower and uses more tokens than in Phase 6. This is not measured yet, because it needs the real Gemini.
+**What it costs:** three calls for each question. With the real Gemini that is about 2,500 tokens in and 270 out, $0.0014 in the paid tier, and usually 3 to 12 seconds ([results](06-testing-evaluation.md#results-for-answers)).
 
 **Known weak spots**
 
@@ -189,7 +190,7 @@ Claims that fail are **removed**. Page numbers and document names always come fr
 | Relevant sources disagree | `conflict`: shows both, cites both |
 | No supported claims | `not_found`: fixed message |
 
-**Honest limit:** the support check is still an LLM and can be wrong. It reduces mistakes; it does not prove truth. The UI therefore says "Supported by your documents", not "Verified". `backend/evaluation/statements.json` has 14 hand-labelled statements to measure this check alone. Comparing it with a small local NLI model (a model trained only to judge "does A follow from B?") is **not done yet**: it needs results from the real Gemini and another model download.
+**Honest limit:** the support check is still an LLM and can be wrong. It reduces mistakes; it does not prove truth. The UI therefore says "Supported by your documents", not "Verified". `backend/evaluation/statements.json` has 14 hand-labelled statements to measure this check alone. Comparing it with a small local NLI model (a model trained only to judge "does A follow from B?") is **not done yet**: it needs another model download. The real Gemini judged all 14 correctly, so this set is too easy to show a difference.
 
 ### Important trade-off: check first, then stream
 
@@ -335,7 +336,7 @@ Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 
 ### Limits
 
 - **The checks need Gemini too.** The quote is proved by code, but "does it support the fact?" is a judgement and can be wrong. The page tells the student to look at the source.
-- **We do not know yet how good the material is.** That needs the real Gemini.
+- **We know little about how good the material is.** With the real Gemini we made 5 of the 8 kinds once, from one sample document: 25 points, notes, questions and cards, all with a real quote, and we found no mistake when we read them. Written-exam questions, multiple choice and comparisons are not tried yet, because the free calls of the day were used up.
 - One summary can cover 500 passages. For longer documents, the student chooses pages.
 - If nothing passes the checks, we say so instead of showing weak material.
 
@@ -343,7 +344,8 @@ Each step is saved in its own transaction. After a failure we wait 1, 2, then 5 
 
 | Failure | Behaviour |
 |---|---|
-| Gemini slow or rate-limited | Time limit, few retries with growing delay, then a clear error |
+| Gemini is slow or busy | Time limit, at most 3 tries with growing pauses, then a clear error |
+| The free calls of a day are used up | An error at once. Google's library would sleep until the next day, so we repeat calls ourselves and never wait more than 8 seconds between two tries |
 | Gemini has no key | Everything except answers and study material works |
 | Gemini is busy during a summary | The finished steps are kept. It continues after a short wait |
 | LLM returns invalid JSON | Validate with Pydantic, retry once, then error |

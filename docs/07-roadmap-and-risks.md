@@ -65,8 +65,8 @@ Size compares phases with each other.
 
 ## 7.6 What is missing, most important first
 
-1. **Measure the answers with the real Gemini.** The questions, the grades and the page for the results exist. Only a key is missing.
-2. **Put it online.** [The guide](08-deployment.md) exists. A server and a domain are missing.
+1. **Put it online.** [The guide](08-deployment.md) exists. A server and a domain are missing.
+2. **Better and more measurements of answers:** real lecture notes, more questions about documents that disagree (1 of 3 was missed), and a different model as the judge.
 3. **Password reset and email verification.** Both need a service that sends emails.
 4. **A button to delete the whole account.**
 5. **Sentences that continue on the next page** ([2.1](02-rag-pipeline.md#decisions-to-understand)): try it with the neighbouring passages, and keep it only if the measurement gets better.

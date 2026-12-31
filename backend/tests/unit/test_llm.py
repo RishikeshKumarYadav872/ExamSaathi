@@ -1,5 +1,6 @@
 """Google's real library against a fake server."""
 
+import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -10,6 +11,8 @@ from app.core.config import get_settings
 from app.core.errors import AppError
 from app.providers import llm
 from app.providers.llm import GeminiModel, LlmReply, LlmUnavailable
+from app.services.chat import answer_unavailable
+from app.services.model_calls import Usage
 from tests.fake_gemini import FakeGemini, completed
 
 SCHEMA = {"type": "object", "properties": {"a": {"type": "integer"}}}
@@ -63,6 +66,65 @@ def test_errors(gemini: FakeGemini, status_code: int, requests: int) -> None:
     with pytest.raises(LlmUnavailable):
         _ask(_model(gemini))
     assert len(gemini.requests) == requests
+
+
+@pytest.mark.parametrize("retry_after", ["80280", "9"])
+def test_we_do_not_sleep_until_the_free_calls_of_the_next_day(
+    gemini: FakeGemini, monkeypatch: pytest.MonkeyPatch, retry_after: str
+) -> None:
+    """The real service answered with 80280 seconds, and Google's library slept for 22 hours."""
+    pauses: list[float] = []
+    monkeypatch.setattr(time, "sleep", pauses.append)
+    gemini.status_code, gemini.retry_after = 429, retry_after
+    with pytest.raises(LlmUnavailable) as error:
+        _ask(_model(gemini))
+    assert error.value.limit_reached
+    assert pauses == [0]  # Only the fake server's own pause.
+    assert len(gemini.requests) == 1
+
+
+def test_the_student_is_told_when_trying_again_soon_is_useless() -> None:
+    busy = answer_unavailable(Usage(), LlmUnavailable())
+    limit = answer_unavailable(Usage(), LlmUnavailable(limit_reached=True))
+    assert busy.message.endswith("Please try again in a minute.")
+    assert limit.message.endswith("Please try again later.")
+
+
+def test_a_short_wait_is_respected(gemini: FakeGemini, monkeypatch: pytest.MonkeyPatch) -> None:
+    pauses: list[float] = []
+    monkeypatch.setattr(time, "sleep", pauses.append)
+    gemini.status_code, gemini.retry_after = 429, "7"
+    with pytest.raises(LlmUnavailable) as error:
+        _ask(_model(gemini))
+    assert not error.value.limit_reached
+    assert [pause for pause in pauses if pause] == [7, 7]
+    assert len(gemini.requests) == 3
+
+
+def test_a_wait_that_we_cannot_read_is_ignored(gemini: FakeGemini) -> None:
+    gemini.status_code, gemini.retry_after = 503, "Fri, 01 Jan 2027 08:00:00 GMT"
+    with pytest.raises(LlmUnavailable):
+        _ask(_model(gemini))
+    assert len(gemini.requests) == 3
+
+
+def test_the_second_attempt_can_succeed(gemini: FakeGemini) -> None:
+    def work_from_now_on(_: Any) -> dict[str, Any]:
+        return completed('{"a": 2}')
+
+    gemini.status_code = 503
+    original = gemini.requests
+
+    class Recovers(list[Any]):
+        def append(self, request: Any) -> None:
+            super().append(request)
+            if len(self) == 2:
+                gemini.status_code = 200
+
+    gemini.requests = Recovers(original)
+    gemini.respond = work_from_now_on
+    assert _ask(_model(gemini)).text == '{"a": 2}'
+    assert len(gemini.requests) == 2
 
 
 def test_errors_never_put_the_students_text_in_our_logs(

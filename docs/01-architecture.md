@@ -156,12 +156,12 @@ The model name is a setting, never hard-coded. Prices are from Google's pricing 
 
 Both also list a free tier.
 
-**Cost estimate, not a measurement:** one question makes about 3 calls. Assuming 6,500 input and 900 output tokens in total, that is about **$0.004** on Flash-Lite and **$0.017** on Helium. Thinking tokens would add to this. The app logs the real usage.
+**Cost:** one question makes 3 calls. [Measured](06-testing-evaluation.md#results-for-answers) with short sample documents: about 2,500 tokens in and 270 out, so **$0.0014** on Flash-Lite. Real notes have longer passages; our first estimate for them was 6,500 and 900 tokens, about $0.004. The app logs the real usage.
 
 > **Privacy:** Google's terms say content sent through the *unpaid* tier may be used to improve its products and may be read by human reviewers, and they ask you not to submit personal or confidential information.
 > Use the free tier only with sample PDFs. Before real students upload notes, switch to the paid tier and show a clear notice.
 
-**Free limits:** Google shows your actual limits only in AI Studio. Blogs disagree widely, so check [your own page](https://aistudio.google.com/rate-limit) first.
+**Free limits:** our free key allowed **500 calls a day** for Flash-Lite in December 2026. That is about 160 answers a day **for all students together**, so the free tier is enough for a demo, not for a class. Google shows your actual limits only in AI Studio. Blogs disagree widely, so check [your own page](https://aistudio.google.com/rate-limit) first.
 
 ## 1.6 Folder structure
 
