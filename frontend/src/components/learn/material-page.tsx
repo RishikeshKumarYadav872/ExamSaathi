@@ -58,7 +58,7 @@ function MaterialView({ id }: { id: string }) {
 
   return (
     <div className="flex min-h-0 flex-1">
-      <div className="min-w-0 flex-1 overflow-y-auto">
+      <div className="relative min-w-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-3xl space-y-6 p-4 sm:p-8">
           <div className="flex items-center justify-between gap-2">
             <Link href="/learn" className={buttonClass({ variant: "ghost", size: "small" })}>

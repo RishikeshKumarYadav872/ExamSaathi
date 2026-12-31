@@ -43,7 +43,7 @@ function RunView({ id }: { id: string }) {
   }
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
+    <div className="relative min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-4xl space-y-6 p-4 sm:p-8">
         <Link href="/evaluation" className={buttonClass({ variant: "ghost", size: "small" })}>
           <ArrowLeft aria-hidden className="size-4" />

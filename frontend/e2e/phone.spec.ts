@@ -16,14 +16,17 @@ test("the way from a PDF to the marked line works on a phone", async ({ page }) 
   await pdf.getByRole("button", { name: "Close the PDF" }).tap();
   await expect(lastTurn(page).getByText("Supported by your documents")).toBeVisible();
 
-  // Nothing may be wider than the screen, or the whole page moves sideways.
+  // Nothing may be wider than the screen, or the whole page moves sideways. And only the content
+  // scrolls: if the page does, too, the bar at the bottom moves away. A low screen shows it.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 500 });
   for (const name of ["Dashboard", "Documents", "Learn", "History", "Settings"]) {
     await bar.getByRole("link", { name, exact: true }).tap();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const extra = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(extra, name).toBe(0);
+    const extra = await page.evaluate(() => {
+      const root = document.documentElement;
+      return [root.scrollWidth - root.clientWidth, root.scrollHeight - root.clientHeight];
+    });
+    expect(extra, name).toEqual([0, 0]);
   }
   await page.getByRole("button", { name: "Log out" }).tap();
   await expect(page.getByRole("link", { name: "Log in" })).toBeVisible();

@@ -920,6 +920,8 @@ We tried every feature in the running app and built what was missing and needs n
 | **Study material waits for the daily limit** | Before, it tried again after 1, 2 and 5 minutes and then failed for good, although Google had said "in 21 hours". Now it waits that long, continues by itself, and the page shows when |
 | **An answer cannot take for ever** | 90 seconds after the question, no new call to Gemini starts, and the student gets a clear error. Before, a very busy Gemini could keep them waiting for many minutes |
 
+Trying them in a small window showed an older mistake: in Settings, the whole page could scroll, and the bar at the bottom moved up. A hidden label was outside the area that scrolls. It is corrected on all pages, and the phone test checks it.
+
 ### Not solved
 
 - Password reset and email verification need a service that sends emails.
