@@ -923,6 +923,8 @@ We tried every feature in the running app and built what was missing and needs n
 | **The chat says when to ask again** | At the daily limit it said only "later". Now it shows the day and the time, as the study material does |
 | **An answer cannot take for ever** | 90 seconds after the question, no new call to Gemini starts, and the student gets a clear error. Before, a very busy Gemini could keep them waiting for many minutes |
 
+A browser test that failed once and then passed showed another one: **PDFs that were dropped during an upload were lost**, without a message. They wait for their turn now. A test holds the first upload back, so it no longer depends on luck.
+
 Trying them in a small window showed an older mistake: in Settings, the whole page could scroll, and the bar at the bottom moved up. A hidden label was outside the area that scrolls. It is corrected on all pages, and the phone test checks it.
 
 ## Sentences that continue on the next page (2026-12-31)
